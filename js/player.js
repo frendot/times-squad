@@ -13,9 +13,9 @@ export const CALM_KEYS = ['calmNoShake', 'calmFewFx', 'calmSoft', 'calmNoMusic',
 export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; sc.timerVisible = !on; }
 export const calmOf = (sc) => ({ shake: !sc.calmNoShake, fewFx: !!sc.calmFewFx, soft: !!sc.calmSoft, music: !!sc.calmNoMusic, slow: !!sc.calmSlow });
 export function newPlayerData(pid) {
-  return { pid, progress: { schemaVersion: 7, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
+  return { pid, progress: { schemaVersion: 9, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
 }
-// v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.5b2 progress (schema 7). Idempotent: running it twice changes nothing. Returns [progress, changed].
+// v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.6 progress (schema 9). Idempotent: running it twice changes nothing. Returns [progress, changed].
 export function migrate(progress) {
   const p = { ...progress };
   let changed = false;
@@ -51,6 +51,26 @@ export function migrate(progress) {
     p.stickers = Array.isArray(p.stickers) ? p.stickers : [];
     p.schemaVersion = 7; changed = true;
   }
+  if ((p.schemaVersion || 1) < 8) {
+    // v0.6 Drop A: boss-friend stickers (a dodged attack) and the quick-restart count per level (it goes into the question seed).
+    // Old saves start with none; unlocks, medals, warm-ups, parts and Share Door stickers are kept.
+    p.friends = Array.isArray(p.friends) ? p.friends : [];
+    p.restarts = p.restarts && typeof p.restarts === 'object' && !Array.isArray(p.restarts) ? p.restarts : {};
+    p.schemaVersion = 8; changed = true;
+  }
+  if ((p.schemaVersion || 1) < 9) {
+    // v0.6 Drop B: one-time move tips seen, Squad fuel looks worn and the looks already announced. A player who already saw
+    // the how-to (with the moves card) does not get the first-use move tips again. Everything else is kept.
+    p.tips = p.tips && typeof p.tips === 'object' && !Array.isArray(p.tips) ? p.tips : (p.howToSeen ? { dj: 1, glide: 1, slide: 1 } : {});
+    p.wear = Array.isArray(p.wear) ? p.wear : [];
+    p.fuelGot = Array.isArray(p.fuelGot) ? p.fuelGot : [];
+    p.schemaVersion = 9; changed = true;
+  }
+  if (!p.tips || typeof p.tips !== 'object' || Array.isArray(p.tips)) { p.tips = {}; changed = true; }
+  if (!Array.isArray(p.wear)) { p.wear = []; changed = true; }
+  if (!Array.isArray(p.fuelGot)) { p.fuelGot = []; changed = true; }
+  if (!Array.isArray(p.friends)) { p.friends = []; changed = true; }
+  if (!p.restarts || typeof p.restarts !== 'object' || Array.isArray(p.restarts)) { p.restarts = {}; changed = true; }
   if (!Array.isArray(p.warmups)) { p.warmups = []; changed = true; }
   if (!p.parts || typeof p.parts !== 'object' || Array.isArray(p.parts)) { p.parts = {}; changed = true; }
   if (!Array.isArray(p.stickers)) { p.stickers = []; changed = true; }

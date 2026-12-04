@@ -4,7 +4,10 @@
 import { CONFIG as C } from './config.js';
 
 const DT = C.STEP_S;
-export const BITS = { left: 1, right: 2, jump: 4, down: 8 };
+export const BITS = { left: 1, right: 2, jump: 4, down: 8, pick1: 16, pick2: 32, pick3: 64 }; // v0.6: pick1-3 = the Fix-it card buttons (keys 1-3)
+// v0.6 Fix-it card: the 3 card buttons in a fixed shuffle that depends only on the question (no RNG, so replays match)
+const PERMS = [[1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2], [0, 1, 2]];
+export function cardOpts(q, n = 0) { const P = PERMS[(q.a * 7 + q.b * 3 + n) % 6]; const opts = P.map((j) => q.choices[j]); return { opts, right: opts.indexOf(q.c) }; }
 // v0.5 B2: Fox's height (a slide makes Fox low)
 export const foxH = (f) => (f.slide > 0 ? C.SLIDE_H : C.FOX_H);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14,9 +17,9 @@ export function newWorld(lvl, opts = {}) {
   const w = {
     lvl, kind: lvl.kind, steps: 0, timer: 0, timerOn: false, started: false, finished: false, frozen: 0,
     mode: 'play', modeT: 0, card: null, events: [], acorns: 0, acornsGot: 0,
-    jumpHelp: !!opts.jumpHelp, slow: opts.calm ? C.CALM_SLOW : 1, hard: !!opts.hard, penalty: 0, rightCount: 0, cardTap: false,
+    jumpHelp: !!opts.jumpHelp, autoHelp: opts.autoHelp !== false, pits: 0, reachMiss: 0, slow: opts.calm ? C.CALM_SLOW : 1, hard: !!opts.hard, penalty: 0, rightCount: 0,
     fox: { x: lvl.start, y: 0, vx: 0, vy: 0, ground: true, on: null, coyote: 0, buf: 0, held: false, face: 1, inv: 0, push: 0, sink: 0, wobble: 0,
-      safe: { x: lvl.start, y: 0 }, still: 0, bop: 0, land: 0, launch: null, dj: false, glide: false, slide: 0 },
+      safe: { x: lvl.start, y: 0 }, still: 0, bop: 0, land: 0, launch: null, dj: false, glide: false, slide: 0, jy: null, cut: false, wall: false },
     prev: 0, power: null, powerT: 0, powersGot: 0,
     pickups: [...(lvl.acorns || []).map(([x, y]) => ({ kind: 'acorn', x, y, got: false })), ...(lvl.parts || []).map(([x, y], i) => ({ kind: 'part', i, x, y, got: false, had: (opts.hadParts || []).includes(i) }))],
     partsGot: [], // v0.5b2 shuttle parts found in this run
@@ -71,17 +74,24 @@ export function step(w, bits, ctx) {
   if (!w.started && bits) { w.started = true; if (w.kind !== 'boss') { w.timerOn = true; emit(w, 'timer_start'); } }
   if (w.restoreHold && bits) w.restoreHold = false;
   const jumpEdge = (bits & 4) && !(w.prev & 4), downEdge = (bits & 8) && !(w.prev & 8);
+  const pickEdge = [16, 32, 64].findIndex((m) => (bits & m) && !(w.prev & m));
   w.prev = bits;
-  // ---- wrong-answer moment: sink, then the card (the world and the timer are frozen) ----
-  if (w.mode === 'sink' || w.mode === 'card') {
-    w.modeT -= DT;
-    if (w.mode === 'sink') { const b = w.card.bay; b.plY[w.card.i] -= DT / C.SINK_S * 0.8; f.y = C.PLAT_Y + b.plY[w.card.i]; }
-    // v0.5a: the card stays at least CARD_MIN_S, then a jump press or a tap (w.cardTap) closes it; CARD_MAX_S is a safety close
-    if (w.mode === 'card' && C.CARD_MAX_S - w.modeT >= C.CARD_MIN_S && (jumpEdge || w.cardTap)) w.modeT = 0;
-    if (w.mode === 'card') w.cardTap = false;
-    if (w.modeT <= 0) {
-      if (w.mode === 'sink') { w.mode = 'card'; w.modeT = C.CARD_MAX_S; w.cardTap = false; emit(w, 'card', { card: w.card }); }
-      else { const b = w.card.bay; b.sunk.push(w.card.i); f.on = null; f.ground = false; f.vy = 0; w.mode = 'play'; w.card = null; emit(w, 'card_close'); }
+  // ---- wrong-answer moment: sink, then the Fix-it card (the world and the timer are frozen) ----
+  // v0.6: the card closes only after the right button (keys 1-3 or a tap); the buttons are locked for CARD_MIN_S.
+  // A wrong tap only wobbles that button. No auto-close, no closing on jump or on a tap anywhere.
+  if (w.mode === 'sink' || w.mode === 'card' || w.mode === 'cardok') {
+    if (w.mode === 'sink') {
+      w.modeT -= DT; const b = w.card.bay; b.plY[w.card.i] -= DT / C.SINK_S * 0.8; f.y = C.PLAT_Y + b.plY[w.card.i];
+      if (w.modeT <= 0) { w.mode = 'card'; w.modeT = 0; emit(w, 'card', { card: w.card }); }
+    } else if (w.mode === 'card') {
+      w.modeT += DT;
+      if (pickEdge >= 0 && w.modeT >= C.CARD_MIN_S - 1e-9) {
+        if (pickEdge === w.card.right) { w.mode = 'cardok'; w.modeT = C.CARD_OK_S; emit(w, 'card_right', { card: w.card }); }
+        else { w.card.wrongTaps = (w.card.wrongTaps || 0) + 1; emit(w, 'card_wobble', { k: pickEdge }); }
+      }
+    } else {
+      w.modeT -= DT;
+      if (w.modeT <= 0) { const b = w.card.bay; b.sunk.push(w.card.i); f.on = null; f.ground = false; f.vy = 0; w.mode = 'play'; w.card = null; emit(w, 'card_close'); }
     }
     return w;
   }
@@ -127,13 +137,13 @@ export function step(w, bits, ctx) {
   if (f.buf > 0 && f.coyote > 0 && f.wobble <= 0 && !(f.slide > 0 && roofOver(w, f))) {
     const boots = w.power === 'boots'; f.slide = 0;
     f.vy = (boots ? C.BOOTS_JUMP_V : C.JUMP_V) * (w.jumpHelp ? Math.sqrt(C.JUMP_HELP.JUMP_MULT) : 1);
-    f.ground = false; f.on = null; f.coyote = 0; f.buf = 0; f.held = true; emit(w, boots ? 'jump_big' : 'jump');
+    f.ground = false; f.on = null; f.coyote = 0; f.buf = 0; f.held = true; f.jy = f.y; f.cut = false; f.wall = false; emit(w, boots ? 'jump_big' : 'jump');
   }
   // ---- v0.5 B2 double jump: one more jump in the air (not just before a landing, where the jump buffer works) ----
   else if (jumpEdge && !f.ground && f.coyote <= 0 && !f.dj && f.wobble <= 0 && f.push <= 0 && !nearFloor(w, f)) {
-    f.vy = C.DJUMP_V; f.dj = true; f.held = true; f.buf = 0; f.glide = false; emit(w, 'jump2');
+    f.vy = C.DJUMP_V; f.dj = true; f.held = true; f.buf = 0; f.glide = false; f.jy = null; emit(w, 'jump2');
   }
-  if (!(bits & 4)) { if (f.held && f.vy > C.HOP_CUT_V) f.vy = C.HOP_CUT_V; f.held = false; }
+  if (!(bits & 4)) { if (f.held && f.vy > C.HOP_CUT_V) { f.vy = C.HOP_CUT_V; f.cut = true; } f.held = false; }
   f.vy = Math.max(-30, f.vy - C.GRAVITY * DT);
   // ---- v0.5 B2 Tail Spin: hold jump while falling to float down slowly ----
   if (!f.ground && f.vy < -C.GLIDE_V && (bits & 4) && f.push <= 0 && f.wobble <= 0) { f.vy = -C.GLIDE_V; if (!f.glide) { f.glide = true; emit(w, 'glide'); } }
@@ -147,6 +157,7 @@ export function step(w, bits, ctx) {
     if (f.y < s.top - 0.001 && f.y + H > s.bot && nx + hw > s.x0 && nx - hw < s.x1) {
       if (f.vx > 0 || nx < s.x0 + (s.x1 - s.x0) / 2) nx = Math.min(nx, s.x0 - hw); else nx = Math.max(nx, s.x1 + hw);
       if (f.push <= 0) f.vx = 0;
+      if (!f.ground && f.jy !== null && s.top > f.jy + C.REACH_WALL_T) f.wall = true; // v0.6b: bumped into a ledge too high for this jump
     }
   }
   f.x = nx;
@@ -169,7 +180,10 @@ export function step(w, bits, ctx) {
   f.y = ny;
   if (landed) {
     f.vy = 0; f.ground = true; f.on = landed;
-    if (!wasGround) { f.land = 0.12; emit(w, 'land'); }
+    if (!wasGround) { f.land = 0.12; emit(w, 'land');
+      // v0.6b (D): a 'missed reach' = a short hop (jump let go early) that hit a higher ledge and came back down to the same height
+      if (f.jy !== null && f.cut && f.wall && f.y <= f.jy + 0.05) { w.reachMiss++; emit(w, 'reach_miss', { n: w.reachMiss }); }
+      f.jy = null; }
     if (landed.mush) { f.vy = C.BOUNCE_V; f.ground = false; f.on = null; emit(w, 'mushroom'); }
     else if (!landed.mover && !landed.num && !landed.curtain && !wasGround) f.safe = { x: clamp(f.x, landed.x0 + 0.7, landed.x1 - 0.7), y: landed.top };
     else if (!landed.mover && !landed.num && wasGround && f.x > landed.x0 + 0.7 && f.x < landed.x1 - 0.7) f.safe = { x: f.x, y: landed.top };
@@ -183,7 +197,9 @@ export function step(w, bits, ctx) {
   }
   // mushrooms are short solids that bounce
   for (const m of w.lvl.mushrooms || []) if (f.vy <= 0 && Math.abs(f.x - m[0]) < 0.7 && py >= 0.6 - 0.001 && f.y <= 0.6 && f.y > 0.1) { f.y = 0.6; f.vy = C.BOUNCE_V; f.ground = false; emit(w, 'mushroom'); }
-  if (f.y < -1.4 && f.sink <= 0) { f.sink = C.PIT_SINK_S; f.vy = 0; f.vx = 0; emit(w, 'pit'); }
+  if (f.y < -1.4 && f.sink <= 0) { f.sink = C.PIT_SINK_S; f.vy = 0; f.vx = 0; f.jy = null; w.pits++; emit(w, 'pit');
+    // v0.6b (D): after 3 pit falls in one level Jump Help turns on quietly (no message)
+    if (w.autoHelp && !w.jumpHelp && w.pits >= C.HELP_AFTER_PITS) { w.jumpHelp = true; emit(w, 'help_on'); } }
   if (f.inv > 0) f.inv -= DT;
   if (f.land > 0) f.land -= DT;
   if (f.bop > 0) f.bop -= DT;
@@ -196,7 +212,9 @@ function endStep(w, ctx) {
   // ---- signs: the sum shows from the sign until the bay is answered ----
   for (let i = 0; i < w.bays.length; i++) {
     const b = w.bays[i];
-    if (b.state === 'wait' && f.x >= b.sign) { b.state = 'ask'; b.q = ctx.ask(i, w); w.qi = i; if (b.q && b.q.assist) { b.gone = [b.q.drop]; emit(w, 'assist', { i }); } emit(w, 'sign', { i, q: b.q }); }
+    if (b.state === 'wait' && f.x >= b.sign) { w.qi = i; arm(w, b, i, ctx.next ? ctx.next(i, w) : ctx.ask(i, w)); }
+    // v0.6: after a right answer the same bay can ask one more (an 'Again!' question for an earlier miss) after a short break
+    if (b.state === 'next') { b.nextT -= DT; if (b.nextT <= 0) { const q = b.nextQ; b.nextQ = null; arm(w, b, i, q); } }
   }
   // ---- curtains ----
   for (const b of w.bays) if (b.state === 'done' && b.open < 1) b.open = Math.min(1, b.open + DT / C.CURTAIN_OPEN_S);
@@ -245,6 +263,12 @@ function bump(w, fromX) {
 }
 
 // ---- answer bays ----
+// v0.6: show a question on a bay (also again on the same bay). The assist keeps all 3 platforms; only Calm mode drops one (q.drop).
+function arm(w, b, i, q) {
+  b.q = q; b.state = 'ask'; b.sunk = []; b.misses = 0; b.plY = [0, 0, 0]; b.glow = -1; b.gone = q && q.drop >= 0 ? [q.drop] : [];
+  if (q && q.assist) emit(w, 'assist', { i, two: b.gone.length > 0 });
+  emit(w, 'sign', { i, q });
+}
 function platformLanding(w, p, ctx) {
   const holder = p.boss ? w.boss : p.bay;
   if (!holder || !holder.q || (holder.state && holder.state !== 'ask') || (p.boss && w.boss.phase !== 'ask')) return;
@@ -252,19 +276,23 @@ function platformLanding(w, p, ctx) {
   emit(w, 'land_num', { i: p.i, right });
   if (right) {
     const res = ctx.answer(q, p.i, { first, w, misses: holder.misses });
-    w.answers.push({ q: q.factId, first, misses: holder.misses }); w.rightCount++;
+    w.answers.push({ q: q.factId, first, misses: holder.misses, ...(q.again ? { again: true } : {}) }); w.rightCount++;
     holder.glow = p.i;
-    if (p.boss) { bossRight(w, p); emit(w, 'right', { q, first, res }); return; }
-    holder.state = 'done'; w.qShownDone = true; w.fox.vy = 7; w.fox.ground = false; w.fox.on = null; // a quick happy hop
-    emit(w, 'right', { q, first, res, i: holder.i });
+    if (first && !q.again) w.sparks = (w.sparks || 0) + 1; // v0.6 sparks: right on the first landing of a planned question
+    if (p.boss) { bossRight(w, p, ctx); emit(w, 'right', { q, first, res, spark: first && !q.again }); return; }
+    const bi = w.bays.indexOf(holder), more = ctx.next ? ctx.next(bi, w) : null;
+    if (more) { holder.state = 'next'; holder.nextQ = more; holder.nextT = C.AGAIN_GAP_S; } else holder.state = 'done';
+    w.qShownDone = true; w.fox.vy = 7; w.fox.ground = false; w.fox.on = null; // a quick happy hop
+    emit(w, 'right', { q, first, res, i: holder.i, spark: first && !q.again, more: !!more });
     if (first && ctx.powerFor) { const pw = ctx.powerFor(holder.i, w); if (pw) { w.pickups.push({ kind: 'bubble', power: pw, x: p.x0 + C.PLAT_W / 2, y: C.PLAT_Y + 0.6, top: C.PLAT_Y + 2.6, got: false }); emit(w, 'bubble', { power: pw }); } }
   } else {
     const res = ctx.answer(q, p.i, { first, w, misses: holder.misses });
     holder.misses++;
     if (w.hard && !p.boss) { w.penalty += C.HARD_PENALTY_S * 60; emit(w, 'penalty', { s: C.HARD_PENALTY_S }); }
     w.mode = 'sink'; w.modeT = C.SINK_S;
-    w.card = { bay: holder, i: p.i, q, secs: C.CARD_MAX_S, repeat: !!(res && res.repeat), chosen: q.choices[p.i], misses: holder.misses };
-    holder.glow = q.correctIndex; w.fox.vx = 0;
+    if (first) w.missCount = (w.missCount || 0) + 1;
+    w.card = { bay: holder, i: p.i, q, repeat: !!(res && res.repeat), chosen: q.choices[p.i], misses: holder.misses, ...cardOpts(q, holder.misses) };
+    holder.glow = -1; w.fox.vx = 0; // v0.6: no glow on the right platform (the card asks for the answer instead)
     if (p.boss) w.boss.driftOn = false;
     emit(w, 'wrong', { q, chosen: q.choices[p.i], first, res });
   }
@@ -279,8 +307,10 @@ function bossStep(w, ctx) {
     const A = B.attack; A.t += DT;
     if (!A.live && A.t >= C.ATTACK_WARN_S) {
       A.live = true; emit(w, 'attack', { kind: A.kind, look: A.look });
+      // v0.6 (B9): a stomp or a sneeze that hits while Fox is in the air is dodged (the boss-friend sticker, once per boss)
+      if ((A.kind === 'stomp' || A.kind === 'sneeze') && !f.ground && !f.launch) { A.dodged = true; emit(w, 'dodge', { kind: A.kind }); }
       if (A.kind === 'stomp' && f.ground) { f.vy = 6; f.ground = false; f.wobble = 0.4; }
-      if (A.kind === 'sneeze') { f.launch = { t: 0, dur: 1, x0: f.x, y0: f.y, x1: (w.lvl.ledges[0][0] + w.lvl.ledges[0][1]) / 2, y1: w.lvl.ledges[0][2], h: 2 }; }
+      if (A.kind === 'sneeze' && !A.dodged) { f.launch = { t: 0, dur: 1, x0: f.x, y0: f.y, x1: (w.lvl.ledges[0][0] + w.lvl.ledges[0][1]) / 2, y1: w.lvl.ledges[0][2], h: 2 }; }
     }
     if (A.t >= C.ATTACK_WARN_S + (A.kind === 'stomp' ? 0.6 : A.kind === 'sneeze' ? 1.2 : C.ATTACK_S)) { B.attack = null; nextBossQ(w, ctx); }
   }
@@ -288,17 +318,19 @@ function bossStep(w, ctx) {
 }
 function nextBossQ(w, ctx) {
   const B = w.boss;
-  B.phase = 'ask'; B.q = ctx.ask(B.bops, w); B.sunk = []; B.gone = B.q && B.q.assist ? [B.q.drop] : []; if (B.gone.length) emit(w, 'assist', { boss: true }); B.misses = 0; B.plY = [0, 0, 0]; B.glow = -1; B.driftOn = true;
+  B.n = (B.n || 0) + 1; B.phase = 'ask'; B.q = ctx.next ? ctx.next(B.n - 1, w) : ctx.ask(B.bops, w); B.sunk = []; B.gone = B.q && B.q.drop >= 0 ? [B.q.drop] : []; if (B.q && B.q.assist) emit(w, 'assist', { boss: true, two: B.gone.length > 0 }); B.misses = 0; B.plY = [0, 0, 0]; B.glow = -1; B.driftOn = true;
   emit(w, 'sign', { i: B.bops, q: B.q, boss: true });
 }
-function bossRight(w, p) {
+function bossRight(w, p, ctx) {
   const B = w.boss, f = w.fox;
   B.phase = 'launch'; B.q = null;
   f.launch = { t: 0, dur: 1, x0: f.x, y0: f.y, x1: w.lvl.bossX, y1: w.lvl.bossHead * B.scale, h: 2.5, after: 9, done: (ww) => {
     const BB = ww.boss; BB.bops++; BB.scale *= 1 - C.BOSS_SHRINK; emit(ww, 'boss_bop', { bops: BB.bops });
     ww.fox.launch = { t: 0, dur: 0.7, x0: ww.fox.x, y0: ww.fox.y, x1: 7, y1: 0, h: 1.5 };
-    if (BB.bops >= C.BOSS_BOPS) { BB.phase = 'win'; BB.winT = 0; emit(ww, 'boss_win'); }
-    else { const AT = ww.lvl.attacks || C.ATTACKS.map((k) => [k, k]); if (BB.bops <= AT.length) { const [kind, look] = AT[BB.bops - 1]; BB.phase = 'attack'; BB.attack = { kind, look, t: 0, live: false }; emit(ww, 'attack_warn', { kind, look }); } }
+    // v0.6: missed facts come back as extra boss questions, so the boss is beaten when nothing is left to ask
+    const more = ctx && ctx.left ? ctx.left(BB.n) > 0 : BB.bops < C.BOSS_BOPS;
+    if (!more) { BB.phase = 'win'; BB.winT = 0; emit(ww, 'boss_win'); }
+    else { const AT = ww.lvl.attacks || C.ATTACKS.map((k) => [k, k]); if (BB.bops <= AT.length) { const [kind, look] = AT[BB.bops - 1]; BB.phase = 'attack'; BB.attack = { kind, look, t: 0, live: false }; emit(ww, 'attack_warn', { kind, look }); } else nextBossQ(ww, ctx); }
   } };
 }
 // The steady state used by digest tests.

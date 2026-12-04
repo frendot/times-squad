@@ -4,14 +4,14 @@ import { art } from './artpack.js';
 import { drawFox, runPose, poseOf, blend, rigReady, rigKeys } from './puppet.js';
 import { onewaysAt, bossPlats } from './sim.js';
 import { WORLDS, BOSSES } from './levels.js';
-import { fx } from './ui.js';
+import { fx, t } from './ui.js';
 
 export const VW = 960, VH = 540, T = 48;
 const GY = VH - 96; // screen y of the ground top when the camera is low
 let P = WORLDS.x2; // the current world's ground and platform colours
 const R = { bossHit: 0, paradeT: 0, cam: { x: 0, y: 0 }, phase: 0, idleT: 0, parts: [], blinkT: 3, t: 0, poseK: 0, last: null, fx: [] };
 // v0.5a: Calm mode view flags, the right-answer shake and platform flash, and the focus moment (dim + pulse) at each sign
-const V = { shake: true, fewFx: false };
+const V = { shake: true, fewFx: false, looks: [] }; // v0.6b: looks = the Squad fuel looks the player wears
 export function setView(o) { Object.assign(V, o); }
 export function resetView(w) { R.shakeT = 0; R.flashT = 0; R.pulseT = 0; R.dim = 0; R.paradeOn = false; R.paradeDone = false; R.paradeT = 0; R.bossHit = 0; R.cam.x = Math.max(0, w.fox.x - 7); R.cam.y = 0; R.parts = []; R.fx = []; R.phase = 0; }
 const sx = (x) => (x - R.cam.x) * T, sy = (y) => GY - (y - R.cam.y) * T;
@@ -98,6 +98,13 @@ function sign(g, b) {
   const txt = b.q ? fx(b.q.a, b.q.b) : '?';
   g.fillText(txt, X, Y - 110 - ht + 36);
   if (b.q && b.q.dots) dotsAt(g, b.q.a, b.q.b, X, Y - 110 - ht + 88, 140, 48);
+}
+// v0.6 (A2): the small 'Again!' tag over a bay that asks a missed fact again
+function againTag(g, x, y) {
+  const X = sx(x), Y = sy(y), txt = t('again_tag');
+  g.font = 'bold 24px system-ui, sans-serif'; const w = g.measureText(txt).width + 28;
+  rr(g, X - w / 2, Y - 20, w, 40, 20); outlineFill(g, '#ffe066', '#5a3a1e', 4);
+  g.fillStyle = '#3a2116'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, X, Y + 1);
 }
 function dotsAt(g, rows, cols, cx, cy, maxW, maxH) {
   const d = Math.min(maxW / cols, maxH / rows, 14), r = d * 0.36;
@@ -290,7 +297,7 @@ function fox(g, w, dt) {
   if (f.slide > 0) { g.translate(-6, -4); g.rotate(-1.2); } // lying back, feet first
   else if (R.flipT > 0) { g.translate(0, -30); g.rotate(-(1 - R.flipT / 0.35) * Math.PI * 2); g.translate(0, 30); } // the double jump: a quick flip
   if (w.power === 'boots') { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(-14, -2 - i * 4); g.lineTo(14, -4 - i * 4); } g.stroke(); }
-  drawFox(g, pose, { face, blink });
+  drawFox(g, pose, { face, blink, looks: V.looks });
   if (w.power === 'boots') { for (const dx of [-8, 8]) { rr(g, dx - 10, -14, 20, 12, 5); outlineFill(g, '#4f7cff', '#1d2a66', 3); } }
   g.restore();
   if (f.glide && !f.ground) { const X = sx(f.x) - 22 * f.face, Y = sy(f.y + 0.9); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = R.t * 22 + i * 2.1; g.beginPath(); g.ellipse(X, Y, 26, 9, 0, a, a + 1.3); g.stroke(); } }
@@ -373,10 +380,11 @@ export function draw(g, w, dt, { ghostAt = null } = {}) {
     b.plats.forEach((cx, i) => {
       if (b.gone && b.gone.includes(i)) return; // v0.5a assist: only 2 platforms
       const sunk = b.sunk.includes(i);
-      const val = b.q ? b.q.choices[i] : null;
+      const val = b.q && b.state !== 'next' ? b.q.choices[i] : null; // v0.6: blank stones for a moment before an 'Again!' question
       numPlat(g, cx - C.PLAT_W / 2, C.PLAT_Y + b.plY[i] - (sunk ? 0.8 : 0), val, { glow: b.glow === i, ok: b.state === 'done' && b.q && i === b.q.correctIndex, fade: sunk ? 0.45 : 1, pulse: b.state === 'ask' ? R.pulseT / 0.6 : 0, flash: b.state === 'done' && b.q && i === b.q.correctIndex ? R.flashT / 0.35 : 0 });
     });
     curtain(g, b);
+    if (b.q && b.q.again && b.state === 'ask') againTag(g, b.plats[1], C.PLAT_Y + 3.1);
   }
   if (w.boss) {
     boss(g, w);
@@ -396,8 +404,8 @@ export function iconCanvas(kind, size = 56) {
   if (kind === 'boots' || kind === 'bubble') powerIcon(g, kind, size / 2, size / 2, size / 36);
   c.className = 'icv'; c.style.width = c.style.height = size + 'px'; return c;
 }
-export function foxCanvas(poseName = 'idle', size = 120, face = 'happy') {
+export function foxCanvas(poseName = 'idle', size = 120, face = 'happy', looks = V.looks) {
   const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d'); g.scale(2, 2);
-  g.translate(size / 2, size * 0.95); const s = size / 130; g.scale(s, s); if (rigReady()) drawFox(g, poseOf(poseName), { face });
+  g.translate(size / 2, size * 0.95); const s = size / 130; g.scale(s, s); if (rigReady()) drawFox(g, poseOf(poseName), { face, looks });
   c.className = 'foxcv'; c.style.width = c.style.height = size + 'px'; return c;
 }

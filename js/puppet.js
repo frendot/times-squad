@@ -35,7 +35,9 @@ export function drawFox(g, pose, opts = {}) {
   // tail (behind)
   g.save(); g.translate(S.tailRoot[0], S.tailRoot[1]); g.rotate((-70 - p.tail) * D);
   g.beginPath(); g.moveTo(0, -6); g.bezierCurveTo(10, -16, 30, -14, S.tailLen, 0); g.bezierCurveTo(30, 14, 10, 16, 0, 6); g.closePath();
-  g.fillStyle = fur; g.strokeStyle = out; g.lineWidth = 4; g.fill(); g.stroke();
+  const L = opts.tint ? [] : (opts.looks || []);
+  if (L.includes('tail')) { const gr = g.createLinearGradient(0, 0, S.tailLen, 0); RAINBOW.forEach((c, i) => gr.addColorStop(i / (RAINBOW.length - 1), c)); g.fillStyle = gr; } else g.fillStyle = fur;
+  g.strokeStyle = out; g.lineWidth = 4; g.fill(); g.stroke();
   g.beginPath(); g.moveTo(S.tailLen - 11, -8); g.quadraticCurveTo(S.tailLen + 2, -4, S.tailLen, 0); g.quadraticCurveTo(S.tailLen + 2, 4, S.tailLen - 11, 8); g.quadraticCurveTo(S.tailLen - 15, 0, S.tailLen - 11, -8);
   g.fillStyle = cream; g.fill(); g.stroke();
   g.restore();
@@ -49,6 +51,11 @@ export function drawFox(g, pose, opts = {}) {
   g.restore();
   // front leg
   limb(g, S.hipF[0], S.hipF[1], p.hipF, S.thigh, p.kneeF, S.shin, 9, fur, sock, out);
+  // v0.6 Drop B Squad fuel look: a cozy scarf round the neck
+  if (L.includes('scarf')) { g.save(); g.translate(S.neck[0] + p.lean * 0.3, S.neck[1] + 6); g.lineWidth = 3; g.strokeStyle = out;
+    g.beginPath(); g.ellipse(0, 0, 15, 6, 0, 0, Math.PI * 2); g.fillStyle = '#e8434b'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-8, 2); g.lineTo(-14, 20); g.lineTo(-6, 20); g.lineTo(-2, 4); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-12, 0); g.lineTo(12, 0); g.stroke(); g.restore(); }
   // head
   g.save(); g.translate(S.neck[0] + p.lean * 0.3, S.neck[1]); g.rotate(p.head * D);
   const ear = (x, s) => { g.beginPath(); g.moveTo(x - 7 * s, -10); g.lineTo(x - 2, -32); g.lineTo(x + 8 * s, -11); g.closePath(); g.fillStyle = fur; g.fill(); g.stroke();
@@ -71,9 +78,26 @@ export function drawFox(g, pose, opts = {}) {
   g.strokeStyle = C.eye; g.lineWidth = 2.5;
   if (face === 'oops') { g.beginPath(); g.arc(18, 3, 2.6, 0, Math.PI * 2); g.stroke(); }
   else { g.beginPath(); g.arc(17, 0, face === 'joy' ? 5 : 3.5, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+  if (L.length) looksOnHead(g, L, out);
   g.restore();
   // front arm
   limb(g, S.shoulder[0], S.shoulder[1], p.armF, S.upperArm, p.elbF, S.foreArm, 7, fur, sock, out);
   g.restore();
 }
 export const rigReady = () => !!RIG;
+// v0.6 Drop B (B8) Squad fuel looks, drawn in the head's own coordinates (fixed shapes, no art files needed)
+const RAINBOW = ['#e8434b', '#ff9b2e', '#ffd23f', '#5ccf5c', '#4f9dff', '#9b6bff'];
+function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+function looksOnHead(g, L, out) {
+  g.lineWidth = 3; g.strokeStyle = out;
+  if (L.includes('glasses')) { star(g, 9, -9, 9); g.fillStyle = 'rgba(255,210,63,0.55)'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, -10); g.lineTo(-14, -12); g.stroke(); }
+  if (L.includes('crown')) { // the little crown sits where a hat would (it wins over the hat)
+    g.beginPath(); g.moveTo(-11, -16); g.lineTo(-13, -32); g.lineTo(-6, -24); g.lineTo(0, -36); g.lineTo(6, -24); g.lineTo(13, -32); g.lineTo(11, -16); g.closePath();
+    g.fillStyle = '#ffd23f'; g.fill(); g.stroke(); g.beginPath(); g.arc(0, -21, 2.5, 0, Math.PI * 2); g.fillStyle = '#e8434b'; g.fill();
+  } else if (L.includes('hat')) {
+    g.beginPath(); g.moveTo(-10, -17); g.lineTo(1, -48); g.lineTo(12, -17); g.closePath(); g.fillStyle = '#4f9dff'; g.fill(); g.stroke();
+    g.save(); g.clip(); g.strokeStyle = '#ffd23f'; g.lineWidth = 4; for (const y of [-24, -33, -42]) { g.beginPath(); g.moveTo(-14, y + 4); g.lineTo(16, y - 3); g.stroke(); } g.restore();
+    g.beginPath(); g.moveTo(-10, -17); g.lineTo(1, -48); g.lineTo(12, -17); g.closePath(); g.strokeStyle = out; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.arc(1, -49, 4.5, 0, Math.PI * 2); g.fillStyle = '#e8434b'; g.fill(); g.stroke();
+  }
+}

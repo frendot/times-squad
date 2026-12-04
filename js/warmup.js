@@ -1,6 +1,6 @@
 // v0.5b1 Brain Warm-up (academic review, section 3): 12 facts typed on a number pad (recall, not 1-of-3).
 // No visible timer and no score for the child. Pure functions here (tested in tools/questions-test.mjs); the screens are in screens.js.
-// When: before the first level (pre), after the Moon boss (x5), after the Snowman King (x8), after the Rainbow Dragon (post),
+// When: after the first level result (pre, v0.6b; it was before the first level), after the Moon boss (x5), after the Snowman King (x8), after the Rainbow Dragon (post),
 // and 7 days after the post check (keep). It can always be skipped and never blocks play.
 import { factId, parseFact } from './facts.js';
 import { rngOn, seedFrom } from './rng.js';
@@ -48,7 +48,8 @@ export function warmupDue(pd, today, { after = false } = {}) {
   const post = of('post').find((w) => !w.skipped);
   if (post && daysBetween(post.day, today) >= 7 && ok('keep')) return 'keep';
   const stage = beat(L, 'rb-boss') ? 'post' : beat(L, 'x8-boss') ? 'mid2' : beat(L, 'x5-boss') ? 'mid1' : 'pre';
-  if (stage === 'pre') return !after && !W.some((w) => !w.skipped) && ok('pre') ? 'pre' : null; // pre: before a level only
+  // v0.6b (B5): 'pre' now comes after the first level result (on the way to the next level or the map), never before it
+  if (stage === 'pre') return Object.values(L).some((r) => r && (r.plays > 0 || r.finishedOn)) && !W.some((w) => !w.skipped) && ok('pre') ? 'pre' : null;
   return ok(stage) ? stage : null;
 }
 export function addWarmup(pd, rec) { pd.progress.warmups = [...(pd.progress.warmups || []), rec]; return rec; }

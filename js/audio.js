@@ -23,6 +23,8 @@ const EVENTS = {
   squeak: ['squeak', 1.3, 0.5], giggle: ['giggle', 1, 0.6], woo: ['woo', 1, 0.8],
   // v0.5 B2: moves, parts, score, Share Door, launch (all real recordings, SOUNDS.md)
   jump2: ['fabric', 1.5, 0.55], glide: ['towel', 1, 0.6], slide: ['slidewood', 1, 0.7], part: ['chimes', 1.5, 0.6], part_gold: ['glock', 1.68, 0.6],
+  // v0.6 Drop A: Fix-it card, sparks, Brain badge, Again!, dodge sticker (re-used real recordings, SOUNDS.md)
+  spark: ['jingle', 1.25, 0.55], card_wobble: ['boing', 1.4, 0.35], card_right: ['chimes', 1.12, 0.75], badge: ['glock', 1.33, 0.6], again: ['ting', 0.9, 0.5], dodge: ['swish', 1.05, 0.6], friend: ['pop', 1.2, 0.8],
   score_line: ['ching', 1, 0.7], share_door: ['door', 1, 0.8], sticker: ['pop', 1.2, 0.8], count: ['glock', 1.12, 0.8], rocket: ['rocket', 0.8, 1], rumble: ['vacuum', 1, 0.8],
 };
 // v0.4.1 boss moves: look -> layers of [file, rate, gain, delay s]. All real recordings (see SOUNDS.md for the stand-ins).

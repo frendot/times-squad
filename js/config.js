@@ -1,7 +1,7 @@
 import { EXPERT_S } from './experts.js';
 // All tunable numbers for Times Squad v0.4 (the side-scroller). 1 T = 1 tile. Change these after playtests.
 export const CONFIG = {
-  VERSION: '0.5.0-b2',
+  VERSION: '0.6.0-b',
   // TESTER SWITCH (T F, until testing is done): true = every level and boss on the map can be played, and the map shows
   // 'Test build: all open'. Real progress (medals, unlocks, missed facts, ghosts) still saves underneath; a level played
   // only because of this switch never opens the next one and never counts as earned. Set to false for the normal chain.
@@ -19,6 +19,9 @@ export const CONFIG = {
   JUMP_HELP: { COYOTE_S: 0.2, JUMP_MULT: 1.15 },
   FOX_W: 1, FOX_H: 1.25,
   PIT_SINK_S: 0.6,
+  HELP_AFTER_PITS: 3,         // v0.6b (D): Jump Help turns on quietly after this many pit falls in one level
+  REACH_WALL_T: 1.2,          // v0.6b (D): a ledge this much higher than the jump start counts for a 'missed reach'
+  REACH_TIP_AFTER: 2,         // v0.6b (D): the one-time 'Hold Jump to go higher' tip after this many missed reaches
   // ---- v0.5 B2 moves: double jump, Tail Spin (glide), Slide ----
   DJUMP_V: 14.2,              // the second jump: about 2 T more
   GLIDE_V: 2.6,               // Tail Spin: the slowest fall speed while jump is held
@@ -29,9 +32,13 @@ export const CONFIG = {
   SIGN_BEFORE_BAY_T: [35, 40],
   CURTAIN_OPEN_S: 0.6,
   // ---- answers (spec 5.6) ----
-  CARD_S: 3.0, CARD2_S: 2.0, SINK_S: 0.4,
+  SINK_S: 0.4,                       // (v0.6b: the unused CARD_S / CARD2_S are removed)
   // ---- v0.5 Drop A ----
-  CARD_MIN_S: 2.0, CARD_MAX_S: 15,   // the strategy card stays at least 2 s, then a tap or a jump closes it (15 s safety close)
+  CARD_MIN_S: 2.0,                   // v0.6 Fix-it card: the 3 answer buttons are locked for 2 s; only the right tap closes the card
+  CARD_OK_S: 0.9,
+  AGAIN_GAP_S: 0.8,                  // v0.6: a short break before the same bay asks an 'Again!' question
+  AGAIN_MAX: 2,                      // v0.6: a missed fact comes back at most 2 times in one level (the level always ends)
+  // (v0.6: no auto-close any more: it let kids skip the card. The timer stays paused while the card is open.)
   LAND_CONFIRM_S: 0.15,              // a number counts only after Fox stands on it this long (not while pushed or bounced)
   PLAT_EDGE_PAD: 0.2,                // number platforms catch Fox a little past their edges
   HARD_PENALTY_S: 5,                 // Hard mode only: +5 s per mistake (Normal mode: no penalty)
@@ -47,13 +54,20 @@ export const CONFIG = {
   POWER_S: 8, POWERS: ['boots', 'bubble'],
   // ---- medals: Gold = E x 1.4, Silver = E x 1.9, rounded up to 1 s (v0.4; v0.3 rounded up to 5 s, which made gold too easy).
   // E (expert time) is measured per level by tools/expert4.mjs and written into src/levels/<id>.json as "expertS". ----
-  GOLD_X: 1.4, SILVER_X: 1.9, ROUND_TO_S: 1, EXPERT_S,
+  // v0.6 (B6): Gold = E x 2.0, Silver = E x 2.8 (was 1.4 / 1.9). Tune here.
+  GOLD_X: 2.0, SILVER_X: 2.8, ROUND_TO_S: 1, EXPERT_S,
+  // ---- v0.6 sparks and score (A4) ----
+  SPARKS_FOR_BADGE: 6,               // first-try right answers in a level for the Brain badge
+  SPEED_MAX_MISSES: 1,               // speed points count only with at most this many misses in the level
+  SPEED_CAP: 200,                    // speed points are capped at this
   GHOST_HZ: 10, GHOST_ALPHA: 0.4,
   // ---- boss (spec 7) ----
-  BOSS_BOPS: 5, BOSS_DRIFT_V: 0.8, BOSS_DRIFT_T: 2, BOSS_SHRINK: 0.08, ATTACK_WARN_S: 1.2, ATTACK_S: 3,
+  BOSS_BOPS: 5, BOSS_DRIFT_V: 0.8, BOSS_DRIFT_T: 2, BOSS_SHRINK: 0.08, ATTACK_WARN_S: 1.2, ATTACK_S: 2,
   ATTACKS: ['spin', 'stomp', 'sneeze', 'spin'], WIND_V: 2,
+  // v0.6 (B9): ATTACK_S was 3. A dodged attack (in the air when a stomp or a sneeze hits) earns the boss-friend sticker once.
   // ---- learning (same engine as v0.1 / v0.2) ----
   MAX_TABLE: 10,
+  FAST_START_MS: 3000,               // v0.6b (C): a new fact right first try within 3 s (after the sign lead) starts at box 2
   GOLD_MEDIAN_MS: 3000, GOLD_DAYS: 3, SILVER_DAYS: 2,
   BOX_INTERVAL_DAYS: [0, 0, 1, 3, 7, 14],
   CONFUSION_DAYS: 14,

@@ -10,9 +10,10 @@ import { art } from './artpack.js';
 const face = (p) => { const a = art([p, 'portrait']); return a ? `<img class="por" src="${a.img.src}" alt="">` : ANIMALS[p]; };
 import { factId, parseFact, groupOf } from './facts.js';
 import { addDays, daysBetween } from './learn.js';
-import { playLevel, loadLevel, fmtTime, fmtTarget } from './game.js';
+import { playLevel, loadLevel, fmtTime, fmtTarget, fuelNode } from './game.js';
 import { LEVEL_IDS, CHAIN, WORLD_IDS, WORLDS, isBoss, tableOf, worldOf, levelNo } from './levels.js';
-import { iconCanvas, foxCanvas } from './render.js';
+import { iconCanvas, foxCanvas, setView } from './render.js';
+import { LOOKS, fuelBar, opened, toggleWear, wearing, total as fuelTotal } from './fuel.js';
 import { targets } from './config.js';
 import { setCalm, calmOf, testAll, canPlay } from './player.js';
 import { partsFound, partsMax, worldGold, worldBeaten, PART_WORLDS, shareDoor, addSticker, SHARE_TABLES } from './b2.js';
@@ -44,8 +45,8 @@ export function start() {
     $('.title', scr).appendChild(b);
     b.addEventListener('click', async (e) => {
       e.stopPropagation(); removeEventListener('keydown', key); A.unlock(); tapSound();
-      S.pid = lp; S.pd = await store.loadPlayer(lp); store.pruneAttempts(lp); A.setCalm(calmOf(S.pd.progress.scroller));
-      if (!S.pd.progress.howToSeen) return howTo();
+      S.pid = lp; S.pd = await store.loadPlayer(lp); store.pruneAttempts(lp); A.setCalm(calmOf(S.pd.progress.scroller)); setView({ looks: wearing(S.pd) });
+      if (!S.pd.progress.howToSeen) return self.__tsNoFirst ? howTo() : firstHow();
       A.stopMusic(); run(nextOf(S.pd));
     });
   }).catch(() => { /* the normal start still works */ });
@@ -53,23 +54,25 @@ export function start() {
 // The next thing to play: the first open node without a medal, else the newest open node (same pick as the map glow).
 const earnedMedal = (r) => !!(r && r.medal && !r.testOnly); // test-open plays do not count for the next pick
 export function nextOf(pd) { const sc = pd.progress.scroller; return sc.unlocked.filter((x) => !earnedMedal(pd.levels[x]))[0] || sc.unlocked[sc.unlocked.length - 1] || 'x2-L1'; }
-function afterStart() {
+function afterStart() { picker(); } // v0.6b (D): the install tip now comes after a level result, not before the picker
+// v0.6b (D): after a level result: the install tip (grown-ups) when it is due and no warm-up is waiting right now
+function afterResult(next) {
   const st = S.settings, d = today();
   const due = !st.installTipLastShownOn || daysBetween(st.installTipLastShownOn, d) >= CONFIG.INSTALL_TIP_EVERY_DAYS;
-  if (!standalone() && !st.installTipDismissed && due) return installTip();
-  picker();
+  if (!self.__tsNoInstall && !standalone() && !st.installTipDismissed && due && !(S.pd && warmupDue(S.pd, d, { after: true }))) return installTip(next); // __tsNoInstall: test-only
+  next();
 }
 // ---- S2 Install tip (grown-ups) ----
-function installTip() {
+function installTip(next = picker) {
   S.settings.installTipLastShownOn = today(); store.saveSettings(S.settings);
   const scr = show('install', `<div class="card"><h2>${ICON.grownup} ${tp('grown_ups')}</h2><p>${tp('install_1')}</p><p>${tp('install_2')}</p><p>${tp('install_3')}</p>
     <p class="ios">${ICON.share} ${esc(tp('install_ios'))}</p>
     ${installPrompt ? `<p>${tp('install_android')} <button class="btn small inst">${tp('install_btn')}</button></p>` : ''}
     <div class="row"><button class="btn alt later">${tp('later')}</button><button class="btn alt never">${tp('never')}</button></div></div>`);
   const inst = $('.inst', scr);
-  if (inst) inst.addEventListener('click', async () => { try { installPrompt.prompt(); await installPrompt.userChoice; } catch { /* ignore */ } installPrompt = null; picker(); });
-  $('.later', scr).addEventListener('click', () => { tapSound(); picker(); });
-  $('.never', scr).addEventListener('click', () => { tapSound(); S.settings.installTipDismissed = true; store.saveSettings(S.settings); picker(); });
+  if (inst) inst.addEventListener('click', async () => { try { installPrompt.prompt(); await installPrompt.userChoice; } catch { /* ignore */ } installPrompt = null; next(); });
+  $('.later', scr).addEventListener('click', () => { tapSound(); next(); });
+  $('.never', scr).addEventListener('click', () => { tapSound(); S.settings.installTipDismissed = true; store.saveSettings(S.settings); next(); });
 }
 // ---- Player picker (T F: kids share one device; animal icons, no names, no typing) ----
 export async function picker() {
@@ -88,9 +91,23 @@ export async function choosePlayer(pid) {
   S.pid = pid; S.pd = await store.loadPlayer(pid);
   store.pruneAttempts(pid);
   S.settings.lastPlayer = pid; store.saveSettings(S.settings);
-  A.setCalm(calmOf(S.pd.progress.scroller));
-  if (!S.pd.progress.howToSeen) return howTo();
+  A.setCalm(calmOf(S.pd.progress.scroller)); setView({ looks: wearing(S.pd) });
+  if (!S.pd.progress.howToSeen) return self.__tsNoFirst ? howTo() : firstHow(); // __tsNoFirst: test-only switch (older browser tests start on the map)
   goHome();
+}
+// ---- v0.6b (B5) first session: after the animal pick, 1 how-to card, then straight into x2 Level 1 ----
+// (the full how-to stays behind the ? button; the warm-up comes after the first level result; move tips come once, later)
+export async function firstHow() {
+  const scr = show('first', `<div class="card big first"><h2>${t('first_title')}</h2><div class="howfox"></div><div class="baydemo"><span>12</span><span class="ok">14</span><span>16</span></div>
+    <p class="small">${t('first_keys')}</p><p class="small">${t('first_touch')}</p><button class="btn go huge firstgo">${ICON.play} ${t('first_go')}</button></div>`);
+  $('.howfox', scr).appendChild(foxCanvas('jump', innerHeight < 520 ? 80 : 110));
+  const k = (e) => { if (S.screen !== 'first') return removeEventListener('keydown', k); if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); $('.firstgo', scr).click(); } };
+  addEventListener('keydown', k);
+  const b = await safe(tapOnce($('.firstgo', scr))); removeEventListener('keydown', k);
+  if (!b) return;
+  tapSound(); A.stopMusic();
+  S.pd.progress.howToSeen = true; store.saveProgress(S.pd);
+  run('x2-L1');
 }
 // ---- S3 How to play (3 cards) ----
 export async function howTo(back) {
@@ -148,7 +165,7 @@ export function goHome(autoLevel) {
       <h2><span class="wn">${i + 1}</span>${t('world_' + wd)} <small>${tb ? t('times_t', { t: tb }) : t('times_all')}</small></h2><div class="path">${ids.map(node).join('')}</div>${!simple && (open || realOpen) ? partsLine(pd, wd) : ''}${realOpen || TA || !i ? '' : `<p class="whint">${t('beat_to_open', { w: t('world_' + WORLD_IDS[i - 1]) })}</p>`}</div>`;
   };
   const scr = show('home', `<div class="topbar"><button class="icon me" aria-label="${t(S.pid)}">${ANIMALS[S.pid]}</button><h1>${t('map_title')}</h1>${TA ? `<span class="testbadge">${t('test_all')}</span>` : ''}<span class="sp"></span>
-      <span class="acorns"><i class="ac"></i>${sc.acornsTotal || 0}</span><button class="icon howbtn" aria-label="${t('help')}">${ICON.help}</button><button class="icon shipbtn" aria-label="${t('shuttle')}">${shipIcon()}</button><button class="icon mapbtn" aria-label="${t('map')}">${ICON.map}</button><button class="icon grownup" aria-label="${tp('grown_ups')}">${ICON.grownup}</button></div>
+      <button class="fuelb" aria-label="${t('fuel')}"><span class="acorns"><i class="ac"></i>${sc.acornsTotal || 0}</span><span class="fbar mini"><i></i></span></button><button class="icon howbtn" aria-label="${t('help')}">${ICON.help}</button><button class="icon shipbtn" aria-label="${t('shuttle')}">${shipIcon()}</button><button class="icon mapbtn" aria-label="${t('map')}">${ICON.map}</button><button class="icon grownup" aria-label="${tp('grown_ups')}">${ICON.grownup}</button></div>
     <div class="worlds">${WORLD_IDS.map(card).join('')}</div>
     <button class="btn go huge playnext" aria-label="${t('play_next')}">${ICON.play} ${t('play_next')} <small>${t('lv_' + playId)}</small></button>`);
   // hotfix: a mouse wheel scrolls the world row sideways (desktop players could not reach the later worlds with a wheel)
@@ -160,6 +177,8 @@ export function goHome(autoLevel) {
   const key = (e) => { if (S.screen !== 'home') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); removeEventListener('keydown', key); levelStart(nextOf(pd)); } };
   addEventListener('keydown', key);
   $('.mapbtn', scr).addEventListener('click', () => { tapSound(); timesMap(goHome); });
+  $('.fuelb .fbar', scr).style.setProperty('--k', String(fuelBar(fuelTotal(pd)).k));
+  $('.fuelb', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); fuelScreen(goHome); });
   $('.shipbtn', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); shuttleScreen(goHome); });
   $('.howbtn', scr).addEventListener('click', () => { tapSound(); howTo(); });
   $('.me', scr).addEventListener('click', () => { tapSound(); picker(); });
@@ -169,19 +188,37 @@ const shipIcon = () => { const a = art(['shuttle', 'full']); return a ? `<img cl
 // v0.5b2 the shuttle on its launch pad: each world adds its part when its boss is beaten; all 6 parts found = a gold part.
 // Share Door stickers sit around the shuttle. Missing parts never block anything.
 export function shuttleScreen(back) {
-  const pd = S.pd, sh = art(['shuttle', 'full']), st = pd.progress.stickers || [];
-  const slots = PART_WORLDS.map((wd) => { const on = worldBeaten(pd, wd), g = worldGold(pd, wd), pa = art(['part', wd]), n = partsFound(pd, wd), m = partsMax(wd);
-    return `<div class="pslot ${on ? 'on' : 'off'} ${g ? 'gold' : ''}" data-w="${wd}">${pa ? `<img src="${pa.img.src}" alt="">` : ''}<small>${t('world_' + wd)}</small><b>${t('parts_n', { n, m })}</b></div>`; }).join('');
+  const pd = S.pd, sh = art(['shuttle', 'full']), st = pd.progress.stickers || [], fr = pd.progress.friends || [];
+  // v0.6 (A4): each Brain Star (6 sparks in a level) adds a sparkle to that world's slot and to the ship
+  const starsOf = (wd) => Object.entries(pd.levels || {}).filter(([id, r]) => id.startsWith(wd + '-') && !id.includes('@') && r && r.brainStar).length;
+  const stars = PART_WORLDS.reduce((n, wd) => n + starsOf(wd), 0);
+  const slots = PART_WORLDS.map((wd) => { const on = worldBeaten(pd, wd), g = worldGold(pd, wd), pa = art(['part', wd]), n = partsFound(pd, wd), m = partsMax(wd), sp = starsOf(wd);
+    return `<div class="pslot ${on ? 'on' : 'off'} ${g ? 'gold' : ''} ${sp ? 'sparkly' : ''}" data-w="${wd}">${sp ? '<i class="spkl"></i>' : ''}${pa ? `<img src="${pa.img.src}" alt="">` : ''}<small>${t('world_' + wd)}</small><b>${t('parts_n', { n, m })}</b></div>`; }).join('');
   const built = PART_WORLDS.filter((wd) => worldBeaten(pd, wd)).length;
-  const scr = show('shuttle', `<div class="card shut"><h1>${t('shuttle_title')}</h1><div class="shrow"><div class="shipbox b${built}">${sh ? `<img class="ship ghostship" src="${sh.img.src}" alt=""><img class="ship realship" src="${sh.img.src}" alt="">` : ''}
-    <div class="stk">${st.map((wd) => `<span class="sticker s-${wd}">${bossImg(wd, 'friendly', 'stimg')}</span>`).join('')}</div></div><div class="pslots">${slots}</div></div>
-    <p class="small">${t('stickers', { n: st.length })} ${t('parts_more')}</p><button class="btn go backb">${t('back')}</button></div>`);
+  const scr = show('shuttle', `<div class="card shut"><h1>${t('shuttle_title')}</h1><div class="shrow"><div class="shipbox b${built} ${stars ? 'sparkly' : ''}">${stars ? '<i class="spkl s1"></i><i class="spkl s2"></i><i class="spkl s3"></i>' : ''}${sh ? `<img class="ship ghostship" src="${sh.img.src}" alt=""><img class="ship realship" src="${sh.img.src}" alt="">` : ''}
+    <div class="stk">${st.map((wd) => `<span class="sticker s-${wd}">${bossImg(wd, 'friendly', 'stimg')}</span>`).join('')}${fr.map((wd) => `<span class="sticker friend f-${wd}">${bossImg(wd, 'friendly', 'stimg')}</span>`).join('')}</div></div><div class="pslots">${slots}</div></div>
+    <p class="small">${t('stickers', { n: st.length })} ${t('shut_friends', { n: fr.length })} ${t('shut_stars', { n: stars })} ${t('parts_more')}</p><button class="btn go backb">${t('back')}</button></div>`);
   const go = () => { removeEventListener('keydown', key); tapSound(); back(); };
   const key = (e) => { if (S.screen !== 'shuttle') return removeEventListener('keydown', key); if (['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); go(); } };
   addEventListener('keydown', key); $('.backb', scr).addEventListener('click', go, { once: true });
 }
 // v0.5b2 Share Door (division bonus after a table boss): "? x 8 = 56", then "56 : 8 = ?" with the dots splitting into groups, then the
 // fact family. No points, no medal, no timer, outside the unlock chain, never a remainder. The reward is a shuttle sticker.
+// v0.6b (B8) Squad fuel: the bar, and the 5 fixed looks (open ones can be put on or taken off; closed ones show the acorns needed)
+export function fuelScreen(back) {
+  const pd = S.pd, n = fuelTotal(pd), open = opened(n);
+  const scr = show('fuel', `<div class="card fuelscr"><h1>${t('fuel')}</h1><div class="fslot"></div><p class="small">${t('fuel_hint')}</p>
+    <div class="looks">${LOOKS.map((L) => `<button class="look ${open.includes(L.id) ? 'open' : 'locked'} ${wearing(pd).includes(L.id) ? 'on' : ''}" data-l="${L.id}" ${open.includes(L.id) ? '' : 'aria-disabled="true"'}>
+      <span class="lfox"></span><b>${t('look_' + L.id)}</b><small>${open.includes(L.id) ? (wearing(pd).includes(L.id) ? t('wearing') : t('wear')) : t('fuel_need', { n: L.at })}</small></button>`).join('')}</div>
+    <button class="btn go backb">${t('back')}</button></div>`);
+  $('.fslot', scr).appendChild(fuelNode(n, n, [], { big: true }));
+  for (const b of $$('.look', scr)) $('.lfox', b).appendChild(foxCanvas('idle', innerHeight < 520 ? 56 : 80, 'happy', [b.dataset.l]));
+  for (const b of $$('.look.open', scr)) b.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); toggleWear(pd, b.dataset.l); store.saveProgress(pd); setView({ looks: wearing(pd) }); fuelScreen(back); });
+  for (const b of $$('.look.locked', scr)) b.addEventListener('click', () => { A.play('squeak'); });
+  const key = (e) => { if (S.screen !== 'fuel') return removeEventListener('keydown', key); if (['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); removeEventListener('keydown', key); back(); } };
+  addEventListener('keydown', key);
+  $('.backb', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); back(); });
+}
 export function shareDoorScreen(wd, back) {
   const pd = S.pd, q = shareDoor(S.pid || 'fox', wd, today()); if (!q) return back();
   const { n, k, p } = q, mul = (a, b, c) => fx(a, b) + ' = ' + c, div = (a, b, c) => `${a} : ${b} = ${c}`;
@@ -220,7 +257,7 @@ export async function levelStart(id) {
   const T = targets(id), boss = isBoss(id), wd = worldOf(id), tb = tableOf(id);
   const scr = show('lstart', `<div class="card lst"><p class="small">${t('world_' + wd)} – ${tb ? t('times_t', { t: tb }) : t('times_all')}</p><h1>${boss ? t('boss_name') : t('level_n', { n: levelNo(id) })}</h1><h2>${t('lv_' + id)}</h2>
     ${boss ? `<p>${t('boss_hint')}</p>` : ''}
-    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_target', { t: fmtTarget(T.gold) })}<span class="md m2"></span>${t('silver_target', { t: fmtTarget(T.silver) })}</div><p class="small">${t('best')}: ${r.bestSteps ? fmtTime(r.bestSteps) : '-'}</p>` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
+    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_target', { t: fmtTarget(T.gold) })}<span class="md m2"></span>${t('silver_target', { t: fmtTarget(T.silver) })}</div><p class="small">${t('best')}: ${r.bestSteps ? fmtTime(r.bestSteps) : '-'}${r.bestHard ? ` · ${t('best_hard')}: ${fmtTime(r.bestHard)}` : ''}</p>` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
     <div class="row"><button class="btn alt backb">${t('back')}</button><button class="btn go huge play">${ICON.play} ${t('play')}</button></div></div>`);
   const go = () => { removeEventListener('keydown', key); tapSound(); run(id); };
   const key = (e) => { if (S.screen !== 'lstart') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
@@ -230,9 +267,19 @@ export async function levelStart(id) {
 }
 // v0.5a: "Next level" on the results goes straight into play (no level card in between)
 function run(id) { const k = S.pd && warmupDue(S.pd, today()); if (k) return warmup(k, () => play(id)); play(id); }
-function play(id) { playLevel(id, { exit: (nx) => (nx ? run(nx) : home()), again: () => play(id) }); }
+function play(id) { playLevel(id, { exit: (nx, o = {}) => afterResult(() => (nx ? run(nx) : home(!!o.boss))), again: () => play(id) }); }
 // back to the map; after a boss win this is where the mid / post / 7-day warm-up is offered (v0.5b1)
-function home() { const k = S.pd && warmupDue(S.pd, today(), { after: true }); if (k) return warmup(k, () => goHome()); goHome(); }
+function home(afterBoss = false) { const k = S.pd && warmupDue(S.pd, today(), { after: true }); if (k) return afterBoss && k !== 'pre' ? hooray(() => warmup(k, () => goHome())) : warmup(k, () => goHome()); goHome(); }
+// v0.6b (D): a short 'Hooray' screen between a boss win and the warm-up offer (tap, a key or 3 s go on)
+function hooray(next) {
+  A.play('cheer');
+  const scr = show('hooray', `<div class="card hooray"><h1>${t('hooray')}</h1><div class="hfox"></div><p>${t('hooray_line')}</p></div>`);
+  $('.hfox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 90 : 150, 'joy'));
+  let done = false; const go = () => { if (done || S.screen !== 'hooray') return; done = true; removeEventListener('keydown', key); next(); };
+  const key = (e) => { e.preventDefault(); go(); };
+  setTimeout(() => { scr.addEventListener('click', go); addEventListener('keydown', key); }, 500);
+  setTimeout(go, 3000);
+}
 // ---- S12 Times Map (1 to 10) ----
 export function mapGrid(pd, { readOnly = false } = {}) {
   let h = `<div class="grid g10"><i class="hd">${esc(t('times_sign'))}</i>`;
@@ -283,7 +330,7 @@ export function warmup(kind, next) {
   const pd = S.pd, d = today();
   A.stopMusic();
   const scr = show('warmup', `<div class="card wu"><h1>${t('wu_title')}</h1><div class="wufox"></div><p>${t('wu_intro')}</p><p class="small">${t('wu_intro_2')}</p>
-    <div class="row"><button class="btn alt later">${t('wu_later')}</button><button class="btn go huge wstart">${ICON.play} ${t('wu_start')}</button></div></div>`);
+    <div class="row"><button class="btn alt huge later">${t('wu_later')}</button><button class="btn go huge wstart">${ICON.play} ${t('wu_start')}</button></div></div>`);
   $('.wufox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 80 : 120, 'joy'));
   const key = (e) => { if (S.screen !== 'warmup') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); begin(); } };
   addEventListener('keydown', key);

@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 import { factId, parseFact } from './facts.js';
 import { candidates } from './gen.js';
 import { rngOn, seedFrom, weighted } from './rng.js';
-import { newFact, introduce, firstTry, daysBetween, isDue } from './learn.js';
+import { newFact, introduce, firstTry, daysBetween, isDue, addDays } from './learn.js';
 import { ORDER, tableOf, isBoss, levelIndex, levelNo } from './levels.js';
 
 // v0.4: each table x2..x10 has its own facts (t x 1 .. t x 10); the Rainbow stage mixes all of them.
@@ -15,7 +15,9 @@ export const questionsFor = (levelId) => (isBoss(levelId) ? 5 : 6);
 export const QUESTIONS = new Proxy({}, { get: (_, id) => questionsFor(String(id)) });
 const LEVEL_INDEX = new Proxy({}, { get: (_, id) => levelIndex(String(id)) });
 export function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
-export const runSeed = (pid, levelId, playCount) => seedFrom(hashStr(pid) ^ LEVEL_INDEX[levelId] ^ Math.imul(playCount + 1, 0x9e37));
+// v0.6 (B7): a quick restart (Hold R) used to give the same seed, so the same questions on the same platforms. The restart count
+// now goes into the seed (0 restarts = the old seed).
+export const runSeed = (pid, levelId, playCount, restarts = 0) => seedFrom(hashStr(pid) ^ LEVEL_INDEX[levelId] ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d));
 
 function shuffle(rng, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const fact = (pd, id) => pd.facts[id] || newFact(id);
@@ -137,7 +139,7 @@ function rainbowRamp(pd, ids, n, missedL1, weak, rng) {
 export function recordLevel(sc, levelId, answers) {
   const t = tableOf(levelId); if (!t || isBoss(levelId)) return sc;
   sc.l1Missed = sc.l1Missed || {}; sc.l1Asked = sc.l1Asked || {};
-  answers = answers.filter((a) => tableFacts(t).includes(a.q)); // v0.5a: review facts from other tables are not this table's misses
+  answers = answers.filter((a) => tableFacts(t).includes(a.q) && !a.again); // v0.6: an 'Again!' answer is not a new first try // v0.5a: review facts from other tables are not this table's misses
   const asked = [...new Set(answers.map((a) => a.q))];
   const missed = [...new Set(answers.filter((a) => !a.first).map((a) => a.q))];
   const rightFirst = new Set(answers.filter((a) => a.first).map((a) => a.q));
@@ -223,66 +225,97 @@ export function cardTable(levelId, id) {
 export const strategyFor = (t, id) => { const [a, b] = parseFact(id); const k = a === t ? b : a; return { t, k, c: t * k }; };
 
 // The context the simulation talks to. pd is changed in place (learning), and saved by the game.
-export function makeCtx(pd, levelId, today, playCount) {
-  const run = { rng: runSeed(pd.pid || 'p', levelId, playCount) };
+// opts.restarts: quick restarts of this play (B7: answers in a restarted run never move a fact's box or tier).
+// opts.calm: Calm mode (A3: only Calm mode takes a platform away for the assist).
+export function makeCtx(pd, levelId, today, playCount, opts = {}) {
+  const restarts = opts.restarts || 0, calm = !!opts.calm, boss = isBoss(levelId);
+  const run = { rng: runSeed(pd.pid || 'p', levelId, playCount, restarts) };
   const rng = rngOn(run);
   const plan = makePlan(pd, levelId, today, rng);
   const nQ = QUESTIONS[levelId];
   const bag = positionBag(rng, levelId, nQ);
   const balance = {};
   const missedHere = new Set();
-  const reviewAdd = [];
   const powers = [];
   let prev = null;
   const seen = {}; // meetings this play (display order rule)
+  // v0.6 (A2): every miss comes back in the same level as an extra 'Again!' question, 2 or 3 questions later
+  // (the boss: 2 later). Misses near the end come back on the last bay (or at the end of the boss fight).
+  const again = [], backs = {}; const ownAsked = new Set(); let bossOwn = 0, againAsked = 0;
+  const build = (id, i, w, { again: ag = null } = {}) => {
+    const f = fact(pd, id);
+    const [x, y] = parseFact(id);
+    const tt = tableFor(levelId, id), other = x === tt ? y : x;
+    const met = Math.max(f.attempts || 0, seen[id] || 0);
+    seen[id] = (seen[id] || 0) + 1;
+    const tFirst = met < 2 || rng() < 0.5; // the table number first for the first 2 meetings
+    const a = tFirst ? tt : other, b = tFirst ? other : tt;
+    const c = a * b;
+    const recentWrong = ag ? [] : (pd.attempts || []).filter((t) => t.factId === id && !t.right && typeof t.chosen === 'number').slice(-3).map((t) => t.chosen);
+    let ds = makeChoices(a, b, { rng, prev, recentWrong, balance });
+    // an Again question: different wrong numbers from last time (a few seeded tries)
+    for (let k = 0; ag && k < 8 && ds.some((d) => ag.vals.includes(d.value)); k++) ds = makeChoices(a, b, { rng, prev: null, recentWrong: [], balance });
+    for (let k = 0; ag && k < 24 && ds.every((d) => ag.vals.includes(d.value)); k++) ds = makeChoices(a, b, { rng, prev: null, recentWrong: [], balance }); // small facts: at least one new wrong number
+    let pos = boss ? Math.floor(rng() * 3) : bag[i % bag.length];
+    if (boss && !ag && run.lastPos && run.lastPos[0] === run.lastPos[1] && pos === run.lastPos[0]) pos = (pos + 1 + Math.floor(rng() * 2)) % 3;
+    if (ag) pos = (ag.pos + 1 + Math.floor(rng() * 2)) % 3; // and on a different platform
+    run.lastPos = [pos, ...(run.lastPos || [])].slice(0, 2);
+    const choices = [null, null, null]; choices[pos] = c;
+    const rest = [0, 1, 2].filter((p) => p !== pos); choices[rest[0]] = ds[0].value; choices[rest[1]] = ds[1].value;
+    prev = c;
+    // assist after repeated misses (helper mode, or a fact missed here that was missed before): the sign shows split dots and
+    // a one-line strategy. v0.6: all 3 platforms stay; only in Calm mode the closer lure goes away (2 platforms).
+    const assist = !!(f.helper || (missedHere.has(id) && (f.misses || 0) >= 2));
+    const drop = assist && calm ? rest.slice().sort((p, q) => Math.abs(choices[p] - c) - Math.abs(choices[q] - c) || p - q)[0] : -1;
+    const review = !!(tableOf(levelId) && !boss && !tableFacts(tableOf(levelId)).includes(id));
+    return { factId: id, a, b, c, choices, correctIndex: pos, distractors: ds.map((d) => ({ value: d.value, type: d.type })),
+      dots: f.box === 0 || assist, assist, drop, review, askStep: w ? w.steps : 0, i, ...(ag ? { again: true } : {}) };
+  };
+  const askAgain = (item, i, w) => { againAsked++; return build(item.id, i, w, { again: item }); };
   const ctx = {
-    plan, reviewAdd, missedHere, run,
+    plan, missedHere, run, again, restarts,
+    // the planned question i (the bay's own question; the boss: the i-th planned question)
     ask(i, w) {
       if (i >= plan.length) plan.push(plan[i % Math.max(1, plan.length)]);
       let id = plan[i];
       if (id === prev && plan.length > i + 1) { [plan[i], plan[i + 1]] = [plan[i + 1], plan[i]]; id = plan[i]; }
-      const f = fact(pd, id);
-      const [x, y] = parseFact(id);
-      const tt = tableFor(levelId, id), other = x === tt ? y : x;
-      const met = Math.max(f.attempts || 0, seen[id] || 0);
-      seen[id] = (seen[id] || 0) + 1;
-      const tFirst = met < 2 || rng() < 0.5; // the table number first for the first 2 meetings
-      const a = tFirst ? tt : other, b = tFirst ? other : tt;
-      const c = a * b;
-      const recentWrong = (pd.attempts || []).filter((t) => t.factId === id && !t.right && typeof t.chosen === 'number').slice(-3).map((t) => t.chosen);
-      const ds = makeChoices(a, b, { rng, prev, recentWrong, balance });
-      let pos = isBoss(levelId) ? Math.floor(rng() * 3) : bag[i % bag.length];
-      if (isBoss(levelId) && run.lastPos && run.lastPos[0] === run.lastPos[1] && pos === run.lastPos[0]) pos = (pos + 1 + Math.floor(rng() * 2)) % 3;
-      run.lastPos = [pos, ...(run.lastPos || [])].slice(0, 2);
-      const choices = [null, null, null]; choices[pos] = c;
-      const rest = [0, 1, 2].filter((p) => p !== pos); choices[rest[0]] = ds[0].value; choices[rest[1]] = ds[1].value;
-      prev = c;
-      // v0.5a assist: after repeated misses (helper mode, or a fact missed here that was missed before) only 2 platforms
-      // stay: the closer lure goes away, and the sign shows the dots.
-      const assist = !!(f.helper || (missedHere.has(id) && (f.misses || 0) >= 2));
-      const drop = assist ? rest.slice().sort((p, q) => Math.abs(choices[p] - c) - Math.abs(choices[q] - c) || p - q)[0] : -1;
-      const review = !!(tableOf(levelId) && !isBoss(levelId) && !tableFacts(tableOf(levelId)).includes(id));
-      return { factId: id, a, b, c, choices, correctIndex: pos, distractors: ds.map((d) => ({ value: d.value, type: d.type })),
-        dots: f.box === 0 || assist, assist, drop, review, askStep: w ? w.steps : 0, i };
+      return build(id, i, w);
     },
+    // v0.6: what bay i (or boss question number i) asks next: a due Again question first, then the bay's own question,
+    // then (last bay / end of the boss) anything still waiting. null = nothing more here.
+    next(i, w) {
+      const d = again.findIndex((x) => x.due <= i);
+      if (d >= 0) return askAgain(again.splice(d, 1)[0], i, w);
+      if (boss) { if (bossOwn < nQ) { const q = ctx.ask(bossOwn++, w); q.i = i; return q; } }
+      else if (!ownAsked.has(i)) { ownAsked.add(i); return ctx.ask(i, w); }
+      if ((boss || i >= nQ - 1) && again.length) return askAgain(again.shift(), i, w);
+      return null;
+    },
+    left: () => again.length + (boss ? nQ - bossOwn : 0),
+    total: () => nQ + againAsked + again.length,
     answer(q, idx, { first, w, misses }) {
       const right = idx === q.correctIndex;
       const f = pd.facts[q.factId] || (pd.facts[q.factId] = newFact(q.factId));
       const repeat = !right && (missedHere.has(q.factId) || misses > 0 || recentMisses(pd, q.factId, today, 14) > 0);
       if (first) {
-        if (f.box === 0) introduce(f, today);
-        const lead = isBoss(levelId) ? 0 : 5000;
+        // a first try moves the box and the tier, except an Again question (the miss is already counted) and a restarted run (B7)
+        const counts = !q.again && !restarts;
+        const isNew = counts && f.box === 0;
+        if (isNew) introduce(f, today);
+        const lead = boss ? 0 : 5000;
         const timeMs = w ? Math.max(500, ((w.steps - q.askStep) / 60) * 1000 - lead) : 3000;
-        firstTry(f, { right, timeMs, k: 3, today });
-        pd.attempts = [...(pd.attempts || []), { day: today, factId: q.factId, shown: `${q.a} x ${q.b}`, chosen: q.choices[idx], right, firstTry: true,
-          timeMs: Math.round(timeMs), distractors: q.distractors, kind: isBoss(levelId) ? 'boss' : 'scroller' }].slice(-CONFIG.ATTEMPTS_KEEP);
+        if (counts) firstTry(f, { right, timeMs, k: 3, today });
+        // v0.6b (C, founder call): a new fact answered right and fast on its very first meeting starts at box 2 (seen again tomorrow)
+        if (isNew && right && timeMs <= CONFIG.FAST_START_MS && f.box < 2) { f.box = 2; f.dueOn = addDays(today, CONFIG.BOX_INTERVAL_DAYS[2]); f.fastStart = true; }
+        pd.attempts = [...(pd.attempts || []), { day: today, factId: q.factId, shown: `${q.a} x ${q.b}`, chosen: q.choices[idx], right, firstTry: counts,
+          timeMs: Math.round(timeMs), distractors: q.distractors, kind: boss ? 'boss' : 'scroller', ...(q.again ? { again: true } : {}), ...(restarts ? { restarted: true } : {}) }].slice(-CONFIG.ATTEMPTS_KEEP);
         if (!right) {
           missedHere.add(q.factId);
-          // Comes back 2 or 3 questions later, or goes on the Review Road list.
-          const back = q.i + (isBoss(levelId) ? 2 : rng() < 0.5 ? 2 : 3);
-          if (isBoss(levelId)) { plan.splice(Math.min(back, plan.length), 0, q.factId); }
-          else if (back < nQ) { plan.splice(back, 0, q.factId); plan.length = Math.max(nQ, plan.length); plan.splice(nQ); noRepeatsFrom(plan, q.i + 1); }
-          else if (!reviewAdd.includes(q.factId)) reviewAdd.push(q.factId);
+          // v0.6: every miss (also a missed Again question) comes back later in this level
+          // (at most AGAIN_MAX times per fact per level, so a level always ends; later misses still count in the learning data)
+          const due = q.i + (boss ? 2 : rng() < 0.5 ? 2 : 3);
+          backs[q.factId] = (backs[q.factId] || 0) + 1;
+          if (backs[q.factId] <= CONFIG.AGAIN_MAX) again.push({ id: q.factId, due, pos: q.correctIndex, vals: q.choices.slice() });
         }
       }
       const s = strategyFor(tableFor(levelId, q.factId), q.factId);
@@ -302,4 +335,9 @@ function noRepeatsFrom(plan, from) {
     const j = plan.findIndex((x, k) => k > i && x !== plan[i] && plan[k - 1] !== x);
     if (j > 0) [plan[i], plan[j]] = [plan[j], plan[i]];
   }
+}
+// v0.6b (D): counting strategy as the real count: 'Count 7, 14, 21 … 56.' (the first 3 steps, then the answer)
+export function countSeq(tb, k) {
+  const n = Math.min(k - 1, 3), xs = Array.from({ length: Math.max(1, n) }, (_, i) => tb * (i + 1));
+  return xs.join(', ') + (k - 1 > 3 ? ' …' : ',');
 }

@@ -1,7 +1,7 @@
 // Service worker: precache every file at install so Times Squad works offline (spec 13.3). Same-origin only.
 // v0.3: a new version installs in the background and activates at once (pages load all their code at start, so an open
 // page keeps working); every older cache (times-squad-v1-*, times-squad-v2-*) is deleted. The new version shows on the next launch.
-const VERSION = 'v5b2-b888bcfc14';
+const VERSION = 'v6b-b28b9653b7';
 const CACHE = 'times-squad-' + VERSION;
 const ASSETS = [
   "./",
@@ -241,6 +241,7 @@ const ASSETS = [
   "./js/config.js",
   "./js/experts.js",
   "./js/facts.js",
+  "./js/fuel.js",
   "./js/game.js",
   "./js/gen.js",
   "./js/input.js",
