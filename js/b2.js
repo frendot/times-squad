@@ -16,16 +16,7 @@ export function addPart(pd, levelId, i) {
   const P = pd.progress.parts = pd.progress.parts || {}; const had = new Set(P[levelId] || []);
   const isNew = !had.has(i); had.add(i); P[levelId] = [...had].sort((a, b) => a - b); return isNew;
 }
-// ---- the score (v05-design.md (c)): 100 per right answer, 50 per part, 10 per second faster than the goal time ----
-export const PTS_RIGHT = 100, PTS_PART = 50, PTS_SECOND = 10;
-// v0.6 (A4): speed points count only with at most SPEED_MAX_MISSES misses in the level, and they are capped at SPEED_CAP.
-// A miss never takes points away: with more misses the speed line is simply 0.
-export function scoreFor({ right, parts, steps, goalSteps, misses = 0 }) {
-  const faster = Math.max(0, Math.floor((goalSteps - steps) / 60));
-  const speedOn = misses <= CONFIG.SPEED_MAX_MISSES;
-  const lines = { right: right * PTS_RIGHT, parts: parts * PTS_PART, speed: speedOn ? Math.min(CONFIG.SPEED_CAP, faster * PTS_SECOND) : 0 };
-  return { ...lines, faster, speedOn, total: lines.right + lines.parts + lines.speed };
-}
+// (v0.7a: the score is gone; medals and acorns come from first-try sparks, see game.js finish())
 // ---- the Share Door (division bonus, no remainders): ? x n = p, then p : n = ?, then the fact family ----
 export const SHARE_TABLES = { x2: 2, x10: 10, x5: 5, x3: 3, x4: 4, x9: 9, x6: 6, x8: 8, x7: 7 };
 export function shareDoor(pid, wd, day) {

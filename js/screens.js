@@ -9,12 +9,12 @@ import { art } from './artpack.js';
 // Painted portrait if the sprite pack has one, else the drawn animal.
 const face = (p) => { const a = art([p, 'portrait']); return a ? `<img class="por" src="${a.img.src}" alt="">` : ANIMALS[p]; };
 import { factId, parseFact, groupOf } from './facts.js';
+import { QUESTIONS, readyToday, readyLayout } from './questions.js';
 import { addDays, daysBetween } from './learn.js';
 import { playLevel, loadLevel, fmtTime, fmtTarget, fuelNode } from './game.js';
 import { LEVEL_IDS, CHAIN, WORLD_IDS, WORLDS, isBoss, tableOf, worldOf, levelNo } from './levels.js';
 import { iconCanvas, foxCanvas, setView } from './render.js';
 import { LOOKS, fuelBar, opened, toggleWear, wearing, total as fuelTotal } from './fuel.js';
-import { targets } from './config.js';
 import { setCalm, calmOf, testAll, canPlay } from './player.js';
 import { partsFound, partsMax, worldGold, worldBeaten, PART_WORLDS, shareDoor, addSticker, SHARE_TABLES } from './b2.js';
 
@@ -164,8 +164,10 @@ export function goHome(autoLevel) {
     return `<div class="world w-${wd} ${open ? 'open' : 'locked'} ${wd === cur ? 'cur' : ''} ${simple ? 'mini' : 'focus'} ${open && ids.every((id) => pd.levels[id] && pd.levels[id].medal) ? 'alldone' : ''}" data-w="${wd}">${far ? `<img class="wbg" src="${far.img.src}" alt="">` : ''}
       <h2><span class="wn">${i + 1}</span>${t('world_' + wd)} <small>${tb ? t('times_t', { t: tb }) : t('times_all')}</small></h2><div class="path">${ids.map(node).join('')}</div>${!simple && (open || realOpen) ? partsLine(pd, wd) : ''}${realOpen || TA || !i ? '' : `<p class="whint">${t('beat_to_open', { w: t('world_' + WORLD_IDS[i - 1]) })}</p>`}</div>`;
   };
+  const rt = readyToday(pd, today()); // v0.7b (B2): the Ready Today stone (only with 3 or more due facts, and not after today's run)
   const scr = show('home', `<div class="topbar"><button class="icon me" aria-label="${t(S.pid)}">${ANIMALS[S.pid]}</button><h1>${t('map_title')}</h1>${TA ? `<span class="testbadge">${t('test_all')}</span>` : ''}<span class="sp"></span>
       <button class="fuelb" aria-label="${t('fuel')}"><span class="acorns"><i class="ac"></i>${sc.acornsTotal || 0}</span><span class="fbar mini"><i></i></span></button><button class="icon howbtn" aria-label="${t('help')}">${ICON.help}</button><button class="icon shipbtn" aria-label="${t('shuttle')}">${shipIcon()}</button><button class="icon mapbtn" aria-label="${t('map')}">${ICON.map}</button><button class="icon grownup" aria-label="${tp('grown_ups')}">${ICON.grownup}</button></div>
+    ${rt ? `<button class="readyb" aria-label="${esc(t('ready_btn', { n: rt.ids.length }))}"><i class="rstone"></i><span>${t('ready_btn', { n: rt.ids.length })}</span></button>` : ''}
     <div class="worlds">${WORLD_IDS.map(card).join('')}</div>
     <button class="btn go huge playnext" aria-label="${t('play_next')}">${ICON.play} ${t('play_next')} <small>${t('lv_' + playId)}</small></button>`);
   // hotfix: a mouse wheel scrolls the world row sideways (desktop players could not reach the later worlds with a wheel)
@@ -177,7 +179,8 @@ export function goHome(autoLevel) {
   const key = (e) => { if (S.screen !== 'home') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); removeEventListener('keydown', key); levelStart(nextOf(pd)); } };
   addEventListener('keydown', key);
   $('.mapbtn', scr).addEventListener('click', () => { tapSound(); timesMap(goHome); });
-  $('.fuelb .fbar', scr).style.setProperty('--k', String(fuelBar(fuelTotal(pd)).k));
+  const rb = $('.readyb', scr); if (rb) rb.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); playReady(); });
+  $('.fuelb .fbar', scr).style.setProperty('--k', String(fuelBar(fuelTotal(pd), pd).k));
   $('.fuelb', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); fuelScreen(goHome); });
   $('.shipbtn', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); shuttleScreen(goHome); });
   $('.howbtn', scr).addEventListener('click', () => { tapSound(); howTo(); });
@@ -197,7 +200,7 @@ export function shuttleScreen(back) {
   const built = PART_WORLDS.filter((wd) => worldBeaten(pd, wd)).length;
   const scr = show('shuttle', `<div class="card shut"><h1>${t('shuttle_title')}</h1><div class="shrow"><div class="shipbox b${built} ${stars ? 'sparkly' : ''}">${stars ? '<i class="spkl s1"></i><i class="spkl s2"></i><i class="spkl s3"></i>' : ''}${sh ? `<img class="ship ghostship" src="${sh.img.src}" alt=""><img class="ship realship" src="${sh.img.src}" alt="">` : ''}
     <div class="stk">${st.map((wd) => `<span class="sticker s-${wd}">${bossImg(wd, 'friendly', 'stimg')}</span>`).join('')}${fr.map((wd) => `<span class="sticker friend f-${wd}">${bossImg(wd, 'friendly', 'stimg')}</span>`).join('')}</div></div><div class="pslots">${slots}</div></div>
-    <p class="small">${t('stickers', { n: st.length })} ${t('shut_friends', { n: fr.length })} ${t('shut_stars', { n: stars })} ${t('parts_more')}</p><button class="btn go backb">${t('back')}</button></div>`);
+    <p class="small">${t('stickers', { n: st.length })}${fr.length ? ' ' + t('shut_friends', { n: fr.length }) : ''}${stars > 0 ? ' ' + t('shut_stars', { n: stars }) : ''} ${t('parts_more')}</p><button class="btn go backb">${t('back')}</button></div>`); // v0.6.1: hide friends/stars lines until the count is above 0
   const go = () => { removeEventListener('keydown', key); tapSound(); back(); };
   const key = (e) => { if (S.screen !== 'shuttle') return removeEventListener('keydown', key); if (['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); go(); } };
   addEventListener('keydown', key); $('.backb', scr).addEventListener('click', go, { once: true });
@@ -206,7 +209,7 @@ export function shuttleScreen(back) {
 // fact family. No points, no medal, no timer, outside the unlock chain, never a remainder. The reward is a shuttle sticker.
 // v0.6b (B8) Squad fuel: the bar, and the 5 fixed looks (open ones can be put on or taken off; closed ones show the acorns needed)
 export function fuelScreen(back) {
-  const pd = S.pd, n = fuelTotal(pd), open = opened(n);
+  const pd = S.pd, n = fuelTotal(pd), open = opened(n, pd);
   const scr = show('fuel', `<div class="card fuelscr"><h1>${t('fuel')}</h1><div class="fslot"></div><p class="small">${t('fuel_hint')}</p>
     <div class="looks">${LOOKS.map((L) => `<button class="look ${open.includes(L.id) ? 'open' : 'locked'} ${wearing(pd).includes(L.id) ? 'on' : ''}" data-l="${L.id}" ${open.includes(L.id) ? '' : 'aria-disabled="true"'}>
       <span class="lfox"></span><b>${t('look_' + L.id)}</b><small>${open.includes(L.id) ? (wearing(pd).includes(L.id) ? t('wearing') : t('wear')) : t('fuel_need', { n: L.at })}</small></button>`).join('')}</div>
@@ -254,16 +257,24 @@ export function shareDoorScreen(wd, back) {
 export async function levelStart(id) {
   const pd = S.pd, r = pd.levels[id] || {};
   await loadLevel(id);
-  const T = targets(id), boss = isBoss(id), wd = worldOf(id), tb = tableOf(id);
+  const boss = isBoss(id), wd = worldOf(id), tb = tableOf(id);
   const scr = show('lstart', `<div class="card lst"><p class="small">${t('world_' + wd)} – ${tb ? t('times_t', { t: tb }) : t('times_all')}</p><h1>${boss ? t('boss_name') : t('level_n', { n: levelNo(id) })}</h1><h2>${t('lv_' + id)}</h2>
     ${boss ? `<p>${t('boss_hint')}</p>` : ''}
-    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_target', { t: fmtTarget(T.gold) })}<span class="md m2"></span>${t('silver_target', { t: fmtTarget(T.silver) })}</div><p class="small">${t('best')}: ${r.bestSteps ? fmtTime(r.bestSteps) : '-'}${r.bestHard ? ` · ${t('best_hard')}: ${fmtTime(r.bestHard)}` : ''}</p>` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
+    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_spark', { n: QUESTIONS[id] - CONFIG.GOLD_MISS_OK })}<span class="md m2"></span>${t('silver_spark', { n: QUESTIONS[id] - CONFIG.SILVER_MISS_OK })}</div><p class="small">${t('best')}: ${r.bestSteps ? fmtTime(r.bestSteps) : '-'}${r.bestHard ? ` · ${t('best_hard')}: ${fmtTime(r.bestHard)}` : ''}${r.hardTime ? ` <i class="bolt" aria-label="${t('hard_time')}"></i>` : ''}</p>${pd.ghosts && pd.ghosts[id] ? `<p class="small">${t('ghost_hint')}</p>` : ''}` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
     <div class="row"><button class="btn alt backb">${t('back')}</button><button class="btn go huge play">${ICON.play} ${t('play')}</button></div></div>`);
   const go = () => { removeEventListener('keydown', key); tapSound(); run(id); };
   const key = (e) => { if (S.screen !== 'lstart') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
   addEventListener('keydown', key);
   $('.play', scr).addEventListener('click', go, { once: true });
   $('.backb', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); goHome(); });
+}
+// v0.7b (B2): Ready Today opens the run directly (no level card, no warm-up). Today's list is kept for the day, so leaving halfway
+// and tapping the stone again plays the same facts (with a new seed).
+export function playReady() {
+  const pd = S.pd, d = today(), rt = readyToday(pd, d);
+  if (!rt) return goHome();
+  pd.progress.readyPlan = rt; store.saveProgress(pd); A.stopMusic();
+  playLevel(readyLayout(pd, d), { ready: rt, exit: () => afterResult(() => home()), again: () => playReady() });
 }
 // v0.5a: "Next level" on the results goes straight into play (no level card in between)
 function run(id) { const k = S.pd && warmupDue(S.pd, today()); if (k) return warmup(k, () => play(id)); play(id); }

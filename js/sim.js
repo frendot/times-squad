@@ -4,10 +4,21 @@
 import { CONFIG as C } from './config.js';
 
 const DT = C.STEP_S;
-export const BITS = { left: 1, right: 2, jump: 4, down: 8, pick1: 16, pick2: 32, pick3: 64 }; // v0.6: pick1-3 = the Fix-it card buttons (keys 1-3)
-// v0.6 Fix-it card: the 3 card buttons in a fixed shuffle that depends only on the question (no RNG, so replays match)
-const PERMS = [[1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2], [0, 1, 2]];
-export function cardOpts(q, n = 0) { const P = PERMS[(q.a * 7 + q.b * 3 + n) % 6]; const opts = P.map((j) => q.choices[j]); return { opts, right: opts.indexOf(q.c) }; }
+export const BITS = { left: 1, right: 2, jump: 4, down: 8, pick1: 16, pick2: 32, pick3: 64 };
+// v0.7c (C2): the number pad sends a key code in bits 7-10: digit d = d + 1 (1-10), 11 = delete, 12 = OK. A new code (an edge) = one key press.
+export const PAD = { shift: 7, del: 11, ok: 12, code: (bits) => (bits >> 7) & 15, bits: (code) => code << 7 }; // v0.6: pick1-3 = the Fix-it card buttons (keys 1-3)
+// v0.7a (A2) Fix-it card: 2 buttons, the right answer and ONE wrong number: never a number the child already chose on this bay. If every
+// other number of the question was already chosen (a second miss), a new near miss is made (c +/- the table, c +/- 1 ...). The order of the
+// 2 buttons is fixed by the question and the miss count: (a*7 + b*3 + n) % 2. No RNG, so replays match. `tried` = the numbers chosen so far.
+export function cardOpts(q, n = 0, tried = []) {
+  let wrong = q.choices.find((v) => v > 0 && v !== q.c && !tried.includes(v));
+  if (wrong === undefined) {
+    const cand = [q.c + q.a, q.c - q.a, q.c + q.b, q.c - q.b, q.c + 1, q.c - 1, q.c + 10, q.c - 10, q.c + 2, q.c - 2];
+    wrong = cand.find((v) => v > 0 && v !== q.c && !tried.includes(v) && !q.choices.includes(v)) ?? cand.find((v) => v > 0 && v !== q.c && !tried.includes(v)) ?? q.c + 3;
+  }
+  const opts = (q.a * 7 + q.b * 3 + n) % 2 === 0 ? [q.c, wrong] : [wrong, q.c];
+  return { opts, right: opts.indexOf(q.c) };
+}
 // v0.5 B2: Fox's height (a slide makes Fox low)
 export const foxH = (f) => (f.slide > 0 ? C.SLIDE_H : C.FOX_H);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -25,6 +36,7 @@ export function newWorld(lvl, opts = {}) {
     partsGot: [], // v0.5b2 shuttle parts found in this run
     mons: (lvl.monsters || []).map((m, i) => ({ ...m, id: i, x: m.x, y: m.y || 0, state: 'live', t: 0, dir: 1 })),
     bays: (lvl.bays || []).map((b) => ({ ...b, q: null, state: 'wait', sunk: [], gone: [], misses: 0, plY: [0, 0, 0], open: 0, glow: -1, landed: -1 })),
+    tricks: (lvl.trick || []).map((p) => ({ ...p, r: 0, seen: false })), // v0.7d: trick props (drawn only; r = how far the steps are shown, 0-1)
     qi: -1, qShown: false, answers: [], checkpoint: false, bossBops: 0, boss: null,
   };
   if (lvl.kind === 'boss') w.boss = { bops: 0, phase: 'intro', t: 0, attack: null, attackI: 0, drift: 0, driftOn: true, q: null, sunk: [], gone: [], misses: 0, plY: [0, 0, 0], glow: -1, retry: [], scale: 1, done: false };
@@ -47,7 +59,8 @@ export function onewaysAt(w) {
   const t = w.steps * DT, out = [];
   for (const p of w.lvl.oneway || []) out.push({ x0: p[0], x1: p[1], y: p[2] });
   for (const m of w.lvl.movers || []) { const y = moverY(m, t); out.push({ x0: m.x0, x1: m.x1, y, mover: m, dy: y - moverY(m, t - DT) }); }
-  for (const b of w.bays) if (b.q || b.state === 'wait') b.plats.forEach((cx, i) => { if (!b.sunk.includes(i) && !b.gone.includes(i)) out.push({ x0: cx - C.PLAT_W / 2, x1: cx + C.PLAT_W / 2, y: C.PLAT_Y + b.plY[i], bay: b, i, num: true }); });
+  for (const b of w.bays) if (b.q && b.q.typed) out.push({ x0: b.plats[0] - C.PLAT_W / 2, x1: b.plats[b.plats.length - 1] + C.PLAT_W / 2, y: C.PLAT_Y, bay: b, i: 9, num: true, typed: true }); // v0.7c: one wide pad stone
+  else if (b.q || b.state === 'wait') b.plats.forEach((cx, i) => { if (!b.sunk.includes(i) && !b.gone.includes(i)) out.push({ x0: cx - C.PLAT_W / 2, x1: cx + C.PLAT_W / 2, y: C.PLAT_Y + b.plY[i], bay: b, i, num: true }); });
   if (w.boss && w.boss.q && w.boss.phase === 'ask') bossPlats(w).forEach((p, i) => { if (!w.boss.sunk.includes(i) && !w.boss.gone.includes(i)) out.push({ ...p, y: C.PLAT_Y + w.boss.plY[i], boss: true, i, num: true }); });
   if (w.lvl.ledges) for (const p of w.lvl.ledges) out.push({ x0: p[0], x1: p[1], y: p[2] });
   return out;
@@ -75,7 +88,10 @@ export function step(w, bits, ctx) {
   if (w.restoreHold && bits) w.restoreHold = false;
   const jumpEdge = (bits & 4) && !(w.prev & 4), downEdge = (bits & 8) && !(w.prev & 8);
   const pickEdge = [16, 32, 64].findIndex((m) => (bits & m) && !(w.prev & m));
+  const code = PAD.code(bits), codeEdge = code && code !== PAD.code(w.prev) ? code : 0;
   w.prev = bits;
+  // ---- v0.7c (C2) the number pad on a typed bay: the world and the timer wait while it is open (every mode) ----
+  if (w.mode === 'pad' || w.mode === 'padshake') { padStep(w, codeEdge, ctx); return w; }
   // ---- wrong-answer moment: sink, then the Fix-it card (the world and the timer are frozen) ----
   // v0.6: the card closes only after the right button (keys 1-3 or a tap); the buttons are locked for CARD_MIN_S.
   // A wrong tap only wobbles that button. No auto-close, no closing on jump or on a tap anywhere.
@@ -85,13 +101,15 @@ export function step(w, bits, ctx) {
       if (w.modeT <= 0) { w.mode = 'card'; w.modeT = 0; emit(w, 'card', { card: w.card }); }
     } else if (w.mode === 'card') {
       w.modeT += DT;
-      if (pickEdge >= 0 && w.modeT >= C.CARD_MIN_S - 1e-9) {
+      // v0.7a (A2): the buttons are locked for CARD_MIN_S, and for CARD_WRONG_LOCK_S more after a wrong tap
+      if (pickEdge >= 0 && pickEdge < w.card.opts.length && w.modeT >= Math.max(C.CARD_MIN_S, w.card.lockUntil || 0) - 1e-9) {
         if (pickEdge === w.card.right) { w.mode = 'cardok'; w.modeT = C.CARD_OK_S; emit(w, 'card_right', { card: w.card }); }
-        else { w.card.wrongTaps = (w.card.wrongTaps || 0) + 1; emit(w, 'card_wobble', { k: pickEdge }); }
+        else if (!w.card.greyed.includes(pickEdge)) { w.card.wrongTaps = (w.card.wrongTaps || 0) + 1; w.card.greyed.push(pickEdge); w.card.lockUntil = w.modeT + C.CARD_WRONG_LOCK_S; emit(w, 'card_wobble', { k: pickEdge }); } // a wrong button wobbles once, then stays grey and does nothing
       }
     } else {
       w.modeT -= DT;
-      if (w.modeT <= 0) { const b = w.card.bay; b.sunk.push(w.card.i); f.on = null; f.ground = false; f.vy = 0; w.mode = 'play'; w.card = null; emit(w, 'card_close'); }
+      if (w.modeT <= 0 && w.card.typed) { const b = w.card.bay; w.card = null; w.mode = 'pad'; w.modeT = 0; w.pad = { bay: b, q: b.q, txt: '', again: true }; emit(w, 'card_close'); emit(w, 'pad_open', { again: true, q: b.q }); }
+      else if (w.modeT <= 0) { const b = w.card.bay; b.sunk.push(w.card.i); f.on = null; f.ground = false; f.vy = 0; w.mode = 'play'; w.card = null; emit(w, 'card_close'); }
     }
     return w;
   }
@@ -207,6 +225,22 @@ export function step(w, bits, ctx) {
   return endStep(w, ctx);
 }
 
+// v0.7d (D1) trick props: no physics at all (Fox runs through them); the steps light up one by one as Fox passes a prop
+// (from 3 T before it to 2 T after it); in the boss arena they light up over 2 s while a question is asked.
+// v0.7e: a board fills over TRICK_FILL_S seconds (not with Fox's position) from when Fox is TRICK_FROM T before it and the bay's sum is known,
+// so a fast child still sees it fill, and it is full before the bay (14 T or more after it). The boss board fills in TRICK_BOSS_S of the ask.
+export const TRICK_FROM = 8, TRICK_FILL_S = 1.6, TRICK_BOSS_S = 1;
+function trickAt(w) {
+  const f = w.fox;
+  for (let i = 0; i < w.tricks.length; i++) {
+    const p = w.tricks[i];
+    if (p.boss) { const B = w.boss; p.r = B && B.phase === 'ask' && B.q ? Math.min(1, p.r + DT / TRICK_BOSS_S) : 0; p.q = B && B.q; continue; }
+    const b = w.bays[p.bay]; p.q = b && b.state !== 'wait' ? b.q : null;
+    if (!p.q || f.x < p.x - TRICK_FROM) continue;
+    p.r = Math.min(1, p.r + DT / TRICK_FILL_S);
+    if (!p.seen) { p.seen = true; emit(w, 'trick', { i, bay: p.bay }); }
+  }
+}
 function endStep(w, ctx) {
   const f = w.fox, t = w.steps * DT;
   // ---- signs: the sum shows from the sign until the bay is answered ----
@@ -216,6 +250,7 @@ function endStep(w, ctx) {
     // v0.6: after a right answer the same bay can ask one more (an 'Again!' question for an earlier miss) after a short break
     if (b.state === 'next') { b.nextT -= DT; if (b.nextT <= 0) { const q = b.nextQ; b.nextQ = null; arm(w, b, i, q); } }
   }
+  trickAt(w);
   // ---- curtains ----
   for (const b of w.bays) if (b.state === 'done' && b.open < 1) b.open = Math.min(1, b.open + DT / C.CURTAIN_OPEN_S);
   // ---- checkpoint and finish ----
@@ -266,12 +301,16 @@ function bump(w, fromX) {
 // v0.6: show a question on a bay (also again on the same bay). The assist keeps all 3 platforms; only Calm mode drops one (q.drop).
 function arm(w, b, i, q) {
   b.q = q; b.state = 'ask'; b.sunk = []; b.misses = 0; b.plY = [0, 0, 0]; b.glow = -1; b.gone = q && q.drop >= 0 ? [q.drop] : [];
-  if (q && q.assist) emit(w, 'assist', { i, two: b.gone.length > 0 });
+  if (q && q.assist) { q.assistTwo = b.gone.length > 0; emit(w, 'assist', { i, two: q.assistTwo }); }
   emit(w, 'sign', { i, q });
 }
 function platformLanding(w, p, ctx) {
   const holder = p.boss ? w.boss : p.bay;
   if (!holder || !holder.q || (holder.state && holder.state !== 'ask') || (p.boss && w.boss.phase !== 'ask')) return;
+  if (p.typed && holder.q.typed) { // v0.7c: Fox stands on the pad stone (over the middle stone) and the pad opens
+    w.mode = 'pad'; w.modeT = 0; w.fox.vx = 0; w.fox.x = holder.plats[1]; w.pad = { bay: holder, q: holder.q, txt: '', again: false };
+    emit(w, 'pad_open', { again: false, q: holder.q }); return;
+  }
   const q = holder.q, right = p.i === q.correctIndex, first = holder.misses === 0;
   emit(w, 'land_num', { i: p.i, right });
   if (right) {
@@ -291,11 +330,51 @@ function platformLanding(w, p, ctx) {
     if (w.hard && !p.boss) { w.penalty += C.HARD_PENALTY_S * 60; emit(w, 'penalty', { s: C.HARD_PENALTY_S }); }
     w.mode = 'sink'; w.modeT = C.SINK_S;
     if (first) w.missCount = (w.missCount || 0) + 1;
-    w.card = { bay: holder, i: p.i, q, repeat: !!(res && res.repeat), chosen: q.choices[p.i], misses: holder.misses, ...cardOpts(q, holder.misses) };
+    holder.tried = [...(holder.tried || []), q.choices[p.i]];
+    w.card = { bay: holder, i: p.i, q, repeat: !!(res && res.repeat), chosen: q.choices[p.i], misses: holder.misses, greyed: [], lockUntil: 0, ...cardOpts(q, holder.misses, holder.tried) };
     holder.glow = -1; w.fox.vx = 0; // v0.6: no glow on the right platform (the card asks for the answer instead)
     if (p.boss) w.boss.driftOn = false;
     emit(w, 'wrong', { q, chosen: q.choices[p.i], first, res });
   }
+}
+
+// v0.7c (C2): one step of the number pad. Keys: digits (max TYPED_DIGITS), delete, OK. A wrong first answer: the typed number shakes
+// (PAD_SHAKE_S), then the Fix-it card (2 buttons, never the typed number), then the pad again (empty) until the right number is typed.
+function padStep(w, code, ctx) {
+  const P = w.pad;
+  if (w.mode === 'padshake') { w.modeT -= DT; if (w.modeT <= 0) { if (P.toCard) { w.pad = null; w.mode = 'card'; w.modeT = 0; emit(w, 'card', { card: w.card }); } else { P.txt = ''; w.mode = 'pad'; w.modeT = 0; } } return; }
+  w.modeT += DT;
+  if (!code) return;
+  if (code >= 1 && code <= 10) { if (P.txt.length < C.TYPED_DIGITS) { P.txt = (P.txt === '0' ? '' : P.txt) + String(code - 1); emit(w, 'pad_key', { txt: P.txt }); } return; }
+  if (code === PAD.del) { P.txt = P.txt.slice(0, -1); emit(w, 'pad_key', { txt: P.txt }); return; }
+  if (code !== PAD.ok || !P.txt) return;
+  const holder = P.bay, q = P.q, v = +P.txt, right = v === q.c;
+  if (!P.again) {
+    const first = holder.misses === 0, res = ctx.answer(q, -1, { first, w, misses: holder.misses, typed: v });
+    if (right) return typedRight(w, holder, q, first, res, ctx);
+    holder.misses++;
+    if (w.hard) { w.penalty += C.HARD_PENALTY_S * 60; emit(w, 'penalty', { s: C.HARD_PENALTY_S }); }
+    if (first) w.missCount = (w.missCount || 0) + 1;
+    holder.tried = [...(holder.tried || []), v];
+    w.card = { bay: holder, i: -1, typed: true, q, repeat: !!(res && res.repeat), chosen: v, misses: holder.misses, greyed: [], lockUntil: 0, ...cardOpts(q, holder.misses, holder.tried) };
+    P.toCard = true; w.mode = 'padshake'; w.modeT = C.PAD_SHAKE_S;
+    emit(w, 'pad_wrong', { txt: P.txt }); emit(w, 'wrong', { q, chosen: v, first, res, typed: true });
+    return;
+  }
+  if (right) { const res = ctx.answer(q, -1, { first: false, w, misses: holder.misses, typed: v }); return typedRight(w, holder, q, false, res, ctx); }
+  P.toCard = false; w.mode = 'padshake'; w.modeT = C.PAD_SHAKE_S; emit(w, 'pad_wrong', { txt: P.txt, again: true });
+  // v0.7e: after the 2nd wrong re-type the pad shows the trick line and the dots, and the answer in faint digits to type over (no dead end)
+  P.wrongs = (P.wrongs || 0) + 1; if (P.wrongs >= C.PAD_HELP_AFTER && !P.help) { P.help = true; emit(w, 'pad_help', { q }); }
+}
+function typedRight(w, holder, q, first, res, ctx) {
+  w.answers.push({ q: q.factId, first, misses: holder.misses, typed: true, ...(q.again ? { again: true } : {}) }); w.rightCount++;
+  if (first && !q.again) w.sparks = (w.sparks || 0) + 1;
+  holder.bridge = true; w.pad = null; w.mode = 'play'; w.modeT = 0;
+  const bi = w.bays.indexOf(holder), more = ctx.next ? ctx.next(bi, w) : null;
+  if (more) { holder.state = 'next'; holder.nextQ = more; holder.nextT = C.AGAIN_GAP_S; } else holder.state = 'done';
+  w.qShownDone = true;
+  emit(w, 'pad_right', { q }); emit(w, 'right', { q, first, res, i: holder.i, spark: first && !q.again, more: !!more, typed: true });
+  if (first && ctx.powerFor) { const pw = ctx.powerFor(holder.i, w); if (pw) { w.pickups.push({ kind: 'bubble', power: pw, x: holder.plats[1], y: C.PLAT_Y + 0.6, top: C.PLAT_Y + 2.6, got: false }); emit(w, 'bubble', { power: pw }); } }
 }
 
 // ---- boss (spec 7): always winnable, no timer, attacks only push or lift ----
@@ -318,7 +397,7 @@ function bossStep(w, ctx) {
 }
 function nextBossQ(w, ctx) {
   const B = w.boss;
-  B.n = (B.n || 0) + 1; B.phase = 'ask'; B.q = ctx.next ? ctx.next(B.n - 1, w) : ctx.ask(B.bops, w); B.sunk = []; B.gone = B.q && B.q.drop >= 0 ? [B.q.drop] : []; if (B.q && B.q.assist) emit(w, 'assist', { boss: true, two: B.gone.length > 0 }); B.misses = 0; B.plY = [0, 0, 0]; B.glow = -1; B.driftOn = true;
+  B.n = (B.n || 0) + 1; B.phase = 'ask'; B.q = ctx.next ? ctx.next(B.n - 1, w) : ctx.ask(B.bops, w); B.sunk = []; B.gone = B.q && B.q.drop >= 0 ? [B.q.drop] : []; if (B.q && B.q.assist) { B.q.assistTwo = B.gone.length > 0; emit(w, 'assist', { boss: true, two: B.q.assistTwo }); } B.misses = 0; B.plY = [0, 0, 0]; B.glow = -1; B.driftOn = true;
   emit(w, 'sign', { i: B.bops, q: B.q, boss: true });
 }
 function bossRight(w, p, ctx) {

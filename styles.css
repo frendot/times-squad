@@ -620,13 +620,7 @@ body:has(.scr-warmup, .scr-pgate, .scr-parent, .scr-share, .scr-shuttle) #turn {
 .scr-pgate.locked .gatepad { opacity: 0.45; }
 /* ---- v0.5b2: score lines, shuttle, Share Door, launch ---- */
 .res { position: relative; }
-.scoreb { margin: 6px 0; padding: 6px 12px; background: #fff8dc; border: 3px solid var(--ink); border-radius: 16px; }
-.scoreb .sl { display: flex; justify-content: space-between; gap: 10px; margin: 1px 0; font-size: 17px; opacity: .55; transition: opacity .2s; }
-.scoreb .sl.on { opacity: 1; } .scoreb .sl b { font-variant-numeric: tabular-nums; }
-.scoreb .sl.tot { font-size: 22px; border-top: 2px dashed #c9b37a; padding-top: 2px; } .scoreb .sl.tot b { color: #d0302f; }
-.newscore { margin: 2px 0 0; font-weight: 900; color: #ff5fa2; text-align: center; animation: finpop .5s ease-out both; }
 .res > .confetti { inset: 0; height: 100%; z-index: 5; border-radius: 22px; }
-@media (max-height: 520px) { .scoreb { margin: 2px 0; padding: 2px 10px; } .scoreb .sl { font-size: 14px; } .scoreb .sl.tot { font-size: 17px; } }
 .wparts { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, .85); border-radius: 12px; padding: 2px 8px; position: relative; }
 .wpimg, .bwpimg { height: 30px; width: auto; } .wpimg.gold, .bwpimg.gold, .pslot.gold img { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.1) drop-shadow(0 0 6px #ffd23f); }
 .bwpart { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; margin: 4px 0; } .bwpimg { height: 54px; animation: finpop .6s .5s ease-out both; }
@@ -700,6 +694,7 @@ body:has(.scr-warmup, .scr-pgate, .scr-parent, .scr-share, .scr-shuttle) #turn {
 @keyframes lockfill { from { opacity: .7; } to { opacity: 1; } }
 .fixb.wob { animation: fixwob .4s ease-in-out; }
 @keyframes fixwob { 20% { transform: translateX(-7px) rotate(-3deg); } 50% { transform: translateX(6px) rotate(2deg); } 80% { transform: translateX(-3px); } }
+.fixb.off { opacity: .35; filter: grayscale(.8); pointer-events: none; } /* v0.7a: a wrong button wobbles, then greys out */
 .fixb.ok { background: #6bd66b; transform: scale(1.08); }
 .cardlayer.solved .almost { animation: popg .5s ease-out; }
 .almost.fix .cgo { margin: 4px 0 0; font-weight: 800; }
@@ -771,3 +766,84 @@ body:has(.scr-warmup, .scr-pgate, .scr-parent, .scr-share, .scr-shuttle) #turn {
   .res .row { flex-wrap: nowrap; gap: 6px; } .res .row .btn { padding: 6px 10px; font-size: 17px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .htip.show { animation: none; opacity: 1; } .fbar i { transition: none; } .fuel .fnew { animation: none; } }
+
+/* ---- v0.7a: quick fixes ---- */
+.cardlayer { z-index: 8; } /* (5) above any toast */
+/* v0.7e: .toast.low (bottom 22 %) is gone: toastFit() in game.js puts every toast under the hint box */
+@media (max-height: 520px) and (orientation: landscape) { /* (4) parent gate: keypad beside the question, so OK is always on screen */
+  .scr-pgate { padding: 6px 10px; }
+  .scr-pgate .card { display: grid; grid-template-columns: 1fr auto; column-gap: 18px; row-gap: 4px; align-items: center; justify-items: center; max-width: min(660px, 96vw); padding: 8px 16px; margin: auto 0; }
+  .scr-pgate .card > :not(.gatepad) { grid-column: 1; }
+  .scr-pgate .card > .gatepad { grid-column: 2; grid-row: 1 / span 6; grid-template-columns: repeat(3, 66px); gap: 6px; }
+  .scr-pgate .card .k { height: 48px; }
+  .scr-pgate .card h2 { margin: 0; font-size: 22px; } .scr-pgate .pq { font-size: 17px; margin: 0; } .scr-pgate .typed { min-height: 44px; font-size: 30px; }
+}
+/* v0.7a (A5/A6) results: sparks first, then the medal; one column of facts on the right */
+.res .rleft { gap: 4px; }
+.sparkrow { display: flex; gap: 4px; justify-content: center; }
+.res .spk { width: 28px; height: 28px; background: #ddd8ea; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.res .spk.on { background: #ffd23f; filter: drop-shadow(0 0 3px #f5b700); }
+.sparkline { margin: 2px 0; font-weight: 900; font-size: 20px; text-align: center; } .sparkline.brain { color: #b8860b; }
+.medalrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; }
+.medalrow .medal { width: 84px; height: 84px; flex: 0 0 auto; } .medalrow .medal span { inset: 14px; } .medalrow .medal::before { top: -26px; height: 30px; }
+.medalrow h1 { margin: 0; font-size: 1.5rem; }
+.hardmark { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; font-weight: 900; color: #b03a12; }
+.bolt { display: inline-block; width: 14px; height: 20px; background: #ffb300; clip-path: polygon(60% 0, 10% 58%, 45% 58%, 30% 100%, 90% 38%, 55% 38%); vertical-align: middle; }
+.fplus { color: #2a7a2a; margin-left: 4px; }
+.hud .hhint .hl0 { margin: 0; font-weight: 900; font-size: clamp(14px, 2.8vh, 20px); color: #b8560b; }
+.cdots.pulse { animation: dpulse .5s ease-out; } @keyframes dpulse { 50% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .cdots.pulse { animation: none; } }
+.restartb.off, .pauseb.off { opacity: .4; pointer-events: none; } /* (A1) no restart while the Fix-it card is open */
+@media (max-height: 520px) { /* (A6) a short phone: sparks and medal on the left; time, fuel, look-again and the buttons on the right, no scrolling */
+  .res { padding: 6px 14px; gap: 14px; }
+  .res .rleft { min-width: 38%; gap: 2px; }
+  .res .spk { width: 22px; height: 22px; } .sparkline { font-size: 16px; margin: 0; }
+  .medalrow { flex-direction: column; gap: 2px; margin-top: 2px; } .medalrow .medal { width: 64px; height: 64px; } .medalrow .medal span { inset: 10px; } .medalrow .medal::before { top: -20px; height: 24px; } .medalrow h1 { font-size: 1.15rem; }
+  .res .rright { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+  .res .rright > * { flex: 0 0 100%; }
+  .res .rright > .rt { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; line-height: 1.1; }
+  .res .rt span { min-width: 0; font-size: 13px; } .res .rt b { font-size: 24px; } .res .rt em { font-size: 12px; }
+  .res .jbox { display: flex; align-items: center; gap: 8px; text-align: left; }
+  .res .jbox p { margin: 0; flex: 1; } .res .jbox .btn { flex: 0 0 auto; min-height: 44px; padding: 4px 14px; font-size: 17px; white-space: nowrap; }
+  .res .lookagain h3 { margin: 2px 0; font-size: 15px; } .res .las { gap: 6px; flex-wrap: nowrap; } .res .la { padding: 2px 8px; border-radius: 10px; flex: 1 1 0; min-width: 0; } .res .la b { font-size: 15px; white-space: nowrap; }
+}
+/* v0.7b (B2) Ready Today: a glowing stone at the top of the map (no days, no calendar) */
+.readyb { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 18px 6px 10px; border: 0; border-radius: 999px; font: inherit; font-weight: 900; font-size: 18px; color: #3b2a00; background: linear-gradient(180deg, #fff3b0, #ffd54a); box-shadow: 0 0 0 3px #fff8, 0 0 18px 4px #ffd54acc; cursor: pointer; animation: readyglow 2.2s ease-in-out infinite; }
+.readyb .rstone { width: 30px; height: 26px; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, #b9c3cf 13% 60%, #8a96a3 61%); box-shadow: 0 0 10px 3px #fff6c0; }
+.readyb:focus-visible { outline: 3px solid #2a5bd7; outline-offset: 2px; }
+@keyframes readyglow { 50% { box-shadow: 0 0 0 3px #fff8, 0 0 26px 8px #ffe27acc; } }
+@media (prefers-reduced-motion: reduce) { .readyb { animation: none; } }
+@media (max-height: 520px) { .readyb { min-height: 44px; font-size: 16px; padding: 4px 14px 4px 8px; } .readyb .rstone { width: 24px; height: 20px; } }
+/* v0.7b (B3) Ready Today end screen */
+.res.ready .rtag { margin: 0; text-align: center; font-weight: 800; }
+.res.ready .alldone { margin: 8px 0 0; font-size: 26px; font-weight: 900; text-align: center; }
+@media (max-height: 520px) { .res.ready .alldone { font-size: 20px; margin-top: 4px; } }
+/* v0.7c (C2) number pad for typed answers: a card <= 360 x 370 px over the world (keys 76 x 52, gap 6; desktop 84 x 62) */
+.padlayer { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 8; background: rgba(20, 30, 50, 0.35); }
+.padlayer.show { display: flex; }
+.padcard { background: #fffaf0; border: 4px solid #3a2116; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 0 #3a2116; max-width: 360px; }
+.padcard .ptitle { margin: 0; font-weight: 900; font-size: 18px; }
+.padcard.notitle .ptitle { display: none; }
+.padcard .psum { margin: 0; font-size: 40px; line-height: 44px; height: 44px; font-weight: 900; }
+.padcard .ptyped { margin: 0; min-width: 140px; height: 44px; line-height: 44px; font-size: 34px; font-weight: 900; text-align: center; background: #fff; border: 3px solid #3a2116; border-radius: 10px; letter-spacing: 2px; }
+.padcard .ptyped.shake { animation: pshake 0.45s ease-in-out; color: #b04a2a; }
+@keyframes pshake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .padcard .ptyped.shake { animation: none; } }
+.tpad { grid-template-columns: repeat(3, 84px); gap: 6px; }
+.tpad .k { min-height: 62px; font-size: 28px; }
+.tpad .k.ok { background: #5cbf4a; color: #fff; }
+.tpad .k svg { width: 26px; height: 26px; }
+@media (max-height: 520px) {
+  .padcard { padding: 8px 12px; gap: 4px; }
+  .padcard .ptitle { font-size: 15px; line-height: 18px; } /* v0.7f: shown when it fits (padFit) */
+  .tpad { grid-template-columns: repeat(3, 76px); gap: 6px; }
+  .tpad .k { min-height: 52px; height: 52px; font-size: 22px; }
+}
+/* v0.7d: the sum pill when it cannot get clear of the right-hand pills on a small screen */
+.hud .hsum.tight { font-size: clamp(16px, 3.6vh, 30px); padding: 2px 10px; }
+
+/* v0.7e: the pad help after the 2nd wrong re-type: the trick line with the answer, small dots, and the answer in faint digits to type over */
+.padcard .phelp { display: flex; flex-direction: column; align-items: center; margin: 0 0 4px; }
+.padcard .phelp .hl { margin: 0; font-weight: 800; font-size: clamp(14px, 2.8vh, 20px); color: #2a7a2a; }
+.padcard .ptyped .pghost { color: #3a211640; }
+@media (max-height: 430px) { .padcard .phelp .cdots { display: none; } }

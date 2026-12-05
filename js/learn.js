@@ -22,8 +22,21 @@ export function newFact(id) {
     firstTryRightDays: [], lastFirstTryTimesMs: [], rightOn3Gate: false, recentResults: [], helper: false,
     attempts: 0, firstTryRights: 0, misses: 0 };
 }
-export function introduce(f, today) {
+export function introduce(f, today, key = null) {
   f.box = 1; f.introducedOn = today; f.lastPromotedOn = today; f.dueOn = today;
+  if (key) f.introKey = key; // v0.7a (A3): which level play introduced it ('day|level|play'); box 2 needs a right answer from ANOTHER play
+}
+// v0.7a (A3): saves from v0.6b / v0.6.1 may hold facts that jumped to box 2 on one quick right answer (fastStart). When that fact has had
+// only that one right answer, it goes back to box 1 and is due today; the next right answer (any later play) moves it up. Idempotent:
+// the flag is removed on every fact. Returns the ids that changed.
+export function undoFastStart(facts, today) {
+  const out = [];
+  for (const f of Object.values(facts || {})) {
+    if (!f || !('fastStart' in f)) continue;
+    if (f.fastStart === true && f.box === 2 && (f.firstTryRights || 0) <= 1) { f.box = 1; f.dueOn = today; f.introKey = 'migrated'; }
+    delete f.fastStart; out.push(f.factId);
+  }
+  return out;
 }
 export const isDue = (f, today) => f.box >= 1 && f.dueOn && f.dueOn <= today;
 const median = (xs) => { const s = xs.slice().sort((p, q) => p - q); const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
@@ -41,12 +54,16 @@ function helperAfter(f, firstTryRight) {
   else if (f.helper && f.recentResults.length >= 2 && f.recentResults.slice(-2).every(Boolean)) f.helper = false;
 }
 // A first try on a normal or boss gate. Returns { tierUp: oldTier|null }.
-export function firstTry(f, { right, timeMs, k, today }) {
+export function firstTry(f, { right, timeMs, k, today, key = null, typed = false }) {
   f.attempts++;
   helperAfter(f, right);
   if (right) {
     f.firstTryRights++;
-    if (today > (f.lastPromotedOn || '')) {
+    // v0.7a (A3): 1 -> 2 on a right answer from a DIFFERENT level play than the one that introduced the fact (same day or later);
+    // every other step keeps the one-promotion-per-day gate
+    // v0.7c (C3): from box 3 up a promotion needs a TYPED first-try right; a picked right keeps the box and comes back tomorrow (typed)
+    if (f.box >= 3 && !typed) f.dueOn = addDays(today, 1);
+    else if (today > (f.lastPromotedOn || '') || (f.box === 1 && f.introKey && key && f.introKey !== key)) {
       f.box = Math.min(5, f.box + 1); f.lastPromotedOn = today; f.dueOn = addDays(today, CONFIG.BOX_INTERVAL_DAYS[f.box]);
     }
     if (!f.firstTryRightDays.includes(today)) f.firstTryRightDays = [...f.firstTryRightDays, today].slice(-10);

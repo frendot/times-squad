@@ -1,7 +1,7 @@
 import { EXPERT_S } from './experts.js';
 // All tunable numbers for Times Squad v0.4 (the side-scroller). 1 T = 1 tile. Change these after playtests.
 export const CONFIG = {
-  VERSION: '0.6.0-b',
+  VERSION: '0.7.0-f',
   // TESTER SWITCH (T F, until testing is done): true = every level and boss on the map can be played, and the map shows
   // 'Test build: all open'. Real progress (medals, unlocks, missed facts, ghosts) still saves underneath; a level played
   // only because of this switch never opens the next one and never counts as earned. Set to false for the normal chain.
@@ -35,6 +35,7 @@ export const CONFIG = {
   SINK_S: 0.4,                       // (v0.6b: the unused CARD_S / CARD2_S are removed)
   // ---- v0.5 Drop A ----
   CARD_MIN_S: 2.0,                   // v0.6 Fix-it card: the 3 answer buttons are locked for 2 s; only the right tap closes the card
+  CARD_WRONG_LOCK_S: 1.0,            // v0.7a (A2): after a wrong tap both card buttons lock again for this long
   CARD_OK_S: 0.9,
   AGAIN_GAP_S: 0.8,                  // v0.6: a short break before the same bay asks an 'Again!' question
   AGAIN_MAX: 2,                      // v0.6: a missed fact comes back at most 2 times in one level (the level always ends)
@@ -58,8 +59,17 @@ export const CONFIG = {
   GOLD_X: 2.0, SILVER_X: 2.8, ROUND_TO_S: 1, EXPERT_S,
   // ---- v0.6 sparks and score (A4) ----
   SPARKS_FOR_BADGE: 6,               // first-try right answers in a level for the Brain badge
-  SPEED_MAX_MISSES: 1,               // speed points count only with at most this many misses in the level
-  SPEED_CAP: 200,                    // speed points are capped at this
+  // v0.7a (A4): medals come from first-try sparks, not from time (gold = N - 1 sparks, silver = N - 2, N = planned questions)
+  GOLD_MISS_OK: 1, SILVER_MISS_OK: 2, HARD_TIME_X: 1.6,
+  // v0.7d (CoS): Hard mode gold needs every question first try (0 misses); silver stays N - 2. Normal and Calm are unchanged.
+  GOLD_MISS_OK_HARD: 0,
+  PAD_HELP_AFTER: 2, // v0.7e: wrong re-types (after the Fix-it card) before the pad shows the hint and the answer to type over
+  // v0.7c: ONE number for the spark bonus (CoS decision: 7). The Brain Star (6 of 6) gives 2 x this (14). Change only this line.
+  SPARK_ACORNS: 7,
+  // ---- v0.7b Ready Today (B1-B3) ----
+  READY_MAX: 6, READY_MIN_DUE: 3,
+  // ---- v0.7c typed answers (C1-C2) ----
+  TYPED_MAX: 2, TYPED_MAX_READY: 3, TYPED_MAX_CALM: 1, TYPED_FROM_BOX: 3, TYPED_DIGITS: 3, PAD_SHAKE_S: 0.5,
   GHOST_HZ: 10, GHOST_ALPHA: 0.4,
   // ---- boss (spec 7) ----
   BOSS_BOPS: 5, BOSS_DRIFT_V: 0.8, BOSS_DRIFT_T: 2, BOSS_SHRINK: 0.08, ATTACK_WARN_S: 1.2, ATTACK_S: 2,
@@ -67,7 +77,6 @@ export const CONFIG = {
   // v0.6 (B9): ATTACK_S was 3. A dodged attack (in the air when a stomp or a sneeze hits) earns the boss-friend sticker once.
   // ---- learning (same engine as v0.1 / v0.2) ----
   MAX_TABLE: 10,
-  FAST_START_MS: 3000,               // v0.6b (C): a new fact right first try within 3 s (after the sign lead) starts at box 2
   GOLD_MEDIAN_MS: 3000, GOLD_DAYS: 3, SILVER_DAYS: 2,
   BOX_INTERVAL_DAYS: [0, 0, 1, 3, 7, 14],
   CONFUSION_DAYS: 14,
@@ -82,3 +91,14 @@ export function targets(levelId, lvl = null) {
   const E = (lvl && lvl.expertS) || CONFIG.EXPERT_S[levelId] || 90, up = (s) => Math.ceil(s / CONFIG.ROUND_TO_S) * CONFIG.ROUND_TO_S;
   return { gold: up(E * CONFIG.GOLD_X), silver: up(E * CONFIG.SILVER_X) };
 }
+
+// v0.7a (A4): the Hard-time mark (a bolt next to the medal, not a medal tier): the Hard run, with the extra seconds, is within this many seconds.
+export function hardLimitS(levelId, lvl = null) {
+  const E = (lvl && lvl.expertS) || CONFIG.EXPERT_S[levelId] || 90; return Math.ceil(E * CONFIG.HARD_TIME_X);
+}
+// v0.7a (A4): medal from first-try sparks (N = planned questions): gold = N - 1 or more, silver = N - 2, else bronze. Time is not used.
+export const medalForSparks = (sparks, N, hard = false) => (sparks >= N - (hard ? CONFIG.GOLD_MISS_OK_HARD : CONFIG.GOLD_MISS_OK) ? 3 : sparks >= N - CONFIG.SILVER_MISS_OK ? 2 : 1);
+// v0.7b: the Brain Star bonus follows SPARK_ACORNS (2 x), so the 2 numbers can never drift apart.
+CONFIG.BRAIN_STAR_ACORNS = CONFIG.SPARK_ACORNS * 2;
+// v0.7b: bonus acorns for a run: SPARK_ACORNS per first-try spark, plus BRAIN_STAR_ACORNS for a Brain Star (all first try).
+export const sparkBonus = (sparks, brain) => sparks * CONFIG.SPARK_ACORNS + (brain ? CONFIG.BRAIN_STAR_ACORNS : 0);

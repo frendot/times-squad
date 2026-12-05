@@ -5,6 +5,7 @@ import { drawFox, runPose, poseOf, blend, rigReady, rigKeys } from './puppet.js'
 import { onewaysAt, bossPlats } from './sim.js';
 import { WORLDS, BOSSES } from './levels.js';
 import { fx, t } from './ui.js';
+import { trickFor, BOSS_SCALE, BOSS_LIFT } from './tricks.js';
 
 export const VW = 960, VH = 540, T = 48;
 const GY = VH - 96; // screen y of the ground top when the camera is low
@@ -109,6 +110,61 @@ function againTag(g, x, y) {
 function dotsAt(g, rows, cols, cx, cy, maxW, maxH) {
   const d = Math.min(maxW / cols, maxH / rows, 14), r = d * 0.36;
   for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { g.beginPath(); g.arc(cx + (j - (cols - 1) / 2) * d, cy + (i - (rows - 1) / 2) * d, r, 0, 7); g.fillStyle = '#e8572a'; g.fill(); }
+}
+// v0.7d (D1/D2): a trick prop: a small board on 2 posts with the bay's numbers. Dot groups (one colour per part of the trick)
+// light up one by one, then the steps of the trick; the last step is always '?'. r = how far Fox has come (0-1).
+const PART_COL = ['#e8572a', '#3d8bd9', '#b9b2a6'];
+function trickProp(g, w, p) {
+  const X = sx(p.x), base = sy(p.y || 0);
+  if (X < -160 || X > VW + 160 || !p.q) return;
+  const tr = trickFor(V.levelId ?? ((w.lvl && w.lvl.id) || ''), p.q, fx); if (!tr) return;
+  const sc = p.boss ? BOSS_SCALE : 1, lift = p.boss ? BOSS_LIFT : 0; // the boss board is smaller (it stands on the high ledge, on longer posts over the acorns)
+  g.save(); g.translate(X, base); g.scale(sc, sc); g.translate(-X, -base);
+  const W = 220, H = 150, top = base - 40 - lift - H;
+  g.fillStyle = '#6b4423'; g.fillRect(X - W / 2 + 18, top + H - 4, 8, 44 + lift); g.fillRect(X + W / 2 - 26, top + H - 4, 8, 44 + lift);
+  rr(g, X - W / 2, top, W, H, 14); outlineFill(g, '#fff6df', '#5a3a1e', 4);
+  const r = p.r || 0, groups = tr.rows, nG = groups.length, steps = tr.steps, nS = steps.length;
+  // dots: the groups side by side, each shown once r passes its share of the first 60 %
+  const areaW = W - 24, areaH = 70, gap = 14, totC = groups.reduce((a, q) => a + q[1], 0) || 1;
+  let gx = X - W / 2 + 12;
+  groups.forEach(([rows, cols, part], j) => {
+    const gw = (areaW - gap * (nG - 1)) * cols / totC, on = r >= (j + 0.5) / Math.max(1, nG) * 0.6;
+    g.save(); g.globalAlpha *= on ? 1 : 0.18;
+    const d = Math.min(gw / cols, areaH / rows, 12), rad = d * 0.38, cx = gx + gw / 2, cy = top + 12 + areaH / 2;
+    for (let i = 0; i < rows; i++) for (let jj = 0; jj < cols; jj++) { g.beginPath(); g.arc(cx + (jj - (cols - 1) / 2) * d, cy + (i - (rows - 1) / 2) * d, rad, 0, 7); g.fillStyle = PART_COL[part] || PART_COL[0]; g.fill(); }
+    g.restore();
+    if (j < nG - 1) { g.fillStyle = '#3a2116'; g.font = 'bold 18px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tr.kind === 'nine' ? '−' : '+', gx + gw + gap / 2, cy); }
+    gx += gw + gap;
+  });
+  if (tr.kind === 'turn') { // the flip tile: a x b turns into b x a
+    const flip = Math.min(1, Math.max(0, (r - 0.2) / 0.4)), sc = Math.abs(Math.cos(flip * Math.PI)), txt = flip < 0.5 ? steps[0] : fx(p.q.b, p.q.a);
+    g.save(); g.translate(X, top + 47); g.scale(1, Math.max(0.08, sc)); rr(g, -70, -28, 140, 56, 10); outlineFill(g, '#ffe066', '#5a3a1e', 4);
+    g.fillStyle = '#3a2116'; g.font = 'bold 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 2); g.restore();
+  }
+  // the steps, one by one (in the last 40 % ... the '?' comes last)
+  const shown = steps.filter((_, i) => r >= 0.6 + (i / nS) * 0.4 || (r >= 1 && i === nS - 1)).slice(tr.kind === 'turn' ? 1 : 0);
+  if (shown.length) {
+    const txt = shown.join('  '); let fs = 26; g.font = `bold ${fs}px system-ui, sans-serif`;
+    while (g.measureText(txt).width > W - 20 && fs > 14) { fs -= 2; g.font = `bold ${fs}px system-ui, sans-serif`; }
+    g.fillStyle = '#3a2116'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, X, top + H - 30);
+  }
+  g.restore();
+}
+// v0.7c (C2): the pad stone of a typed bay: one wide stone with a small keypad mark; after the right answer a bridge of number planks.
+function padStone(g, b) {
+  const x0 = b.plats[0] - C.PLAT_W / 2, x1 = b.plats[b.plats.length - 1] + C.PLAT_W / 2, a = sx(x0), e = sx(x1), yy = sy(C.PLAT_Y);
+  g.save();
+  if (b.bridge) {
+    const n = 7, wd = (e - a) / n;
+    for (let i = 0; i < n; i++) { rr(g, a + i * wd + 2, yy - 4, wd - 4, 24, 6); outlineFill(g, i % 2 ? '#d9a55b' : '#e8b96e', '#4a3a2a', 3); }
+    g.fillStyle = '#4a3a2a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 18px system-ui, sans-serif';
+    const c = b.q.c; for (let i = 0; i < n; i++) if (i % 2 === 1) g.fillText(String(c), a + (i + 0.5) * wd, yy + 8);
+  } else {
+    rr(g, a, yy - 4, e - a, 28, 12); outlineFill(g, '#c9d6e8', '#4a3a2a', 4);
+    const mx = (a + e) / 2; rr(g, mx - 34, yy - 66, 68, 54, 12); outlineFill(g, '#ffffff', '#4a3a2a', 4);
+    g.fillStyle = '#4a3a2a'; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { rr(g, mx - 25 + c * 17, yy - 59 + r * 14, 13, 10, 3); g.fill(); }
+  }
+  g.restore();
 }
 // Answer platform: a flat stone with the number as text.
 function numPlat(g, x0, y, value, { glow = false, ok = false, fade = 1, pulse = 0, flash = 0 } = {}) {
@@ -372,11 +428,13 @@ export function draw(g, w, dt, { ghostAt = null } = {}) {
   if (L.fence) fence(g, L.fence);
   for (const m of L.mushrooms || []) mushroom(g, m[0]);
   for (const p of onewaysAt(w)) { if (p.num) continue; if (p.mover) leaf(g, p.x0, p.x1, p.y); else plank(g, p.x0, p.x1, p.y); }
+  for (const p of w.tricks || []) trickProp(g, w, p); // v0.7d trick props (behind Fox, in front of the ground)
   if (L.checkpoint) flag(g, L.checkpoint, false);
   if (L.finish) flag(g, L.finish, true);
   for (const b of w.bays) {
     sign(g, b);
     if (sx(b.x0) > VW + 100 || sx(b.curtain) < -100) { continue; }
+    if (b.q && b.q.typed) { padStone(g, b); curtain(g, b); continue; } // v0.7c: one wide pad stone (a plank bridge once it is answered)
     b.plats.forEach((cx, i) => {
       if (b.gone && b.gone.includes(i)) return; // v0.5a assist: only 2 platforms
       const sunk = b.sunk.includes(i);

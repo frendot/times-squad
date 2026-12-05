@@ -10,12 +10,12 @@ export const defaultScroller = () => ({ acornsTotal: 0, unlocked: ['x2-L1'], tim
   hardMode: false, calm: false, calmNoShake: false, calmFewFx: false, calmSoft: false, calmNoMusic: false, calmSlow: false }); // v0.5a: Hard mode and Calm mode, both off
 export const CALM_KEYS = ['calmNoShake', 'calmFewFx', 'calmSoft', 'calmNoMusic', 'calmSlow'];
 // Calm mode: one switch sets all of these (and hides the timer); each one can also be changed alone.
-export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; sc.timerVisible = !on; }
+export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; } // v0.7a: Calm mode no longer hides the timer (a grown-up can still switch it off on the parent page)
 export const calmOf = (sc) => ({ shake: !sc.calmNoShake, fewFx: !!sc.calmFewFx, soft: !!sc.calmSoft, music: !!sc.calmNoMusic, slow: !!sc.calmSlow });
 export function newPlayerData(pid) {
-  return { pid, progress: { schemaVersion: 9, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
+  return { pid, progress: { schemaVersion: 10, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
 }
-// v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.6 progress (schema 9). Idempotent: running it twice changes nothing. Returns [progress, changed].
+// v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.6 progress (schema 10). Idempotent: running it twice changes nothing. Returns [progress, changed].
 export function migrate(progress) {
   const p = { ...progress };
   let changed = false;
@@ -66,6 +66,13 @@ export function migrate(progress) {
     p.fuelGot = Array.isArray(p.fuelGot) ? p.fuelGot : [];
     p.schemaVersion = 9; changed = true;
   }
+  if ((p.schemaVersion || 1) < 10) {
+    // v0.7 Drop A: medals come from first-try sparks, the score is gone, a new fact needs a second right answer for box 2. The progress
+    // object itself gets no new field; the level records, facts and history are migrated in store.js (migrateV7Levels, undoFastStart).
+    // The timer shows for everyone (also in Calm mode); the parent page keeps its switch to hide it (a hide made earlier in the pause menu is reset once).
+    sc.timerVisible = true;
+    p.schemaVersion = 10; changed = true;
+  }
   if (!p.tips || typeof p.tips !== 'object' || Array.isArray(p.tips)) { p.tips = {}; changed = true; }
   if (!Array.isArray(p.wear)) { p.wear = []; changed = true; }
   if (!Array.isArray(p.fuelGot)) { p.fuelGot = []; changed = true; }
@@ -105,6 +112,24 @@ export function migrateLevels(levels, ghosts) {
   for (const [id, n] of Object.entries(fresh)) { L[id] = n; put.push(['levels', id, n]); }
   return { levels: L, ghosts: G, put, del, changed: true };
 }
+// v0.7 (A5): the Fox Medal (medal 4, a time-only medal) and the score are gone. medal 4 becomes 3 (gold), the old value is kept as medalV6,
+// bestScore is deleted. A medal is never taken away: 4 -> 3 is still gold. Idempotent (a record with medalV6 is left alone).
+// Returns { levels, put: [[id, record]] } with only the changed records.
+export function migrateV7Levels(levels) {
+  const L = { ...levels }, put = [];
+  for (const [id, r] of Object.entries(levels || {})) {
+    if (!r || typeof r !== 'object' || id.includes('@')) continue;
+    if ('medalV6' in r && !('bestScore' in r) && r.medal !== 4) continue;
+    const n = { ...r };
+    if (!('medalV6' in n)) n.medalV6 = n.medal || 0;
+    if (n.medal === 4) n.medal = 3;
+    delete n.bestScore;
+    L[id] = n; put.push([id, n]);
+  }
+  return { levels: L, put };
+}
+// history rows keep their record of a Fox Medal as gold
+export const fixHistoryMedal = (h) => (h && h.medal === 4 ? { ...h, medal: 3 } : h);
 // Unlock repair, run on every load (v0.4 hotfix). A node counts as done when it has a medal or a finish date (boss wins too).
 // 1) every node up to the furthest unlocked or done node is open (no gaps); 2) a done node opens the next one.
 // Never removes an unlock. Returns true if it changed anything.

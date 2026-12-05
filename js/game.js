@@ -1,20 +1,22 @@
 // Playing one level (S6 to S10): fixed 60 Hz steps of the pure simulation, drawing, HUD, the "Almost!" card,
 // pause, ghost, checkpoint save, and the results with medals.
-import { CONFIG as C, targets } from './config.js';
-import { S, t, show, el, $, $$, today, dots, esc, fx } from './ui.js';
+import { CONFIG as C, targets, hardLimitS, medalForSparks, sparkBonus } from './config.js';
+import { S, t, show, el, $, $$, today, dots, esc, fx, lang } from './ui.js';
+import { ICON } from './art.js';
 import * as A from './audio.js';
 import * as store from './store.js';
 import * as input from './input.js';
 import * as SIM from './sim.js';
 import { draw, effects, resetView, setView, VW, VH, iconCanvas, foxCanvas } from './render.js';
 import { makeCtx, QUESTIONS, recordLevel, tableFor, strategyFor, strategyCard, cardTable, countSeq } from './questions.js';
+import { trickCardLines } from './tricks.js';
 import { calmOf, setCalm as setCalmAll } from './player.js';
 import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, BOSS_IDS, levelNo, CHAIN } from './levels.js';
 import { fuelBar, newLooks, wearing, total as fuelTotal } from './fuel.js';
 import { bossImg, shareDoorScreen } from './screens.js';
 import { art } from './artpack.js';
 import { parseFact } from './facts.js';
-import { addPart, partsFound, partsMax, worldGold, scoreFor, SHARE_TABLES, PART_WORLDS, worldBeaten } from './b2.js';
+import { addPart, partsFound, partsMax, worldGold, SHARE_TABLES, PART_WORLDS, worldBeaten } from './b2.js';
 
 const levels = {};
 export async function loadLevel(id) {
@@ -28,23 +30,25 @@ export const isRunning = () => !!(G && !G.over);
 export function pauseGame() { if (G && !G.over && !G.pausedMenu) openPause(); }
 self.__tsGame = () => (G ? { level: G.levelId, mode: G.w.mode, timer: G.w.timer, penalty: G.w.penalty, hard: G.w.hard, slow: G.w.slow, right: G.w.rightCount, gone: G.w.bays.map((b) => b.gone.slice()), assist: G.w.bays.map((b) => !!(b.q && b.q.assist)), review: G.w.bays.map((b) => !!(b.q && b.q.review)), fox: { x: G.w.fox.x, y: G.w.fox.y, vx: G.w.fox.vx, pend: !!G.w.fox.pend, push: G.w.fox.push, wobble: G.w.fox.wobble, vy: G.w.fox.vy, ground: G.w.fox.ground, slide: G.w.fox.slide, glide: G.w.fox.glide, dj: G.w.fox.dj }, parts: G.w.partsGot.slice(), finished: G.w.finished, qi: G.w.qi, card: !!G.w.card, power: G.w.power, boss: G.w.boss && { bops: G.w.boss.bops, phase: G.w.boss.phase } } : null);
 
-const SOUNDS = { jump: 'jump', jump_big: 'jump_big', land: 'land', mushroom: 'mushroom', pit: 'pit', pit_back: 'pit_back', sign: 'sign', acorn: 'acorn', flower: 'flower',
+const SOUNDS = { jump: 'jump', jump_big: 'jump_big', land: 'land', mushroom: 'mushroom', pit: 'pit', pit_back: 'pit_back', sign: 'sign', acorn: 'acorn', flower: 'flower', trick: 'flower',
   power: 'power', power_end: 'power_end', bop: 'bop', bump: 'bump', bubble_pop: 'bubble_pop', right: 'right', wrong: 'wrong', checkpoint: 'checkpoint', finish: 'finish',
   attack_warn: 'attack_warn', boss_bop: 'boss_bop', bubble: 'bubble_in', penalty: 'penalty', jump2: 'jump2', glide: 'glide', slide: 'slide' }; // v0.5 B2 moves
 SOUNDS.sign = 'focus'; // v0.5a focus moment: a soft glockenspiel note (real recording) when a sum sign appears
 
-export async function playLevel(levelId, { exit, again }) {
-  const lvl = await loadLevel(levelId);
+// v0.7b (B2): ready = today's Ready Today list ({ ids }): the run plays on levelId's layout, with no medal, no best time, no ghost,
+// no shuttle parts, no Hard extras, and no level record (the level's own medal, best and unlocks are never touched).
+export async function playLevel(levelId, { exit, again, ready = null }) {
+  const lvl0 = await loadLevel(levelId), lvl = ready ? { ...lvl0, parts: [] } : lvl0;
   const pd = S.pd, d = today();
-  const rec = pd.levels[levelId] || (pd.levels[levelId] = { bestSteps: null, medal: 0, brainStar: false, plays: 0, ghostOn: true, finishedOn: null, v4: true });
-  const resume = pd.run && pd.run.kind === 'level' && pd.run.levelId === levelId && pd.run.playCount === rec.plays ? pd.run : null;
+  const rec = ready ? { bestSteps: null, medal: 0, brainStar: false, plays: (pd.progress.readyPlays || 0), ghostOn: false, ready: true } : pd.levels[levelId] || (pd.levels[levelId] = { bestSteps: null, medal: 0, brainStar: false, plays: 0, ghostOn: true, finishedOn: null, v4: true });
+  const resume = !ready && pd.run && pd.run.kind === 'level' && pd.run.levelId === levelId && pd.run.playCount === rec.plays ? pd.run : null;
   const sc = pd.progress.scroller;
   // v0.6 (B7): quick restarts of this play go into the seed; answers in a restarted run do not move a fact's box or tier
-  const restarts = ((pd.progress.restarts || {})[levelId]) || 0;
-  const ctx = makeCtx(pd, levelId, d, rec.plays, { restarts, calm: !!sc.calm });
+  const restarts = ((pd.progress.restarts || {})[ready ? 'ready' : levelId]) || 0;
+  const ctx = makeCtx(pd, levelId, d, rec.plays, { restarts, calm: !!sc.calm, ...(ready ? { ready: true, plan: ready.ids } : {}) });
   const calm = calmOf(sc);
-  const opts = { jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
-  setView({ shake: calm.shake, fewFx: calm.fewFx }); A.setCalm(calm);
+  const opts = { jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !ready && !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
+  setView({ shake: calm.shake, fewFx: calm.fewFx, levelId: ready ? '' : levelId }); // v0.7d: the trick props explain with the level's table (Ready: each fact's own) A.setCalm(calm);
   if (resume) opts.resume = (w) => {
     const done = new Set(resume.done || []);
     w.bays.forEach((b, i) => { if (done.has(i)) { b.state = 'done'; b.open = 1; } });
@@ -53,8 +57,9 @@ export async function playLevel(levelId, { exit, again }) {
       fox: { ...w.fox, x, safe: { x, y: 0 } } };
   };
   const w = SIM.newWorld(lvl, opts);
+  if (ready) w.bays.forEach((b, i) => { if (i >= ctx.nQ) { b.state = 'done'; b.open = 1; } }); // fewer than 6 facts: the last bays stand open
   if (lvl.parade) w.paradeWorlds = BOSS_IDS.filter((b) => b !== levelId && sc.unlocked.includes(nextLevel(b))).map(worldOf); // bosses already beaten
-  const ghostData = rec.medal >= 1 && rec.ghostOn !== false && pd.ghosts[levelId] && pd.ghosts[levelId].samples ? pd.ghosts[levelId] : null;
+  const ghostData = !ready && rec.medal >= 1 && rec.ghostOn !== false && pd.ghosts[levelId] && pd.ghosts[levelId].samples ? pd.ghosts[levelId] : null;
   A.stopMusic();
   const scr = show('play', `<div class="stage"><canvas class="cv"></canvas>
     <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hpow"></span><span class="hbops"></span>
@@ -62,14 +67,17 @@ export async function playLevel(levelId, { exit, again }) {
     <div class="pad"><button class="tb tl" data-btn="left" aria-label="${t('left')}"><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20Z"/></svg></button><button class="tb tr" data-btn="right" aria-label="${t('right_btn')}"><svg viewBox="0 0 24 24"><path d="M9 4 L17 12 L9 20Z"/></svg></button>
     <button class="tb tj" data-btn="jump" aria-label="${t('jump')}"><svg viewBox="0 0 24 24"><path d="M4 16 L12 7 L20 16Z"/></svg></button></div>
     <button class="icon restartb" aria-label="${t('restart')}"><i class="rfill"></i><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7l2 .7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg></button>
-    <div class="cardlayer"></div><div class="toast"></div><div class="htip" aria-live="polite"></div><div class="menu"></div></div>`);
+    <div class="cardlayer"></div><div class="padlayer"></div><div class="toast"></div><div class="htip" aria-live="polite"></div><div class="menu"></div></div>`);
   const stage = $('.stage', scr), cv = $('.cv', scr), g = cv.getContext('2d');
   const firstEver = !Object.values(pd.levels).some((r) => r && r.plays > 0); // v0.6b (B5): the very first level keeps to 1 how-to card, no move tips
-  G = { firstEver, levelId, lvl, w, ctx, scr, stage, over: false, pausedMenu: false, samples: [], ghostData, exit, again, rec, resume, lastSave: 0, calm, rHeld: 0, lastRight: null };
+  G = { ready, firstEver, levelId, lvl, w, ctx, scr, stage, over: false, pausedMenu: false, samples: [], ghostData, exit, again, rec, resume, lastSave: 0, calm, rHeld: 0, lastRight: null };
   if (w.hard && !w.boss) $('.hhard', scr).classList.remove('hidden');
   bindRestart(scr, w);
   // v0.6 Fix-it card: only its 3 buttons answer it (a tap = a short press of key 1-3, so the simulation stays replayable)
   $('.cardlayer', scr).addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('.fixb'); if (!b || !G || G.w !== w || w.mode !== 'card') return; e.preventDefault(); input.tapPick(+b.dataset.k); });
+  // v0.7c (C2) number pad: a tap on a key = a short press of that pad code (so the simulation stays replayable)
+  $('.padlayer', scr).addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('.pk'); if (!b || !G || G.w !== w || w.mode !== 'pad') return; e.preventDefault(); input.tapPad(+b.dataset.c); });
+  input.setPadCheck(() => !!(G && G.w === w && (w.mode === 'pad' || w.mode === 'padshake')));
   const fit = () => {
     const vw = innerWidth, vh = innerHeight, s = Math.min(vw / VW, vh / VH), dpr = Math.min(2, devicePixelRatio || 1);
     const cw = Math.round(VW * s), ch = Math.round(VH * s);
@@ -91,6 +99,7 @@ export async function playLevel(levelId, { exit, again }) {
       acc += dt;
       while (acc >= C.STEP_S) { acc -= C.STEP_S; tick(); if (G.over) break; }
     } else dt = 0;
+    if (G.rHeld && cardOpen(w)) G.rHeld = 0; // v0.7a: no restart while the Fix-it card (or the sink before it) is open
     if (G.rHeld && !G.over && now - G.rHeld >= C.RESTART_HOLD_S * 1000) { restartNow(); return; }
     const rf = $('.rfill', scr); if (rf) rf.style.setProperty('--k', G.rHeld ? String(Math.min(1, (now - G.rHeld) / (C.RESTART_HOLD_S * 1000))) : '0');
     g.setTransform(G.scale, 0, 0, G.scale, 0, 0);
@@ -100,18 +109,21 @@ export async function playLevel(levelId, { exit, again }) {
   };
   requestAnimationFrame(frame);
 }
+// v0.7a: a wrong landing runs sink -> Fix-it card -> right tap -> close. Holding R (or the restart button) in that time does nothing,
+// so the card is never a way out of the level (QA report 3).
+const cardOpen = (w) => w.mode === 'sink' || w.mode === 'card' || w.mode === 'cardok' || w.mode === 'pad' || w.mode === 'padshake'; // v0.7c: the pad too
 // v0.5a quick restart: hold R (or the round arrow button) for half a second; no "Are you sure?", no lives.
 function bindRestart(scr, w) {
   const mine = () => G && G.w === w && !G.over;
-  const kd = (e) => { if (!mine()) { removeEventListener('keydown', kd); removeEventListener('keyup', ku); return; } if (e.code === 'KeyR' && !e.repeat && !G.pausedMenu) { e.preventDefault(); G.rHeld = performance.now(); } };
+  const kd = (e) => { if (!mine()) { removeEventListener('keydown', kd); removeEventListener('keyup', ku); return; } if (e.code === 'KeyR' && !e.repeat && !G.pausedMenu) { e.preventDefault(); if (!cardOpen(w)) G.rHeld = performance.now(); } };
   const ku = (e) => { if (!mine()) { removeEventListener('keydown', kd); removeEventListener('keyup', ku); return; } if (e.code === 'KeyR') G.rHeld = 0; };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   const b = $('.restartb', scr);
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!mine() || G.pausedMenu) return; try { b.setPointerCapture(e.pointerId); } catch { /* fine */ } G.rHeld = performance.now(); b.classList.add('on'); });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!mine() || G.pausedMenu || cardOpen(w)) return; try { b.setPointerCapture(e.pointerId); } catch { /* fine */ } G.rHeld = performance.now(); b.classList.add('on'); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (G && G.w === w) G.rHeld = 0; b.classList.remove('on'); });
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-function bumpRestart() { const r = S.pd.progress.restarts || (S.pd.progress.restarts = {}); r[G.levelId] = (r[G.levelId] || 0) + 1; store.saveProgress(S.pd); }
+function bumpRestart() { const r = S.pd.progress.restarts || (S.pd.progress.restarts = {}); const k = G.ready ? 'ready' : G.levelId; r[k] = (r[k] || 0) + 1; store.saveProgress(S.pd); }
 function restartNow() {
   const { again } = G; A.play('restart'); bumpRestart();
   quit(); S.pd.run = null; store.saveRun(S.pd); again();
@@ -138,19 +150,33 @@ function onEvents(evs) {
   effects(w, evs);
   for (const e of evs) {
     if (SOUNDS[e.type]) A.play(SOUNDS[e.type]);
-    if (e.type === 'right' || e.type === 'wrong') saveAnswer();
+    if (e.type === 'right' || e.type === 'wrong') saveAnswer(e.type === 'wrong');
     if (e.type === 'right') {
-      toast(e.first ? t('right') : t('great')); A.play('ding'); G.lastRight = e.q;
+      // v0.7a (A8) / v0.7f: 'Fixed it!' (small text; a voice line only once a real recording is dropped in, see VOICE.md): right on the bay after its Fix-it card, or an 'Again!' question
+      // right first try; at most once per bay; no spark. The 2 lines rotate by the question (a function of the seeded plan).
+      const fk = (w.boss ? 'b' : '') + e.i + ':' + e.q.factId, fixed = (!e.first && !e.q.again) || (e.first && e.q.again);
+      G.fixedBays = G.fixedBays || new Set();
+      if (fixed && !G.fixedBays.has(fk)) { G.fixedBays.add(fk); toast(t('fixed_' + (1 + ((e.q.a + e.q.b + e.i) % 2)))); A.voice('fixed', lang(), (e.q.a + e.q.b + e.i) % 2); } // v0.7f: plays only a real recorded voice line (none yet: text only)
+      else toast(e.first ? t(e.typed ? 'pad_right' : 'right') : t('great')); // v0.7c: 'You knew it!' for a typed first-try right
+      A.play('ding'); G.lastRight = e.q;
       if (e.spark) { A.play('spark', { when: 0.15 }); G.sparkPop = true; if (!w.boss && w.sparks === C.SPARKS_FOR_BADGE) setTimeout(() => { if (G && G.w === w) { toast(t('badge_got')); A.play('badge'); } }, 900); }
       if (!w.boss) setTimeout(() => A.play('curtain'), 150);
       // v0.5a short goals: 3 legs per level, a small cheer after bay 2 and bay 4
       if (!w.boss && (e.i === 1 || e.i === 3)) setTimeout(() => { if (G && G.w === w) { toast(t('leg_done', { n: (e.i + 1) / 2 })); A.play('leg'); } }, 700);
     }
-    if (e.type === 'assist') setTimeout(() => { if (G && G.w === w) toast(t(e.two ? 'assist' : 'assist3')); }, 50); // v0.6: 2 platforms only in Calm mode
+    // v0.7a (A7): no toast for the assist; 'Look at the dots!' is the first line of the hint box (.hhint)
     if (e.type === 'penalty') toast(t('plus_s', { s: e.s }));
-    if (e.type === 'card') showCard(e.card);
-    if (e.type === 'card_wobble') { const b = $(`.fixb[data-k="${e.k}"]`, G.scr); if (b) { b.classList.remove('wob'); void b.offsetWidth; b.classList.add('wob'); } }
-    if (e.type === 'card_right') { cardSolved(e.card); A.play('cheer', { gain: 0.5 }); }
+    if (e.type === 'card') { hidePad(); showCard(e.card); }
+    if (e.type === 'pad_open') showPad(e.q, e.again);
+    if (e.type === 'pad_help') padHelp(e.q);
+    if (e.type === 'pad_wrong') { const b = $('.padlayer .ptyped', G.scr); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
+    if (e.type === 'pad_right') hidePad();
+    if (e.type === 'card_wobble') { const b = $(`.fixb[data-k="${e.k}"]`, G.scr); if (b) { b.classList.remove('wob'); void b.offsetWidth; b.classList.add('wob', 'off'); b.setAttribute('aria-disabled', 'true'); } const cd = $('.cardlayer .cdots', G.scr); if (cd) { cd.classList.remove('pulse'); void cd.offsetWidth; cd.classList.add('pulse'); } } // v0.7a: wobble, then grey out
+    if (e.type === 'card_right') {
+      cardSolved(e.card); A.play('cheer', { gain: 0.5 });
+      const pd = S.pd, att = [...pd.attempts].reverse().find((a) => a._pending && a.factId === e.card.q.factId);
+      if (att) { att.cardWrong = e.card.wrongTaps || 0; att._pending = false; att._saved = true; store.saveGate(pd, { attempts: [{ ...att, _saved: undefined, _pending: undefined }], keepRun: true }); }
+    }
     if (e.type === 'sign' && e.q && e.q.again) A.play('again');
     if (e.type === 'dodge') dodged();
     // v0.6b (D): Jump Help turns on quietly after 3 pit falls in a level (saved, no message); after 2 missed reaches a one-time tip
@@ -160,7 +186,7 @@ function onEvents(evs) {
     if (e.type === 'card_close') hideCard();
     if (e.type === 'power') toast(t('pw_' + e.power));
     if (e.type === 'bubble_pop') toast(t('pop'));
-    if (e.type === 'part') { // v0.5b2: a shuttle part, saved at once (missing parts never block anything)
+    if (e.type === 'part' && !G.ready) { // v0.5b2: a shuttle part, saved at once (missing parts never block anything); v0.7b: none in Ready Today
       const wd = worldOf(levelIdOf()), isNew = addPart(S.pd, levelIdOf(), e.i); store.saveProgress(S.pd);
       const gold = isNew && worldGold(S.pd, wd);
       A.play(gold ? 'part_gold' : 'part'); toast(gold ? t('part_gold') : t('part_got', { n: partsFound(S.pd, wd), m: partsMax(wd) }));
@@ -180,32 +206,72 @@ function onEvents(evs) {
 function moveTips(w) {
   if (G.firstEver || w.boss) return;
   const tips = S.pd.progress.tips || (S.pd.progress.tips = {}), f = w.fox;
-  const once = (k) => { if (tips[k]) return false; tips[k] = 1; store.saveProgress(S.pd); tip(t('tip_' + k)); return true; };
+  const hh = $('.hhint', G.scr), hintOpen = !!(hh && !hh.classList.contains('hidden')); // v0.7e: no move tip while the hint box is open (it waits, it is not marked seen)
+  const once = (k) => { if (tips[k] || hintOpen) return false; tips[k] = 1; store.saveProgress(S.pd); tip(t('tip_' + k)); return true; };
   if (!tips.slide && f.ground && SIM.solidsAt(w).some((s) => s.x0 > f.x + 1 && s.x0 < f.x + 6 && s.bot >= f.y + 0.7 && s.bot <= f.y + 1.2 && s.top - s.bot < 2)) return once('slide');
   if (!tips.dj && !f.ground && f.held && f.vy < 2 && f.vy > -1 && !f.dj && f.jy !== null) return once('dj');
   if (!tips.glide && !f.ground && f.vy < -9 && !f.glide && f.dj) return once('glide');
 }
 function tip(text) {
   const n = $('.htip', G.scr); if (!n) return;
-  n.textContent = text; n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); A.play('focus', { gain: 0.6 }); clearTimeout(G.tipT); G.tipT = setTimeout(() => n.classList.remove('show'), 4300);
+  n.textContent = text; tipFit(G.scr); n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); A.play('focus', { gain: 0.6 }); clearTimeout(G.tipT); G.tipT = setTimeout(() => n.classList.remove('show'), 4300);
 }
-function saveAnswer() {
+// v0.7a (A2): a miss saves the fact at once, but its attempt row waits until the Fix-it card is solved, so it can carry cardWrong (0 or 1 wrong taps on the card)
+function saveAnswer(wrong = false) {
   const pd = S.pd, att = pd.attempts[pd.attempts.length - 1];
-  if (att && !att._saved) { att._saved = true; store.saveGate(pd, { factIds: [att.factId], attempts: [{ ...att, _saved: undefined }], keepRun: true }); }
+  if (att && !att._saved && !att._pending && wrong && !att.right) { att._pending = true; store.saveGate(pd, { factIds: [att.factId], attempts: [], keepRun: true }); return; }
+  if (att && !att._saved && !att._pending) { att._saved = true; store.saveGate(pd, { factIds: [att.factId], attempts: [{ ...att, _saved: undefined }], keepRun: true }); }
 }
 const levelIdOf = () => (G ? G.levelId : null);
 function saveCheckpoint() {
+  if (G.ready) return; // v0.7b: a Ready Today run has no resume point (leaving and starting again is fine)
   const w = G.w, pd = S.pd;
   pd.run = { kind: 'level', v4: true, levelId: G.levelId, playCount: G.rec.plays, timer: w.timer, penalty: w.penalty, acorns: w.acorns, answers: w.answers, parts: w.partsGot.slice(), done: w.bays.map((b, i) => (b.state === 'done' ? i : -1)).filter((i) => i >= 0), day: today() };
   store.saveRun(pd);
 }
+// v0.7d: on small screens (844 x 390) a wide sum pill ran under the spark / time / Best pills on the right. Every 10 frames the sum
+// column moves left (not past the Restart button) until it is clear; if there is still not room, the sum gets a smaller font.
+// v0.7e: the hint bubble sits under the left HUD column (progress dots, assist hint) and the sum pill, never over them
+function tipFit(scr) {
+  const n = $('.htip', scr); if (!n) return;
+  const box = (n.offsetParent || scr).getBoundingClientRect(); let low = 0; // top is relative to the play stage (letterboxed upright)
+  for (const s of ['.hud .hleft', '.hud .hsum']) { const e = $(s, scr); if (!e) continue; const r = e.getBoundingClientRect(); if (r.height) low = Math.max(low, r.bottom - box.top); }
+  const top = Math.round(Math.max(0.17 * box.height, low + 8));
+  if (G.tipTop !== top) { n.style.top = top + 'px'; G.tipTop = top; }
+}
+// v0.7e: every toast (Great!, Shuttle part!, Bubble!, Spring Boots!, Leg 2 done!, Poof! ...) sits under the hint box (and under a tip bubble), never on it
+function toastFit(scr) {
+  const n = $('.toast', scr); if (!n) return;
+  const hh = $('.hhint', scr), tp = $('.htip', scr), box = (n.offsetParent || scr).getBoundingClientRect(); let low = 0;
+  if (hh && !hh.classList.contains('hidden')) low = hh.getBoundingClientRect().bottom - box.top;
+  if (low && tp && tp.classList.contains('show')) low = Math.max(low, tp.getBoundingClientRect().bottom - box.top);
+  const top = low ? Math.round(low + 18) + 'px' : ''; // 18 px: the toast floats up 14 px as it fades
+  if (n.style.top !== top) n.style.top = top;
+}
+export const __toast = (text) => toast(text); // test-only (tools/e2e7e.mjs): show a toast the way the game does
+function hudFit(scr) {
+  tipFit(scr); toastFit(scr); if (G.w && G.w.pad) padFit($('.padlayer.show .padcard', scr)); // v0.7f: re-fit the pad title after a resize
+  const hl = $('.hleft', scr), hs = $('.hsum', scr), hr = $('.hright', scr), rb = $('.restartb', scr); if (!hl || !hs || !hr) return;
+  const was = G.hudShift || 0, tightWas = !!G.hudTight;
+  const a = hs.getBoundingClientRect(), r = hr.getBoundingClientRect(); if (!a.width || !r.width) return;
+  const left0 = a.left + was, right0 = a.right + was; // where the pill would be with no shift
+  const need = Math.max(0, right0 + 10 - r.left), room = Math.max(0, left0 - ((rb && rb.getBoundingClientRect().right) || 0) - 10);
+  const shift = Math.min(need, room), tight = need > room + 0.5 || (tightWas && G.hudTightTxt === hs.textContent); // stays small for this sum (no flicker)
+  if (Math.abs(shift - was) > 0.5) { hl.style.transform = shift ? `translateX(${-Math.round(shift)}px)` : ''; G.hudShift = shift; }
+  if (tight !== tightWas) { hs.classList.toggle('tight', tight); G.hudTight = tight; } if (tight) G.hudTightTxt = hs.textContent;
+}
 function hud() {
   const w = G.w, scr = G.scr;
+  G.hudN = (G.hudN || 0) + 1; if (G.hudN % 10 === 1) hudFit(scr);
+  if (w.pad) { // v0.7e: with the pad help on, the answer shows in faint digits and the child types over them
+    const pt = $('.padlayer .ptyped', scr), P = w.pad, ans = String(P.q.c), gh = P.help && ans.startsWith(P.txt) ? ans.slice(P.txt.length) : '', key = P.txt + '|' + gh;
+    if (pt && pt.dataset.k !== key) { pt.dataset.k = key; pt.innerHTML = esc(P.txt) + (gh ? `<span class="pghost" aria-hidden="true">${esc(gh)}</span>` : ''); }
+  }
   const b = w.bays.find((x) => x.state === 'ask') || (w.boss && w.boss.q ? w.boss : null);
   const q = b && b.q;
   // v0.5a: the sum stays on screen during the whole run (the last solved one with a tick between bays)
   const lr = G.lastRight, sum = q ? `${q.again ? t('again_tag') + ' ' : ''}${fx(q.a, q.b)} = ?` : lr ? `✓ ${fx(lr.a, lr.b)} = ${lr.c}` : '';
-  const hs = $('.hsum', scr); if (hs.textContent !== sum) hs.textContent = sum;
+  const hs = $('.hsum', scr); if (hs.textContent !== sum) { hs.textContent = sum; hs.setAttribute('aria-label', sum + (q && q.typed ? ' ' + t('pad_stone') : '')); }
   hs.classList.toggle('show', !!sum); hs.classList.toggle('solved', !q && !!lr);
   // question dots: 1 per question, filled when it is answered
   const nq = G.ctx.total ? G.ctx.total() : QUESTIONS[G.levelId] || 6, nd = w.answers.length, qd = $('.hqd', scr), key = `${nq}:${nd}:${q ? 1 : 0}`;
@@ -216,8 +282,11 @@ function hud() {
   $('.hsum', scr).classList.toggle('again', !!(q && q.again));
   // v0.6 (A3): the assist shows split dots and a one-line strategy under the sum (all 3 platforms stay)
   const hh = $('.hhint', scr), hk = q && q.assist ? q.factId + ':' + q.i : '';
-  if (hh.dataset.k !== hk) { hh.dataset.k = hk; hh.innerHTML = ''; hh.classList.toggle('hidden', !hk); if (hk) fillHint(hh, q); }
-  if (w.mode === 'card') { const cl = $('.cardlayer', scr); const lk = w.modeT < C.CARD_MIN_S; if (cl.classList.contains('locked') !== lk) cl.classList.toggle('locked', lk); }
+  if (hh.dataset.k !== hk) { hh.dataset.k = hk; hh.innerHTML = ''; hh.classList.toggle('hidden', !hk); if (hk) fillHint(hh, q); G.toastFitNow = true; }
+  // v0.7f: the hint box can open, fill or grow AFTER a toast was placed (hudFit only runs every 10 frames), so while a toast shows it is re-placed every frame
+  if (G.toastFitNow || (G.toastUntil && performance.now() < G.toastUntil)) { G.toastFitNow = false; toastFit(scr); }
+  { const off = cardOpen(w); for (const bn of [$('.restartb', scr), $('.pauseb', scr)]) if (bn && bn.classList.contains('off') !== off) { bn.classList.toggle('off', off); bn.setAttribute('aria-disabled', String(off)); } } // v0.7a (A1); v0.7e: pause too
+  if (w.mode === 'card') { const cl = $('.cardlayer', scr); const lk = w.modeT < Math.max(C.CARD_MIN_S, w.card.lockUntil || 0); if (cl.classList.contains('locked') !== lk) cl.classList.toggle('locked', lk); }
   if (!w.boss) {
     const tt = fmtTime(w.timer + w.penalty) + (w.penalty ? ` (${t('plus_s', { s: Math.round(w.penalty / 60) })})` : ''); const ht = $('.htime', scr); if (ht.textContent !== tt) ht.textContent = tt;
     const hb0 = w.hard ? G.rec.bestHard : G.rec.bestSteps, bt = hb0 ? t(w.hard ? 'best_hard_t' : 'best_t', { t: fmtTime(hb0) }) : ''; const hb = $('.hbest', scr); if (hb.textContent !== bt) hb.textContent = bt;
@@ -228,18 +297,21 @@ function hud() {
   if (w.power) { if (hp.dataset.p !== w.power) { hp.dataset.p = w.power; hp.innerHTML = ''; hp.appendChild(iconCanvas(w.power, 34)); } hp.style.setProperty('--k', String(Math.max(0, w.powerT / C.POWER_S))); hp.classList.add('show'); }
   else if (hp.dataset.p) { hp.dataset.p = ''; hp.innerHTML = ''; hp.classList.remove('show'); }
 }
+// v0.7a (5): a toast never sits on the Fix-it card, and the 'Look at the dots!' one (low = true) sits low, under the dots card
 function toast(text) {
   const n = $('.toast', G.scr); if (!n) return;
-  n.textContent = text; n.classList.remove('show'); void n.offsetWidth; n.classList.add('show');
+  const cl = $('.cardlayer', G.scr); if (cl && cl.classList.contains('show')) return;
+  n.textContent = text; toastFit(G.scr); n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); G.toastUntil = performance.now() + 1300; // v0.7f: hud() re-places it every frame while it shows
 }
 // ---- v0.6 Fix-it card (A1): the strategy with its last step blank, and 3 big shuffled buttons (locked for 2 s) ----
 // Facts with no sub-step (x1, x10) ask "How many dots?". A wrong tap only wobbles; the right tap fills in the answer and closes it.
 function showCard(card) {
   const q = card.q, layer = $('.cardlayer', G.scr);
+  const tn = $('.toast', G.scr); if (tn) tn.classList.remove('show'); // v0.7a (5): a toast that is still on screen goes away when the card opens
   const tb = cardTable(G.levelId, q.factId), k = q.a === tb ? q.b : q.a, sc = strategyCard(tb, k);
   const plain = sc.kind === 'one' || sc.kind === 'ten';
-  const lines = plain ? [t('card_dots')] : strategyLines({ ...sc, c: '?' });
-  const node = el(`<div class="almost strategy fix"><h2>${t('fix_title')}</h2><p class="cf">${esc(t('card_fact', { a: tb, b: k, c: '?' }))}</p>
+  const lines = sc.kind === 'one' ? [t('card_dots')] : strategyLines({ ...sc, c: '?' }, q); // v0.7d: 'ten' shows its trick text too
+  const node = el(`<div class="almost strategy fix"><h2>${t(card.typed ? 'pad_wrong' : 'fix_title')}</h2><p class="cf">${esc(t('card_fact', { a: tb, b: k, c: '?' }))}</p>
     <p class="strat">${lines.map(esc).join('<br>')}</p><div class="cdots ${plain ? 'plain' : 'split'}"></div>
     <div class="fixbtns">${card.opts.map((v, i) => `<button class="fixb" data-k="${i}" aria-label="${v}"><small>${i + 1}</small>${v}</button>`).join('')}</div>
     <p class="cgo">${t('card_pick')}</p></div>`);
@@ -250,7 +322,7 @@ function cardSolved(card) {
   const layer = $('.cardlayer', G.scr), q = card.q; if (!layer) return;
   const tb = cardTable(G.levelId, q.factId), k = q.a === tb ? q.b : q.a, sc = strategyCard(tb, k), plain = sc.kind === 'one' || sc.kind === 'ten';
   const cf = $('.cf', layer); if (cf) cf.textContent = t('card_fact', { a: tb, b: k, c: sc.c });
-  const st = $('.strat', layer); if (st && !plain) st.innerHTML = strategyLines(sc).map(esc).join('<br>');
+  const st = $('.strat', layer); if (st && sc.kind !== 'one') st.innerHTML = strategyLines(sc, q).map(esc).join('<br>');
   const b = $(`.fixb[data-k="${card.right}"]`, layer); if (b) b.classList.add('ok');
   const g = $('.cgo', layer); if (g) g.textContent = t('card_yes');
   layer.classList.add('solved');
@@ -258,7 +330,8 @@ function cardSolved(card) {
 // v0.6 (A3) assist hint: split dots + one line, the answer left as '?'
 function fillHint(box, q) {
   const tb = cardTable(G.levelId, q.factId), k = q.a === tb ? q.b : q.a, sc = strategyCard(tb, k);
-  const lines = sc.kind === 'one' || sc.kind === 'ten' ? [t('card_dots')] : strategyLines({ ...sc, c: '?' });
+  const lines = sc.kind === 'one' ? [t('card_dots')] : strategyLines({ ...sc, c: '?' });
+  box.appendChild(el(`<p class="hl0">${esc(t(q.assistTwo ? 'assist' : 'assist3'))}</p>`)); // v0.7a (A7): the old toast text, now the first line of the box
   box.appendChild(el(`<p class="hl">${esc(lines[lines.length - 1])}</p>`));
   const d = el('<div class="cdots split mini"></div>'); box.appendChild(d); splitDots(d, sc, 54);
 }
@@ -268,16 +341,14 @@ function dodged() {
   if (G.w.boss && !f.includes(wd)) { f.push(wd); store.saveProgress(pd); G.friendNew = true; toast(t('friend_got')); A.play('friend', { when: 0.2 }); }
   else { toast(t('dodged')); A.play('dodge'); }
 }
-export function strategyLines(sc) {
+// v0.7d (Drop D): the card text is the world's trick (plan table, EN / DE); the same trick the props on the way show.
+// q (optional): in Rainbow levels a sum asked in the other order first gets 'a x b is the same as b x a. Use the easy one!'
+export function strategyLines(sc, q = null) {
   const { t: tb, k, c } = sc;
-  if (sc.kind === 'one') return [t('st_one', { k: tb })];
-  if (sc.kind === 'double') return [t('st_double', { k }), t('st_sum', { x: k, y: k, c })];
-  if (sc.kind === 'ten') return [t('st_ten', { k, c })];
-  if (sc.kind === 'half') return [t('st_half', { k, d: sc.d, c })];
-  if (sc.kind === 'nine') return [t('st_nine', { k, d: sc.d, c })];
-  if (sc.kind === 'split') return [t('st_split', { t: tb, k, p: sc.pq[0], q: sc.pq[1] }), t('st_sum', { x: sc.sum[0], y: sc.sum[1], c })];
-  return [t('st_count', { seq: countSeq(tb, k), c })];
+  const turn = q && worldOf(G ? G.levelId || '' : '') === 'rb' && q.a !== tb ? [t('st_turn2', { a: q.a, b: q.b })] : [];
+  return [...turn, ...trickLines(sc)];
 }
+const trickLines = (sc) => trickCardLines(sc, t, countSeq); // v0.7e: moved to tricks.js (pure, tested for every k)
 // Dot blocks side by side ("+" between them); for x9 the 10th row is faded (take away 1 group).
 function splitDots(box, sc, maxH = 130) {
   const total = sc.parts.reduce((n, p) => n + p[0], 0);
@@ -288,6 +359,33 @@ function splitDots(box, sc, maxH = 130) {
     box.appendChild(blk);
   });
 }
+// v0.7c (C2): the number pad over the world: the sum, the typed number (max 3 digits), keys 1-9, delete, 0, OK.
+function showPad(q, again) {
+  const layer = $('.padlayer', G.scr); if (!layer) return;
+  const tn = $('.toast', G.scr); if (tn) tn.classList.remove('show');
+  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => `<button class="k pk" data-c="${v + 1}">${v}</button>`).join('') +
+    `<button class="k pk" data-c="11" aria-label="${t('pad_del')}">${ICON.back}</button><button class="k pk" data-c="1">0</button><button class="k pk ok" data-c="12">${t('pad_ok')}</button>`;
+  layer.innerHTML = `<div class="padcard" role="dialog" aria-label="${esc(t('pad_title'))}"><p class="ptitle">${t(again ? 'pad_again' : 'pad_title')}</p>
+    <p class="psum">${esc(fx(q.a, q.b))} = ?</p><p class="ptyped" aria-live="polite"></p><div class="gatepad wupad tpad">${keys}</div></div>`;
+  layer.classList.add('show'); padFit($('.padcard', layer));
+}
+// v0.7f: the pad title shows on short screens too (844 x 390) when the whole card, with all 12 keys, still fits; else it is hidden
+function padFit(card) {
+  if (!card) return; card.classList.remove('notitle');
+  const r = card.getBoundingClientRect(), H = card.parentElement ? card.parentElement.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+  if (r.top < H.top + 2 || r.bottom > H.bottom - 2) card.classList.add('notitle');
+}
+// v0.7e: the pad help (after the 2nd wrong re-type): the trick line with the answer and small split dots, above the typed number
+function padHelp(q) {
+  const card = $('.padlayer .padcard', G.scr); if (!card || $('.phelp', card)) return;
+  const tb = cardTable(G.levelId, q.factId), k = q.a === tb ? q.b : q.a, sc = strategyCard(tb, k), lines = trickLines(sc);
+  const ti = $('.ptitle', card); if (ti) ti.textContent = t('pad_help');
+  const box = el(`<div class="phelp"><p class="hl">${esc(lines[lines.length - 1])}</p><div class="cdots split mini"></div></div>`);
+  splitDots($('.cdots', box), sc, 40);
+  card.insertBefore(box, $('.ptyped', card));
+  padFit(card);
+}
+function hidePad() { const layer = $('.padlayer', G.scr); if (layer) { layer.classList.remove('show'); layer.innerHTML = ''; } }
 function hideCard() { const layer = $('.cardlayer', G.scr); layer.classList.remove('show'); layer.innerHTML = ''; }
 // One short strategy line per table (simple English, numbers as digits).
 export function strategyText({ t: tb, k, c }) {
@@ -300,13 +398,12 @@ export function strategyText({ t: tb, k, c }) {
 }
 // ---- pause (S9) ----
 function openPause() {
-  if (!G || G.over) return;
+  if (!G || G.over || cardOpen(G.w)) return; // v0.7e: no pause (Esc, P, the button, leaving the tab) while the Fix-it card or the pad is open: it cannot be skipped
   G.pausedMenu = true; input.clear();
   const sc = S.pd.progress.scroller, m = $('.menu', G.scr), rec = G.rec;
   const ghostOk = rec.medal >= 1 && S.pd.ghosts[G.levelId];
   m.innerHTML = `<div class="pmenu"><h2>${t('paused')}</h2><button class="btn go goon">${t('go_on')}</button><button class="btn alt again">${t('start_again')}</button>${G.w.checkpoint && !G.w.boss && S.pd.run && S.pd.run.levelId === G.levelId ? `<button class="btn alt fromflag">${t('from_flag')}</button>` : ''}
     ${ghostOk ? `<button class="btn alt tog gh">${t('ghost')} <b>${rec.ghostOn !== false ? t('on') : t('off')}</b></button>` : ''}
-    ${G.w.boss ? '' : `<button class="btn alt tog tm">${t('timer')} <b>${sc.timerVisible ? t('show') : t('hide')}</b></button>`}
     <button class="btn alt tog snd">${t('sound')} <b>${S.settings.sound ? t('on') : t('off')}</b></button><button class="btn alt tog mus">${t('music')} <b>${S.settings.music ? t('on') : t('off')}</b></button>
     <button class="btn alt tog calmb">${t('calm')} <b>${sc.calm ? t('on') : t('off')}</b></button>
     <button class="btn alt tomap">${t('to_map')}</button><p class="small">${t('hold_r')}</p></div>`;
@@ -319,13 +416,11 @@ function openPause() {
   const ff = $('.fromflag', m); if (ff) ff.addEventListener('click', () => { tap(); quit(); again(); });
   $('.tomap', m).addEventListener('click', () => { tap(); quit(); S.pd.run = null; store.saveRun(S.pd); exit(); });
   const gh = $('.gh', m); if (gh) gh.addEventListener('click', () => { tap(); rec.ghostOn = rec.ghostOn === false; G.ghostData = rec.ghostOn ? S.pd.ghosts[G.levelId] : null; store.saveLevel(S.pd, G.levelId); openPause(); });
-  const tm = $('.tm', m); if (tm) tm.addEventListener('click', () => { tap(); sc.timerVisible = !sc.timerVisible; for (const s of ['.htime', '.hbest']) $(s, G.scr).classList.toggle('hidden', !sc.timerVisible); store.saveProgress(S.pd); openPause(); });
   $('.snd', m).addEventListener('click', () => { S.settings.sound = !S.settings.sound; A.setSound(S.settings.sound); store.saveSettings(S.settings); tap(); openPause(); });
   $('.mus', m).addEventListener('click', () => { S.settings.music = !S.settings.music; A.setMusic(S.settings.music); store.saveSettings(S.settings); tap(); openPause(); });
   $('.calmb', m).addEventListener('click', () => {
     tap(); setCalmAll(sc, !sc.calm); store.saveProgress(S.pd);
     const c = calmOf(sc); G.calm = c; setView({ shake: c.shake, fewFx: c.fewFx }); A.setCalm(c); G.w.slow = c.slow ? C.CALM_SLOW : 1;
-    for (const s of ['.htime', '.hbest']) $(s, G.scr).classList.toggle('hidden', !sc.timerVisible);
     openPause();
   });
 }
@@ -333,33 +428,31 @@ function closePause() { if (!G) return; G.pausedMenu = false; const m = $('.menu
 function quit() { if (!G) return; G.over = true; G.doneDrawing = true; input.unbind(); removeEventListener('resize', G.fit); G = null; }
 
 // ---- results (S10) ----
-function medalFor(levelId, steps, rec) {
-  const T = targets(levelId), s = steps / 60; // targets come from the measured expert times (experts.js)
-  let m = 1; if (s <= T.silver) m = 2; if (s <= T.gold) m = 3;
-  const isBest = rec.bestSteps === null || steps < rec.bestSteps;
-  if (m === 3 && rec.medal >= 3 && isBest && rec.bestSteps !== null) m = 4; // Fox Medal: gold already earned, then a new best inside gold
-  return m;
-}
+// v0.7a (A4): the medal follows the first-try sparks, not the time (Normal, Calm and Hard alike): gold = all but 1, silver = all but 2, else bronze.
+// N = planned questions in the level (6). A pure guesser gets gold 1.8 % of the time. Old time-based medals stay (finish() keeps the higher one).
+export const medalFor = medalForSparks;
 async function finish() {
+  if (G.ready) return finishReady();
   const Gs = G, w = Gs.w, pd = S.pd, rec = Gs.rec, levelId = Gs.levelId, d = today();
   input.unbind(); removeEventListener('resize', Gs.fit); Gs.doneDrawing = true;
   const steps = w.timer + w.penalty, firstPlay = rec.plays === 0; // Hard mode: +5 s per miss (normal mode: penalty is always 0)
   // v0.6b (D): Hard-mode best times are kept apart (bestHard); the medal still follows the time with the extra seconds
   const hardRun = !!w.hard, bestKey = hardRun ? 'bestHard' : 'bestSteps', prevBest = rec[bestKey] ?? null;
-  const m = medalFor(levelId, steps, { ...rec, bestSteps: prevBest });
   const isBest = prevBest === null || steps < prevBest;
   const oldBest = prevBest;
   // v0.6 (A4): sparks = first-try right answers of planned questions ('Again!' questions do not count); 6 sparks = the Brain badge
   const sparks = w.answers.filter((a) => a.first && !a.again).length, misses = w.answers.filter((a) => !a.first).length;
   const brain = sparks >= C.SPARKS_FOR_BADGE && !Gs.resume;
-  // v0.5b2 score: right answers, parts found, seconds faster than the goal time (the silver line); v0.6: speed only with at most 1 miss, max 200
-  const score = scoreFor({ right: sparks, parts: w.partsGot.length, steps, goalSteps: targets(levelId).silver * 60, misses });
+  const m = medalFor(sparks, QUESTIONS[levelId], hardRun); // v0.7d: Hard gold = all first try
+  // v0.7a (A4): Hard mode: the same spark medal, plus the Hard-time mark when the run (with its extra seconds) is quick enough (not a medal tier)
+  const hardTime = hardRun && steps / 60 <= hardLimitS(levelId, Gs.lvl);
+  // v0.7a (A4) / v0.7b: bonus acorns for the Squad fuel: SPARK_ACORNS (7) per spark, 2 x that (14) more for 6 of 6 (the acorns picked up in the level stay as they are)
+  const bonus = sparkBonus(sparks, brain), gained = w.acorns + bonus;
   if (pd.progress.restarts) delete pd.progress.restarts[levelId];
-  const oldScore = rec.bestScore || 0, newScore = score.total > oldScore && rec.plays > 0; rec.bestScore = Math.max(oldScore, score.total);
-  rec.plays++; rec.medal = Math.max(rec.medal, m); rec.brainStar = rec.brainStar || brain; rec.finishedOn = d;
+  rec.plays++; rec.medal = Math.max(rec.medal, m); rec.brainStar = rec.brainStar || brain; rec.finishedOn = d; if (hardTime) rec.hardTime = true;
   if (isBest) rec[bestKey] = steps;
   const sc = pd.progress.scroller;
-  sc.acornsTotal = (sc.acornsTotal || 0) + w.acorns;
+  sc.acornsTotal = (sc.acornsTotal || 0) + gained;
   const earned = sc.unlocked.includes(levelId); // false only when TEST_UNLOCK_ALL let a locked level be played
   if (earned) delete rec.testOnly; else rec.testOnly = true; // unlocks are never removed, so not unlocked = never earned
   const nx = nextLevel(levelId); if (earned && nx && !sc.unlocked.includes(nx)) sc.unlocked.push(nx);
@@ -371,32 +464,33 @@ async function finish() {
   await store.saveLevel(pd, levelId, { ghost });
   store.saveGate(pd, { keepRun: true, history: pd.history[pd.history.length - 1] });
   G = null;
-  results({ hardRun, perfect: sparks >= C.SPARKS_FOR_BADGE && !misses && !Gs.resume, acornsBefore: (sc.acornsTotal || 0) - w.acorns, levelId, steps, penalty: w.penalty, m, isBest, oldBest, brain, acorns: w.acorns, score, newScore, bestScore: rec.bestScore, missed: [...Gs.ctx.missedHere], firstPlay, exit: Gs.exit, again: Gs.again, nx });
+  results({ hardRun, perfect: sparks >= C.SPARKS_FOR_BADGE && !misses && !Gs.resume, acornsBefore: (sc.acornsTotal || 0) - gained, levelId, steps, penalty: w.penalty, m, isBest, oldBest, brain, sparks, hardTime, gained, missed: [...Gs.ctx.missedHere], firstPlay, exit: Gs.exit, again: Gs.again, nx });
 }
-function results({ hardRun = false, perfect = false, acornsBefore = null, levelId, steps, penalty = 0, m, isBest, oldBest, brain, acorns, missed, firstPlay, exit, again, nx, score = null, newScore = false, bestScore = 0 }) {
+// v0.7a (A5): the results show 7 blocks and nothing else: 1 the sparks (6 stars + 'n of 6 first try!'), 2 the medal, 3 time and best (Hard: +s and the bolt),
+// 4 the Squad fuel bar with '+N', 5 'Let's look again' (at most 3), 6 'Jump to the boss' (after a perfect Level 1), 7 Play again / Next / Map.
+function results({ hardRun = false, perfect = false, acornsBefore = null, levelId, steps, penalty = 0, m, isBest, oldBest, brain, sparks = 0, hardTime = false, gained = 0, missed, firstPlay, exit, again, nx }) {
   A.play(m >= 3 ? 'cheer' : 'medal');
-  const T = targets(levelId);
+  const N = QUESTIONS[levelId];
   // v0.6b (C, founder call): after a perfect Level 1 (6 sparks, no miss) the boss of that world can be played next. Optional:
   // Level 2 stays open and stays the normal next step on the map.
   const jb = perfect && !isBoss(levelId) && levelNo(levelId) === 1 ? CHAIN.find((id) => isBoss(id) && worldOf(id) === worldOf(levelId)) : null;
-  const names = ['', 'medal_bronze', 'medal_silver', 'medal_gold', 'medal_fox'];
-  const nextT = m === 1 ? T.silver : m === 2 ? T.gold : null;
-  const scr = show('results', `<div class="res"><div class="rleft"><div class="medal m${m}" aria-label="${t(names[m])}"><span></span></div><h1>${t(names[m])}</h1>
-    ${brain ? `<p class="brain"><i class="bstar"></i>${t('brain_star')} <small>${t('brain_star_hint')}</small></p>` : ''}</div>
+  const names = ['', 'medal_bronze', 'medal_silver', 'medal_gold'];
+  const sline = brain ? t('sparks_all', { m: N }) : t('sparks_line', { n: sparks, m: N });
+  const scr = show('results', `<div class="res"><div class="rleft"><div class="sparkrow" aria-label="${esc(sline)}">${Array.from({ length: N }, (_, i) => `<i class="spk ${i < sparks ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="sparkline ${brain ? 'brain' : ''}">${esc(sline)}</p>
+    <div class="medalrow"><div class="medal m${m}" aria-label="${t(names[m])}"><span></span></div><h1>${t(names[m])}</h1></div>
+    ${hardTime ? `<p class="hardmark"><i class="bolt"></i>${t('hard_time')}</p>` : ''}</div>
     <div class="rright"><p class="rt"><span>${t('time')}</span><b>${fmtTime(steps)}</b>${isBest && oldBest !== null ? `<em>${t('new_best')}</em>` : ''}</p>
     <p class="rt rbest"><span>${t(hardRun ? 'best_hard' : 'best')}</span><b>${fmtTime(isBest ? steps : oldBest)}</b></p>
     ${penalty ? `<p class="rt hardrow"><span>${t('hard_extra')}</span><b>${t('plus_s', { s: Math.round(penalty / 60) })}</b></p>` : ''}
-    <p class="rt"><span>${t('acorns')}</span><b><i class="ac"></i>${acorns}</b></p><div class="fuelslot"></div>
-    ${score ? `<div class="scoreb" aria-label="${t('score_total', { n: score.total })}"><p class="sl" data-v="${score.right}"><span>${t('score_right')}</span><b>0</b></p><p class="sl" data-v="${score.parts}"><span>${t('score_parts')}</span><b>0</b></p>${score.speedOn === false ? '' : `<p class="sl" data-v="${score.speed}"><span>${t('score_speed', { s: score.faster })}</span><b>0</b></p>`}<p class="sl tot" data-v="${score.total}"><span>${t('score')}</span><b>0</b></p>${newScore ? `<p class="newscore hidden">${t('new_best_score')}</p>` : ''}</div>` : ''}
-    ${nextT && !firstPlay ? `<p class="small">${t('faster', { t: fmtTarget(nextT) })}</p>` : ''}
-    ${m >= 1 && firstPlay ? `<p class="small">${t('ghost_hint')}</p>` : ''}
+    <div class="fuelslot"></div>
     ${missed.length ? `<div class="lookagain"><h3>${t('look_again')}</h3><div class="las"></div></div>` : ''}
     ${jb ? `<div class="jbox"><p class="small">${t('jump_boss_line')}</p><button class="btn alt jumpboss">${t('jump_boss')}</button></div>` : ''}
     <div class="row"><button class="btn alt again">${t('replay')}</button>${nx ? `<button class="btn go nextb">${t('next_level')}</button>` : ''}<button class="btn alt tomap">${t('to_map')}</button></div></div></div>`);
-  if (score) countUp(scr, newScore || (isBest && oldBest !== null));
-  // v0.6b (B8): the Squad fuel bar fills with this level's acorns; a newly opened look is named (and put on)
+  if (isBest && oldBest !== null) { const c = el('<div class="confetti"></div>'); scr.appendChild(c); }
+  // v0.6b (B8): the Squad fuel bar fills with this level's acorns and sparks; a newly opened look is named (and put on)
   const fresh = newLooks(S.pd); if (fresh.length) { store.saveProgress(S.pd); setView({ looks: wearing(S.pd) }); }
-  $('.fuelslot', scr).appendChild(fuelNode(acornsBefore ?? fuelTotal(S.pd), fuelTotal(S.pd), fresh));
+  $('.fuelslot', scr).appendChild(fuelNode(acornsBefore ?? fuelTotal(S.pd), fuelTotal(S.pd), fresh, { plus: gained }));
   const jbb = $('.jumpboss', scr);
   if (jbb) jbb.addEventListener('click', () => { A.play('ui_tap'); const sc = S.pd.progress.scroller;
     if (sc.unlocked.includes(levelId) && !sc.unlocked.includes(jb)) { sc.unlocked.push(jb); store.saveProgress(S.pd); }
@@ -410,16 +504,40 @@ function results({ hardRun = false, perfect = false, acornsBefore = null, levelI
   const key = (e) => { if (S.screen !== 'results') return removeEventListener('keydown', key); if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); removeEventListener('keydown', key); (nb || $('.again', scr)).click(); } };
   addEventListener('keydown', key);
 }
-// v0.5b2: the score lines count up one by one with a real "ching"; a new best score or time gets confetti
-function countUp(scr, party) {
-  const lines = $$('.scoreb .sl', scr); let i = 0; const fmt = (n) => n.toLocaleString(S.lang === 'de' ? 'de-CH' : 'en');
-  const nextLine = () => {
-    if (S.screen !== 'results') return; const L = lines[i++]; if (!L) { if (party) { const c = el('<div class="confetti"></div>'); scr.appendChild(c); const ns = $('.newscore', scr); if (ns) ns.classList.remove('hidden'); A.play('cheer'); } return; }
-    const v = +L.dataset.v, b = $('b', L), t0 = performance.now();
-    const step = () => { if (S.screen !== 'results') return; const k = Math.min(1, (performance.now() - t0) / 350); b.textContent = fmt(Math.round(v * k)); if (k < 1) requestAnimationFrame(step); else { L.classList.add('on'); A.play('score_line'); setTimeout(nextLine, 260); } };
-    step();
-  };
-  setTimeout(nextLine, 500);
+// v0.7b (B3): the end of a Ready Today run. Spark acorns are given (A4); no medal, no best time, no ghost, no unlocks, no level record.
+// Once finished, Ready Today is gone until the date changes (progress.readyDoneOn). No streaks, no days, no "come back".
+async function finishReady() {
+  const Gs = G, w = Gs.w, pd = S.pd, d = today(), N = Gs.ctx.nQ;
+  input.unbind(); removeEventListener('resize', Gs.fit); Gs.doneDrawing = true;
+  const sparks = w.answers.filter((a) => a.first && !a.again).length;
+  const brain = sparks >= N; // all first try
+  const gained = w.acorns + sparkBonus(sparks, brain);
+  const p = pd.progress, sc = p.scroller, before = sc.acornsTotal || 0;
+  if (p.restarts) delete p.restarts.ready;
+  p.readyDoneOn = d; p.readyPlays = (p.readyPlays || 0) + 1; delete p.readyPlan;
+  sc.acornsTotal = before + gained;
+  pd.run = null; store.saveRun(pd);
+  await store.saveProgress(pd);
+  G = null;
+  readyResults({ N, sparks, brain, before, gained, missed: [...Gs.ctx.missedHere], exit: Gs.exit });
+}
+function readyResults({ N, sparks, brain, before, gained, missed, exit }) {
+  A.play(brain ? 'cheer' : 'medal');
+  const sline = brain ? t('sparks_all', { m: N }) : t('sparks_line', { n: sparks, m: N });
+  const scr = show('results', `<div class="res ready"><div class="rleft"><p class="small rtag">${t('ready_title')}</p><div class="sparkrow" aria-label="${esc(sline)}">${Array.from({ length: N }, (_, i) => `<i class="spk ${i < sparks ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="sparkline ${brain ? 'brain' : ''}">${esc(sline)}</p><p class="alldone">${t('ready_done')}</p></div>
+    <div class="rright"><div class="fuelslot"></div>
+    ${missed.length ? `<div class="lookagain"><h3>${t('look_again')}</h3><div class="las"></div></div>` : ''}
+    <div class="row"><button class="btn go tomap">${t('to_map')}</button></div></div></div>`);
+  const fresh = newLooks(S.pd); if (fresh.length) { store.saveProgress(S.pd); setView({ looks: wearing(S.pd) }); }
+  $('.fuelslot', scr).appendChild(fuelNode(before, fuelTotal(S.pd), fresh, { plus: gained }));
+  const las = $('.las', scr);
+  if (las) for (const id of missed.slice(0, 3)) { const [a, b] = parseFact(id); const tb = cardTable('', id); const [x, y] = a === tb ? [a, b] : [b, a]; const n = el(`<div class="la"><b>${t('fact', { a: x, b: y, c: x * y })}</b></div>`); n.appendChild(dots(x, y, { max: 140, maxH: 40 })); las.appendChild(n); }
+  const mb = $('.tomap', scr), go = () => { removeEventListener('keydown', key); A.play('ui_tap'); exit(); };
+  mb.addEventListener('click', go, { once: true });
+  try { mb.focus({ preventScroll: true }); } catch { /* fine */ }
+  const key = (e) => { if (S.screen !== 'results') return removeEventListener('keydown', key); if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); go(); } };
+  addEventListener('keydown', key);
 }
 async function bossWin() {
   const Gs = G, pd = S.pd, rec = Gs.rec, d = today();
@@ -427,6 +545,7 @@ async function bossWin() {
   rec.plays++; rec.medal = Math.max(rec.medal, 1); rec.finishedOn = d;
   if (pd.progress.restarts) delete pd.progress.restarts[Gs.levelId];
   const friendNew = !!Gs.friendNew;
+  const sc0 = pd.progress.scroller; sc0.acornsTotal = (sc0.acornsTotal || 0) + (Gs.w.acorns || 0); // v0.7e: the acorns picked up in the arena go to the Squad fuel (they were lost before)
   const sc = pd.progress.scroller, nx = nextLevel(Gs.levelId), earned = sc.unlocked.includes(Gs.levelId);
   if (earned) delete rec.testOnly; else rec.testOnly = true; // unlocks are never removed, so not unlocked = never earned
   if (earned && nx && !sc.unlocked.includes(nx)) sc.unlocked.push(nx);
@@ -477,9 +596,9 @@ export function levelTitle(id) { return t('lv_' + id); }
 export { fmtTarget };
 export const live = () => G;
 // v0.6b (B8) Squad fuel bar (also used on the map and the fuel screen): fills from 'from' acorns to 'to' acorns
-export function fuelNode(from, to, fresh = [], { big = false } = {}) {
-  const b1 = fuelBar(to), b0 = fuelBar(from), same = b0.next === b1.next;
-  const n = el(`<div class="fuel ${big ? 'big' : ''}" role="img" aria-label="${t('fuel')}"><span class="fl">${t('fuel')}</span><span class="fbar"><i></i></span>
+export function fuelNode(from, to, fresh = [], { big = false, plus = 0 } = {}) {
+  const b1 = fuelBar(to, S.pd), b0 = fuelBar(from, S.pd), same = b0.next === b1.next;
+  const n = el(`<div class="fuel ${big ? 'big' : ''}" role="img" aria-label="${t('fuel')}"><span class="fl">${t('fuel')}${plus ? ` <b class="fplus">${t('fuel_plus', { n: plus })}</b>` : ''}</span><span class="fbar"><i></i></span>
     <span class="fnext">${b1.next ? t('fuel_next', { n: b1.left, item: t('look_' + b1.next.id) }) : t('fuel_all')}</span>${fresh.map((id) => `<b class="fnew">${t('fuel_new', { item: t('look_' + id) })}</b>`).join('')}</div>`);
   const bar = $('.fbar', n); bar.style.setProperty('--k', String(same ? b0.k : 0));
   requestAnimationFrame(() => requestAnimationFrame(() => bar.style.setProperty('--k', String(b1.k))));

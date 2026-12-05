@@ -228,11 +228,21 @@ export const strategyFor = (t, id) => { const [a, b] = parseFact(id); const k = 
 // opts.restarts: quick restarts of this play (B7: answers in a restarted run never move a fact's box or tier).
 // opts.calm: Calm mode (A3: only Calm mode takes a platform away for the assist).
 export function makeCtx(pd, levelId, today, playCount, opts = {}) {
-  const restarts = opts.restarts || 0, calm = !!opts.calm, boss = isBoss(levelId);
-  const run = { rng: runSeed(pd.pid || 'p', levelId, playCount, restarts) };
+  const restarts = opts.restarts || 0, calm = !!opts.calm, boss = isBoss(levelId), ready = !!opts.ready;
+  // v0.7b (B1): Ready Today plays on a Level 1 layout with its own plan (opts.plan) and its own seed (day, run count, restarts)
+  const run = { rng: ready ? seedFrom(hashStr((pd.pid || 'p') + '|ready|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d)) : runSeed(pd.pid || 'p', levelId, playCount, restarts) };
   const rng = rngOn(run);
-  const plan = makePlan(pd, levelId, today, rng);
-  const nQ = QUESTIONS[levelId];
+  const plan = ready ? opts.plan.slice() : makePlan(pd, levelId, today, rng);
+  const nQ = ready ? plan.length : QUESTIONS[levelId];
+  // v0.7c (C1): typed questions go on planned facts in box >= 3 (at plan time): bays 2 and 5 first, then any bay but bay 1 (the sure start).
+  // Never in a boss, never in a restarted run, never on an 'Again!' question. Max 2 (Ready Today 3, Calm 1). No RNG is used.
+  const typedIds = new Set();
+  if (!boss && !restarts) {
+    const max = calm ? CONFIG.TYPED_MAX_CALM : ready ? CONFIG.TYPED_MAX_READY : CONFIG.TYPED_MAX;
+    const order = [1, 4, ...plan.map((_, i) => i).filter((i) => i !== 1 && i !== 4 && i !== 0)].filter((i) => i < plan.length);
+    for (const i of order) { if (typedIds.size >= max) break; if (fact(pd, plan[i]).box >= CONFIG.TYPED_FROM_BOX) typedIds.add(plan[i]); }
+  }
+  const typedUsed = new Set();
   const bag = positionBag(rng, levelId, nQ);
   const balance = {};
   const missedHere = new Set();
@@ -245,7 +255,7 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
   const build = (id, i, w, { again: ag = null } = {}) => {
     const f = fact(pd, id);
     const [x, y] = parseFact(id);
-    const tt = tableFor(levelId, id), other = x === tt ? y : x;
+    const tt = ready ? cardTable('', id) : tableFor(levelId, id), other = x === tt ? y : x;
     const met = Math.max(f.attempts || 0, seen[id] || 0);
     seen[id] = (seen[id] || 0) + 1;
     const tFirst = met < 2 || rng() < 0.5; // the table number first for the first 2 meetings
@@ -267,13 +277,14 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
     // a one-line strategy. v0.6: all 3 platforms stay; only in Calm mode the closer lure goes away (2 platforms).
     const assist = !!(f.helper || (missedHere.has(id) && (f.misses || 0) >= 2));
     const drop = assist && calm ? rest.slice().sort((p, q) => Math.abs(choices[p] - c) - Math.abs(choices[q] - c) || p - q)[0] : -1;
-    const review = !!(tableOf(levelId) && !boss && !tableFacts(tableOf(levelId)).includes(id));
+    const review = !ready && !!(tableOf(levelId) && !boss && !tableFacts(tableOf(levelId)).includes(id));
+    const typed = !ag && typedIds.has(id) && !typedUsed.has(id); if (typed) typedUsed.add(id);
     return { factId: id, a, b, c, choices, correctIndex: pos, distractors: ds.map((d) => ({ value: d.value, type: d.type })),
-      dots: f.box === 0 || assist, assist, drop, review, askStep: w ? w.steps : 0, i, ...(ag ? { again: true } : {}) };
+      dots: f.box === 0 || assist, assist, drop: typed ? -1 : drop, review, ...(typed ? { typed: true } : {}), askStep: w ? w.steps : 0, i, ...(ag ? { again: true } : {}) };
   };
   const askAgain = (item, i, w) => { againAsked++; return build(item.id, i, w, { again: item }); };
   const ctx = {
-    plan, missedHere, run, again, restarts,
+    plan, missedHere, run, again, restarts, ready, nQ, typedIds,
     // the planned question i (the bay's own question; the boss: the i-th planned question)
     ask(i, w) {
       if (i >= plan.length) plan.push(plan[i % Math.max(1, plan.length)]);
@@ -293,32 +304,35 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
     },
     left: () => again.length + (boss ? nQ - bossOwn : 0),
     total: () => nQ + againAsked + again.length,
-    answer(q, idx, { first, w, misses }) {
-      const right = idx === q.correctIndex;
+    // v0.7c (C2): a typed answer passes { typed: number }; right = the number is the product
+    answer(q, idx, { first, w, misses, typed: tv = null }) {
+      const right = tv !== null ? tv === q.c : idx === q.correctIndex;
       const f = pd.facts[q.factId] || (pd.facts[q.factId] = newFact(q.factId));
       const repeat = !right && (missedHere.has(q.factId) || misses > 0 || recentMisses(pd, q.factId, today, 14) > 0);
       if (first) {
         // a first try moves the box and the tier, except an Again question (the miss is already counted) and a restarted run (B7)
-        const counts = !q.again && !restarts;
+        // v0.7b (B1): in Ready Today a restart (or a second start after leaving) still counts, but only once per fact per day
+        const counts = ready ? !q.again && !(pd.attempts || []).some((x) => x.day === today && x.factId === q.factId && x.firstTry) : !q.again && !restarts;
         const isNew = counts && f.box === 0;
-        if (isNew) introduce(f, today);
+        const key = ready ? `${today}|ready|${playCount}|${restarts}` : `${today}|${levelId}|${playCount}`;
+        if (isNew) introduce(f, today, key);
         const lead = boss ? 0 : 5000;
         const timeMs = w ? Math.max(500, ((w.steps - q.askStep) / 60) * 1000 - lead) : 3000;
-        if (counts) firstTry(f, { right, timeMs, k: 3, today });
-        // v0.6b (C, founder call): a new fact answered right and fast on its very first meeting starts at box 2 (seen again tomorrow)
-        if (isNew && right && timeMs <= CONFIG.FAST_START_MS && f.box < 2) { f.box = 2; f.dueOn = addDays(today, CONFIG.BOX_INTERVAL_DAYS[2]); f.fastStart = true; }
-        pd.attempts = [...(pd.attempts || []), { day: today, factId: q.factId, shown: `${q.a} x ${q.b}`, chosen: q.choices[idx], right, firstTry: counts,
-          timeMs: Math.round(timeMs), distractors: q.distractors, kind: boss ? 'boss' : 'scroller', ...(q.again ? { again: true } : {}), ...(restarts ? { restarted: true } : {}) }].slice(-CONFIG.ATTEMPTS_KEEP);
+        if (counts) firstTry(f, { right, timeMs, k: 3, today, key, typed: tv !== null });
+        // v0.7a (A3): no fast start. A new fact starts at box 1 and reaches box 2 only with a SECOND right answer from another level
+        // play (same day or later), however quick the first one was. (v0.6b had a 'right within 3 s starts at box 2' rule; it rewarded lucky guesses.)
+        pd.attempts = [...(pd.attempts || []), { day: today, factId: q.factId, shown: `${q.a} x ${q.b}`, chosen: tv !== null ? tv : q.choices[idx], right, firstTry: counts, ...(tv !== null ? { typed: true } : {}),
+          timeMs: Math.round(timeMs), distractors: q.distractors, kind: boss ? 'boss' : 'scroller', ...(ready ? { ready: true } : {}), ...(q.again ? { again: true } : {}), ...(restarts ? { restarted: true } : {}) }].slice(-CONFIG.ATTEMPTS_KEEP);
         if (!right) {
           missedHere.add(q.factId);
           // v0.6: every miss (also a missed Again question) comes back later in this level
           // (at most AGAIN_MAX times per fact per level, so a level always ends; later misses still count in the learning data)
           const due = q.i + (boss ? 2 : rng() < 0.5 ? 2 : 3);
           backs[q.factId] = (backs[q.factId] || 0) + 1;
-          if (backs[q.factId] <= CONFIG.AGAIN_MAX) again.push({ id: q.factId, due, pos: q.correctIndex, vals: q.choices.slice() });
+          if (backs[q.factId] <= CONFIG.AGAIN_MAX) again.push({ id: q.factId, due, pos: q.correctIndex, vals: tv !== null ? [tv] : q.choices.slice() });
         }
       }
-      const s = strategyFor(tableFor(levelId, q.factId), q.factId);
+      const s = strategyFor(ready ? cardTable('', q.factId) : tableFor(levelId, q.factId), q.factId);
       return { right, repeat, strategy: s };
     },
     powerFor(i) {
@@ -340,4 +354,63 @@ function noRepeatsFrom(plan, from) {
 export function countSeq(tb, k) {
   const n = Math.min(k - 1, 3), xs = Array.from({ length: Math.max(1, n) }, (_, i) => tb * (i + 1));
   return xs.join(', ') + (k - 1 > 3 ? ' …' : ',');
+}
+
+// ---- v0.7b (B1) Ready Today: the spaced check of facts that are due ----
+// Tables the child has met: any table with a played level (Rainbow played = all tables).
+export function metTables(pd) {
+  const out = new Set();
+  for (const [id, r] of Object.entries(pd.levels || {})) if (r && r.plays > 0) { const t = tableOf(id); if (t) out.add(t); else ORDER.forEach((x) => out.add(x)); }
+  return out;
+}
+const sameTable = (p, q) => { const a = parseFact(p).filter((x) => x > 1), b = parseFact(q).filter((x) => x > 1); return a.some((x) => b.includes(x)); };
+// Facts with a counting first try today (from pd.attempts).
+const triedToday = (pd, today) => new Set((pd.attempts || []).filter((a) => a.day === today && a.firstTry).map((a) => a.factId));
+const seenToday = (pd, today) => new Set((pd.attempts || []).filter((a) => a.day === today).map((a) => a.factId));
+// No two facts in a row from the same table, if it can be avoided (keeps the given order otherwise).
+function spreadTables(ids) {
+  const left = ids.slice(), out = [];
+  while (left.length) {
+    const prev = out[out.length - 1];
+    let j = prev ? left.findIndex((id) => !sameTable(prev, id)) : 0; if (j < 0) j = 0;
+    out.push(left.splice(j, 1)[0]);
+  }
+  return out;
+}
+// readyPlan(pd, today, rng) -> { ids, due, soon } or null (fewer than READY_MIN_DUE due facts: no Ready Today).
+// Pool: box >= 1, due, not learned today, no counting first try today, a met table. Order: most overdue first (dueOn), lowest box,
+// most first-try misses in 14 days, seeded ties. Up to READY_MAX. 3-5 due: filled with 'soon' facts (box 1-2, due tomorrow, not seen today).
+export function readyPlan(pd, today, rng) {
+  const met = metTables(pd), tried = triedToday(pd, today), seen = seenToday(pd, today);
+  const inMet = (id) => parseFact(id).some((x) => x > 1 && met.has(x)) || (parseFact(id).every((x) => x === 1) && met.size > 0);
+  const facts = Object.values(pd.facts || {}).filter((f) => f && f.factId && f.box >= 1 && f.introducedOn !== today && inMet(f.factId));
+  const tie = new Map(facts.map((f) => [f.factId, rng()]));
+  const due = facts.filter((f) => isDue(f, today) && !tried.has(f.factId))
+    .sort((p, q) => (p.dueOn < q.dueOn ? -1 : p.dueOn > q.dueOn ? 1 : 0) || p.box - q.box || recentMisses(pd, q.factId, today) - recentMisses(pd, p.factId, today) || tie.get(p.factId) - tie.get(q.factId))
+    .map((f) => f.factId);
+  if (due.length < CONFIG.READY_MIN_DUE) return null;
+  const pick = due.slice(0, CONFIG.READY_MAX);
+  let soon = [];
+  if (pick.length < CONFIG.READY_MAX) {
+    const tomorrow = addDays(today, 1);
+    soon = facts.filter((f) => f.box <= 2 && f.dueOn === tomorrow && !seen.has(f.factId) && !pick.includes(f.factId))
+      .sort((p, q) => p.box - q.box || tie.get(p.factId) - tie.get(q.factId)).slice(0, CONFIG.READY_MAX - pick.length).map((f) => f.factId);
+  }
+  return { ids: spreadTables([...pick, ...soon]), due: pick, soon };
+}
+// The layout for Ready Today: the Level 1 of a finished world, newest first, one per day (cycling).
+export function readyLayout(pd, today) {
+  const done = ['x2', 'x10', 'x5', 'x3', 'x4', 'x9', 'x6', 'x8', 'x7', 'rb'].map((w) => w + '-L1').filter((id) => pd.levels && pd.levels[id] && pd.levels[id].plays > 0).reverse();
+  if (!done.length) return 'x2-L1';
+  const n = Math.round(Date.parse(today + 'T12:00:00Z') / 86400000);
+  return done[((n % done.length) + done.length) % done.length];
+}
+// v0.7b (B2): today's Ready Today list, fixed for the day once picked (leaving halfway and starting again keeps the same facts;
+// the seed changes with the restart count). null = no Ready Today now (not enough due facts, or already finished today).
+export function readyToday(pd, today) {
+  const p = pd.progress || {};
+  if (p.readyDoneOn === today) return null;
+  if (p.readyPlan && p.readyPlan.day === today) return p.readyPlan;
+  const r = readyPlan(pd, today, rngOn({ rng: seedFrom(hashStr((pd.pid || 'p') + '|readyplan|' + today)) }));
+  return r ? { day: today, ...r } : null;
 }

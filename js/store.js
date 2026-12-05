@@ -1,7 +1,8 @@
 // On-device storage (spec 11): IndexedDB "times-squad". Nothing leaves the device. Each player (animal icon) has its own
 // progress, facts, run, history and play time, keyed by the player id. If IndexedDB is not available the game runs from memory.
 import { CONFIG } from './config.js';
-import { newPlayerData, migrate, migrateLevels, repairUnlocks, CHAIN } from './player.js';
+import { newPlayerData, migrate, migrateLevels, migrateV7Levels, fixHistoryMedal, repairUnlocks, CHAIN } from './player.js';
+import { undoFastStart, dayOf } from './learn.js';
 export { migrate };
 
 const DB = 'times-squad', VER = 2; // v0.3: IDB version 2 adds 'levels' and 'ghosts' (spec 12.2); nothing is removed
@@ -96,6 +97,9 @@ export async function loadPlayer(pid) {
       for (const [s, id, v] of mv.put) w2.objectStore(s).put(v, pid + ':' + id);
       await done(w2);
     }
+    // v0.7 (A5): medal 4 -> 3, medalV6 kept, bestScore deleted (only changed records are written back; running it twice changes nothing)
+    const m7 = migrateV7Levels(pd.levels);
+    if (m7.put.length) { pd.levels = m7.levels; try { const w7 = tx(['levels'], 'readwrite'); for (const [id, r] of m7.put) w7.objectStore('levels').put(r, pid + ':' + id); await done(w7); } catch { /* kept in memory */ } }
     const mir = readMirror(pid).filter((id) => CHAIN.includes(id) && !pd.progress.scroller.unlocked.includes(id));
     if (mir.length) { const all = new Set([...pd.progress.scroller.unlocked, ...mir]); pd.progress.scroller.unlocked = CHAIN.filter((id) => all.has(id)); }
     const fixed = repairUnlocks(pd.progress.scroller, pd.levels) || mir.length > 0;
@@ -106,11 +110,14 @@ export async function loadPlayer(pid) {
     }
     if (prog || mir.length) mirror(pd);
     for (const f of facts || []) { const { pid: _p, ...rest } = f; pd.facts[f.factId] = rest; }
+    // v0.7a: take back the v0.6b fast start (a new fact in box 2 after one quick right answer); the flag is removed, so this runs once
+    const undone = undoFastStart(pd.facts, dayOf(new Date()));
+    if (undone.length) { try { const w3 = tx(['facts'], 'readwrite'); for (const id of undone) w3.objectStore('facts').put({ ...pd.facts[id], pid }, pid + ':' + id); await done(w3); } catch { /* kept in memory */ } }
     pd.run = run && run.kind && !v3run ? run : null;
     pd.playtime = Object.fromEntries((play || []).map((p) => [p.day, p.activeSeconds]));
     const atts = await byPid('attempts', pid);
     pd.attempts = (atts || []).slice(-CONFIG.ATTEMPTS_KEEP).map(({ pid: _p, ...a }) => a);
-    pd.history = (await byPid('history', pid) || []).slice(-CONFIG.HISTORY_KEEP).map(({ pid: _p, ...h }) => h);
+    pd.history = (await byPid('history', pid) || []).slice(-CONFIG.HISTORY_KEEP).map(({ pid: _p, ...h }) => fixHistoryMedal(h));
   } catch { /* fresh start, no message for the child */ }
   return pd;
 }

@@ -1054,7 +1054,7 @@
     {
      "url": "https://freesound.org/s/385913/",
      "title": "S034_Goat_Bleeting_Mono.wav",
-     "author": "P\u00f3l",
+     "author": "Pól",
      "licence": "CC0-1.0",
      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
      "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
@@ -1927,5 +1927,7 @@
    ],
    "listenedBy": null
   }
- ]
+ ],
+ "voices": [],
+ "voicesNote": "v0.7f: v0.7 ships the 'Fixed it!' lines as text only (T F). No voice file and no placeholder. Add real recordings here (see VOICE.md): {id, lang, event, text, file, recordedBy, recordedOn, consent: true, listenedBy}."
 }

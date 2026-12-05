@@ -25,7 +25,7 @@ const EVENTS = {
   jump2: ['fabric', 1.5, 0.55], glide: ['towel', 1, 0.6], slide: ['slidewood', 1, 0.7], part: ['chimes', 1.5, 0.6], part_gold: ['glock', 1.68, 0.6],
   // v0.6 Drop A: Fix-it card, sparks, Brain badge, Again!, dodge sticker (re-used real recordings, SOUNDS.md)
   spark: ['jingle', 1.25, 0.55], card_wobble: ['boing', 1.4, 0.35], card_right: ['chimes', 1.12, 0.75], badge: ['glock', 1.33, 0.6], again: ['ting', 0.9, 0.5], dodge: ['swish', 1.05, 0.6], friend: ['pop', 1.2, 0.8],
-  score_line: ['ching', 1, 0.7], share_door: ['door', 1, 0.8], sticker: ['pop', 1.2, 0.8], count: ['glock', 1.12, 0.8], rocket: ['rocket', 0.8, 1], rumble: ['vacuum', 1, 0.8],
+  score_line: ['ching', 1, 0.7], /* v0.7f: the 'Fixed it!' placeholder sound is gone (text only; voice() below is the hook) */ share_door: ['door', 1, 0.8], sticker: ['pop', 1.2, 0.8], count: ['glock', 1.12, 0.8], rocket: ['rocket', 0.8, 1], rumble: ['vacuum', 1, 0.8],
 };
 // v0.4.1 boss moves: look -> layers of [file, rate, gain, delay s]. All real recordings (see SOUNDS.md for the stand-ins).
 const BOSS_SFX = {
@@ -83,7 +83,27 @@ async function loadAll() {
   if (!ctx) return;
   stats.total = FILES.length;
   for (const id of FILES) await loadOne(id); // background, one by one; the game never waits for it
+  await loadVoices();
   if (wantMusic) startMusic();
+}
+// v0.7f voice hook (T F: v0.7 ships the 'Fixed it!' lines as text only). To add a real recording later, with no code change:
+// put the .m4a in src/audio/ and add an entry to "voices" in src/audio/manifest.json with id, lang, event, file, recordedBy and consent: true
+// (see VOICE.md). Only such entries load. An event or language with no clip plays nothing (no error, no stand-in sound).
+const VO = {}; // event -> lang -> [buffer ids]
+export const voiceStats = () => JSON.parse(JSON.stringify(VO));
+self.__tsVoices = voiceStats;
+async function loadVoices() {
+  let m = null;
+  try { const r = await fetch(new URL('../audio/manifest.json', import.meta.url)); if (r.ok) m = await r.json(); } catch { m = null; }
+  for (const v of (m && m.voices) || []) {
+    if (!v || !v.file || !v.event || !v.lang || !v.recordedBy || v.consent !== true || v.placeholder) continue;
+    const id = String(v.file).replace(/\.m4a$/, ''); await loadOne(id);
+    if (buffers[id]) ((VO[v.event] = VO[v.event] || {})[v.lang] = VO[v.event][v.lang] || []).push(id);
+  }
+}
+export function voice(event, lang, n = 0) {
+  const L = VO[event] && VO[event][lang];
+  return L && L.length ? playBuf(L[((n % L.length) + L.length) % L.length], 1, 1) : false;
 }
 function playBuf(id, rate = 1, gain = 1, when = 0) {
   if (!ctx || !soundOn || !buffers[id]) return false;
