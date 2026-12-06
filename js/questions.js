@@ -242,6 +242,10 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
     const order = [1, 4, ...plan.map((_, i) => i).filter((i) => i !== 1 && i !== 4 && i !== 0)].filter((i) => i < plan.length);
     for (const i of order) { if (typedIds.size >= max) break; if (fact(pd, plan[i]).box >= CONFIG.TYPED_FROM_BOX) typedIds.add(plan[i]); }
   }
+  // v0.8 W7 (T F): Hard mode in the worlds of CONFIG.HARD_TYPED (x10 Tropical Island, the 10s: type the number with a 0 on the end; x6 Saturn since W7 rings, x4 Red Canyon since W8 carts) always has one typed
+  // question, bay 5, also in a restarted run, so a pure guesser cannot get Hard gold by luck (3 stones x 6 = 1 in 729; a typed one is about 1 in 100 more)
+  const hardTyped = !!(opts.hard && !boss && !ready && (CONFIG.HARD_TYPED || []).includes(levelId.split('-')[0]) && plan.length > 4);
+  if (hardTyped) typedIds.add(plan[4]);
   const typedUsed = new Set();
   const bag = positionBag(rng, levelId, nQ);
   const balance = {};
@@ -284,7 +288,7 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
   };
   const askAgain = (item, i, w) => { againAsked++; return build(item.id, i, w, { again: item }); };
   const ctx = {
-    plan, missedHere, run, again, restarts, ready, nQ, typedIds,
+    plan, missedHere, run, again, restarts, ready, nQ, typedIds, hardTyped,
     // the planned question i (the bay's own question; the boss: the i-th planned question)
     ask(i, w) {
       if (i >= plan.length) plan.push(plan[i % Math.max(1, plan.length)]);

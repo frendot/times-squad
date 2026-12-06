@@ -15,7 +15,8 @@ import { playLevel, loadLevel, fmtTime, fmtTarget, fuelNode } from './game.js';
 import { LEVEL_IDS, CHAIN, WORLD_IDS, WORLDS, isBoss, tableOf, worldOf, levelNo } from './levels.js';
 import { iconCanvas, foxCanvas, setView } from './render.js';
 import { LOOKS, fuelBar, opened, toggleWear, wearing, total as fuelTotal } from './fuel.js';
-import { setCalm, calmOf, testAll, canPlay } from './player.js';
+import { setCalm, calmOf, testAll, canPlay, plainMoves } from './player.js';
+import { bestOf, hardTimeOf, ghostFor, screenLid } from './layout.js';
 import { partsFound, partsMax, worldGold, worldBeaten, PART_WORLDS, shareDoor, addSticker, SHARE_TABLES } from './b2.js';
 
 const tapSound = () => A.play('ui_tap');
@@ -255,12 +256,12 @@ export function shareDoorScreen(wd, back) {
 }
 // ---- S6 Level start ----
 export async function levelStart(id) {
-  const pd = S.pd, r = pd.levels[id] || {};
+  const pd = S.pd, r = pd.levels[id] || {}, sl = screenLid(r); // v0.8 W8: records of the layout this build plays ('' in every release)
   await loadLevel(id);
   const boss = isBoss(id), wd = worldOf(id), tb = tableOf(id);
   const scr = show('lstart', `<div class="card lst"><p class="small">${t('world_' + wd)} – ${tb ? t('times_t', { t: tb }) : t('times_all')}</p><h1>${boss ? t('boss_name') : t('level_n', { n: levelNo(id) })}</h1><h2>${t('lv_' + id)}</h2>
     ${boss ? `<p>${t('boss_hint')}</p>` : ''}
-    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_spark', { n: QUESTIONS[id] - CONFIG.GOLD_MISS_OK })}<span class="md m2"></span>${t('silver_spark', { n: QUESTIONS[id] - CONFIG.SILVER_MISS_OK })}</div><p class="small">${t('best')}: ${r.bestSteps ? fmtTime(r.bestSteps) : '-'}${r.bestHard ? ` · ${t('best_hard')}: ${fmtTime(r.bestHard)}` : ''}${r.hardTime ? ` <i class="bolt" aria-label="${t('hard_time')}"></i>` : ''}</p>${pd.ghosts && pd.ghosts[id] ? `<p class="small">${t('ghost_hint')}</p>` : ''}` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
+    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_spark', { n: QUESTIONS[id] - CONFIG.GOLD_MISS_OK })}<span class="md m2"></span>${t('silver_spark', { n: QUESTIONS[id] - CONFIG.SILVER_MISS_OK })}</div><p class="small">${t('best')}: ${bestOf(r, sl) ? fmtTime(bestOf(r, sl)) : '-'}${bestOf(r, sl, true) ? ` · ${t('best_hard')}: ${fmtTime(bestOf(r, sl, true))}` : ''}${hardTimeOf(r, sl) ? ` <i class="bolt" aria-label="${t('hard_time')}"></i>` : ''}</p>${ghostFor(pd.ghosts, id, sl) ? `<p class="small">${t('ghost_hint')}</p>` : ''}` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
     <div class="row"><button class="btn alt backb">${t('back')}</button><button class="btn go huge play">${ICON.play} ${t('play')}</button></div></div>`);
   const go = () => { removeEventListener('keydown', key); tapSound(); run(id); };
   const key = (e) => { if (S.screen !== 'lstart') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
@@ -485,7 +486,7 @@ export async function parentPage(pid, back) {
   const secs = Object.entries(play).filter(([day]) => day >= mon && day <= d).reduce((s, [, v]) => s + v, 0) + (pid === S.pid ? S.unsaved || 0 : 0);
   const sc = pd.progress.scroller, lastRun = (pd.history || []).filter((h) => h.level).slice(-1)[0];
   const where = lastRun ? tp('last_run', { name: t('lv_' + lastRun.level), r: lastRun.right, w: lastRun.notYet }) : Object.keys(pd.levels || {}).length ? '' : tp('no_runs');
-  const lvRows = CHAIN.filter((id) => pd.levels[id]).map((id) => { const r = pd.levels[id]; return `<li>${esc(tp('level_row', { name: t('lv_' + id), best: r.bestSteps ? fmtTime(r.bestSteps) : '-', medal: tp('medal_' + (r.medal || 0)), plays: r.plays || 0 }))}</li>`; }).join('');
+  const lvRows = CHAIN.filter((id) => pd.levels[id]).map((id) => { const r = pd.levels[id]; return `<li>${esc(tp('level_row', { name: t('lv_' + id), best: bestOf(r, screenLid(r)) ? fmtTime(bestOf(r, screenLid(r))) : '-', medal: tp('medal_' + (r.medal || 0)), plays: r.plays || 0 }))}</li>`; }).join('');
   const tricky = trickiest(pd, d);
   let idea = tricky.length ? ideaFor(tricky[0].id) : null;
   if (!idea) { const learn = pd.attempts.slice().reverse().find((a) => pd.facts[a.factId] && pd.facts[a.factId].box <= 2); idea = learn ? ideaFor(learn.factId) : [tp('no_idea')]; }
@@ -503,16 +504,17 @@ export async function parentPage(pid, back) {
     <p class="small">${tp('jump_help_note')}</p>
     <h3>${tp('hard_mode')}</h3><div class="toggles"><button class="btn alt tog hardb">${tp('hard_mode')} <b></b></button></div><p class="small">${tp('hard_note')}</p>
     <h3>${tp('calm_mode')}</h3><div class="toggles"><button class="btn alt tog calmb">${tp('calm_mode')} <b></b></button></div><p class="small">${tp('calm_note')}</p>
-    <div class="toggles calmset">${[['calmNoShake', 'calm_shake'], ['calmFewFx', 'calm_fx'], ['calmSoft', 'calm_soft'], ['calmNoMusic', 'calm_music'], ['calmSlow', 'calm_slow'], ['timerVisible', 'timer_show']].map(([k, s]) => `<button class="btn alt tog small ck" data-k="${k}">${tp(s)} <b></b></button>`).join('')}</div>
+    <div class="toggles calmset">${[['calmNoShake', 'calm_shake'], ['calmFewFx', 'calm_fx'], ['calmSoft', 'calm_soft'], ['calmNoMusic', 'calm_music'], ['calmSlow', 'calm_slow'], ['calmNoWorld', 'plain_moves'], ['timerVisible', 'timer_show']].map(([k, s]) => `<button class="btn alt tog small ck" data-k="${k}">${tp(s)} <b></b></button>`).join('')}</div>
+    <p class="small">${tp('plain_note')}</p>
     <p class="priv">${tp('privacy_1')}<br>${tp('privacy_2')}</p>
     <div class="row"><button class="btn warn resetp">${tp('reset_player')}</button><button class="btn warn reseta">${tp('reset_all')}</button></div>
     <p class="ver">${tp('version', { v: CONFIG.VERSION })}</p></div><div class="layer"></div>`);
   $('.jh', scr).addEventListener('click', () => { tapSound(); sc.jumpHelp = !sc.jumpHelp; store.saveProgress(pd); upd(); });
   $('.hardb', scr).addEventListener('click', () => { tapSound(); sc.hardMode = !sc.hardMode; store.saveProgress(pd); upd(); });
   $('.calmb', scr).addEventListener('click', () => { tapSound(); setCalm(sc, !sc.calm); store.saveProgress(pd); if (pid === S.pid) A.setCalm(calmOf(sc)); upd(); });
-  for (const b of $$('.ck', scr)) b.addEventListener('click', () => { tapSound(); sc[b.dataset.k] = !sc[b.dataset.k]; store.saveProgress(pd); if (pid === S.pid) A.setCalm(calmOf(sc)); upd(); });
+  for (const b of $$('.ck', scr)) b.addEventListener('click', () => { tapSound(); const k = b.dataset.k; sc[k] = k === 'calmNoWorld' ? !plainMoves(sc) : !sc[k]; /* v0.8 W1: Plain moves shows and flips the real state (also when it follows the device) */ store.saveProgress(pd); if (pid === S.pid) A.setCalm(calmOf(sc)); upd(); });
   const upd = () => { $('.jh b', scr).textContent = sc.jumpHelp ? tp('on') : tp('off'); $('.hardb b', scr).textContent = sc.hardMode ? tp('on') : tp('off'); $('.calmb b', scr).textContent = sc.calm ? tp('on') : tp('off');
-    for (const b of $$('.ck', scr)) b.querySelector('b').textContent = sc[b.dataset.k] ? tp('on') : tp('off'); $('.snd b', scr).textContent = S.settings.sound ? tp('on') : tp('off'); $('.mus b', scr).textContent = S.settings.music ? tp('on') : tp('off'); };
+    for (const b of $$('.ck', scr)) b.querySelector('b').textContent = (b.dataset.k === 'calmNoWorld' ? plainMoves(sc) : sc[b.dataset.k]) ? tp('on') : tp('off'); $('.snd b', scr).textContent = S.settings.sound ? tp('on') : tp('off'); $('.mus b', scr).textContent = S.settings.music ? tp('on') : tp('off'); };
   upd();
   $('.snd', scr).addEventListener('click', () => { S.settings.sound = !S.settings.sound; A.setSound(S.settings.sound); store.saveSettings(S.settings); tapSound(); upd(); });
   $('.mus', scr).addEventListener('click', () => { S.settings.music = !S.settings.music; A.setMusic(S.settings.music); store.saveSettings(S.settings); tapSound(); upd(); });

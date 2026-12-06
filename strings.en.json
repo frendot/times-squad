@@ -347,7 +347,18 @@
     "pad_wrong": "Almost! Let's work it out.",
     "pad_again": "Now type it in.",
     "pad_help": "Look at the hint. Now type it in.",
-    "pad_stone": "Type stone"
+    "pad_stone": "Type stone",
+    "plain_moves": "Plain moves",
+    "tip_moon": "Moon jumps float! Try a big jump.",
+    "tip_heavy": "Jupiter makes you heavy! Hear the big thud.",
+    "tip_ice": "Ice! Fox slides. Let go early to stop.",
+    "tip_wind": "Wind! It pushes Fox to the right.",
+    "tip_leaf": "Leaves! Land on a pile. Press jump: higher!",
+    "tip_raft": "Rafts! Jump on a raft: it bobs. Splash!",
+    "tip_ring": "Rings! Run onto a ring: Fox flies far!",
+    "tip_cart": "Mine cart! Run in and ride. Jump the rocks!",
+    "tip_lift": "Storm tube! Run in: it lifts you up high!",
+    "tip_crater": "Crater! Jump on it and fly way up!", "tip_car": "Cable car! Hop in and fly over the valley!", "tip_ski": "Skis! Run in and zoom down the slope!", "tip_cannon": "Coconut cannon! Run in: boom, you fly!"
   },
   "parent": {
     "grown_ups": "For grown-ups",
@@ -438,7 +449,9 @@
     "lang_en": "English",
     "lang_de": "Deutsch",
     "gate_wait": "Please wait {s} s, then try again.",
-    "del": "Delete"
+    "del": "Delete",
+    "plain_moves": "Plain moves",
+    "plain_note": "Plain moves: Fox jumps the same in every world. It is on when the device asks for less motion."
   },
   "parent_gate": [
     [

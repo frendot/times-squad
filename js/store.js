@@ -3,6 +3,7 @@
 import { CONFIG } from './config.js';
 import { newPlayerData, migrate, migrateLevels, migrateV7Levels, fixHistoryMedal, repairUnlocks, CHAIN } from './player.js';
 import { undoFastStart, dayOf } from './learn.js';
+import { migrateLayouts } from './layout.js';
 export { migrate };
 
 const DB = 'times-squad', VER = 2; // v0.3: IDB version 2 adds 'levels' and 'ghosts' (spec 12.2); nothing is removed
@@ -97,6 +98,9 @@ export async function loadPlayer(pid) {
       for (const [s, id, v] of mv.put) w2.objectStore(s).put(v, pid + ':' + id);
       await done(w2);
     }
+    // v0.8 W8 (T F): ghosts get a layout stamp; an old (unstamped) ghost is a release-layout ghost (lay ''). Level records are unchanged.
+    const ml = migrateLayouts(pd.ghosts);
+    if (ml.changed) { pd.ghosts = ml.ghosts; const w3 = tx(['ghosts'], 'readwrite'); for (const [s, id, v] of ml.put) w3.objectStore(s).put(v, pid + ':' + id); await done(w3); }
     // v0.7 (A5): medal 4 -> 3, medalV6 kept, bestScore deleted (only changed records are written back; running it twice changes nothing)
     const m7 = migrateV7Levels(pd.levels);
     if (m7.put.length) { pd.levels = m7.levels; try { const w7 = tx(['levels'], 'readwrite'); for (const [id, r] of m7.put) w7.objectStore('levels').put(r, pid + ':' + id); await done(w7); } catch { /* kept in memory */ } }
@@ -190,13 +194,13 @@ export async function pruneAttempts(pid) {
 }
 
 // v0.3: one level result (best time, medal, Brain Star, ghost) and the checkpoint run record.
-export async function saveLevel(pd, levelId, { ghost = null } = {}) {
+export async function saveLevel(pd, levelId, { ghost = null, ghostId = levelId } = {}) { // v0.8 W8: ghostId = '<levelId>#<layout>' for a world-moves layout
   mirror(pd);
   await write(async () => {
     const t = tx(['progress', 'levels', 'ghosts'], 'readwrite');
     putProgress(t, pd);
     if (pd.levels[levelId]) t.objectStore('levels').put(pd.levels[levelId], pd.pid + ':' + levelId);
-    if (ghost) t.objectStore('ghosts').put(ghost, pd.pid + ':' + levelId);
+    if (ghost) t.objectStore('ghosts').put(ghost, pd.pid + ':' + ghostId);
     await done(t);
   });
 }

@@ -347,7 +347,18 @@
     "pad_wrong": "Fast! Komm, wir finden es.",
     "pad_again": "Jetzt tipp es ein.",
     "pad_help": "Schau den Tipp an. Jetzt tipp es ein.",
-    "pad_stone": "Tipp-Stein"
+    "pad_stone": "Tipp-Stein",
+    "plain_moves": "Normale Bewegung",
+    "tip_moon": "Auf dem Mond schwebst du! Spring mal hoch.",
+    "tip_heavy": "Auf Jupiter bist du schwer! Hör mal: Rumms!",
+    "tip_ice": "Eis! Fox rutscht. Lass früh los zum Bremsen.",
+    "tip_wind": "Wind! Er schiebt Fox nach rechts.",
+    "tip_leaf": "Laub! Spring auf den Haufen. Drück Springen: höher!",
+    "tip_raft": "Floss! Spring drauf: Es schaukelt. Platsch!",
+    "tip_ring": "Ringe! Lauf auf einen Ring: Fox fliegt weit!",
+    "tip_cart": "Wagen! Lauf rein und fahr mit. Spring über Steine!",
+    "tip_lift": "Sturmrohr! Lauf rein: es hebt dich hoch!",
+    "tip_crater": "Krater! Spring drauf und flieg hoch hinauf!", "tip_car": "Seilbahn! Steig ein und schweb über das Tal!", "tip_ski": "Ski! Lauf rein und sause den Hang runter!", "tip_cannon": "Kokos-Kanone! Lauf rein: bumm, du fliegst!"
   },
   "parent": {
     "grown_ups": "Für Erwachsene",
@@ -438,7 +449,9 @@
     "lang_en": "English",
     "lang_de": "Deutsch",
     "gate_wait": "Bitte warten Sie {s} s. Dann nochmals versuchen.",
-    "del": "Löschen"
+    "del": "Löschen",
+    "plain_moves": "Normale Bewegung",
+    "plain_note": "Normale Bewegung: Fox springt in jeder Welt gleich. Sie ist an, wenn das Gerät weniger Bewegung wünscht."
   },
   "parent_gate": [
     [

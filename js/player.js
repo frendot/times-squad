@@ -7,13 +7,16 @@ import { CONFIG } from './config.js';
 export const testAll = () => !!CONFIG.TEST_UNLOCK_ALL && !(typeof self !== 'undefined' && self.__tsChainOnly);
 export const canPlay = (sc, id) => testAll() || sc.unlocked.includes(id);
 export const defaultScroller = () => ({ acornsTotal: 0, unlocked: ['x2-L1'], timerVisible: true, jumpHelp: false, l1Missed: {}, l1Asked: {},
-  hardMode: false, calm: false, calmNoShake: false, calmFewFx: false, calmSoft: false, calmNoMusic: false, calmSlow: false }); // v0.5a: Hard mode and Calm mode, both off
-export const CALM_KEYS = ['calmNoShake', 'calmFewFx', 'calmSoft', 'calmNoMusic', 'calmSlow'];
+  hardMode: false, calm: false, calmNoShake: false, calmFewFx: false, calmSoft: false, calmNoMusic: false, calmSlow: false, calmNoWorld: null }); // v0.8 W1 calmNoWorld (Plain moves): null = follow prefers-reduced-motion; v0.5a: Hard mode and Calm mode, both off
+export const CALM_KEYS = ['calmNoShake', 'calmFewFx', 'calmSoft', 'calmNoMusic', 'calmSlow', 'calmNoWorld'];
+// v0.8 W1 Plain moves (world-identity-proposal (f)): no world physics. Unset (null) = on when the device asks for reduced motion.
+export const reducedMotion = () => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+export const plainMoves = (sc) => (sc.calmNoWorld === true || sc.calmNoWorld === false ? sc.calmNoWorld : reducedMotion());
 // Calm mode: one switch sets all of these (and hides the timer); each one can also be changed alone.
-export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; } // v0.7a: Calm mode no longer hides the timer (a grown-up can still switch it off on the parent page)
-export const calmOf = (sc) => ({ shake: !sc.calmNoShake, fewFx: !!sc.calmFewFx, soft: !!sc.calmSoft, music: !!sc.calmNoMusic, slow: !!sc.calmSlow });
+export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; if (!on) sc.calmNoWorld = null; } // v0.8 W1: Calm off gives Plain moves back to the device setting // v0.7a: Calm mode no longer hides the timer (a grown-up can still switch it off on the parent page)
+export const calmOf = (sc) => ({ shake: !sc.calmNoShake, fewFx: !!sc.calmFewFx, soft: !!sc.calmSoft, music: !!sc.calmNoMusic, slow: !!sc.calmSlow, world: !plainMoves(sc) });
 export function newPlayerData(pid) {
-  return { pid, progress: { schemaVersion: 10, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
+  return { pid, progress: { schemaVersion: 11, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
 }
 // v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.6 progress (schema 10). Idempotent: running it twice changes nothing. Returns [progress, changed].
 export function migrate(progress) {
@@ -72,6 +75,12 @@ export function migrate(progress) {
     // The timer shows for everyone (also in Calm mode); the parent page keeps its switch to hide it (a hide made earlier in the pause menu is reset once).
     sc.timerVisible = true;
     p.schemaVersion = 10; changed = true;
+  }
+  if ((p.schemaVersion || 1) < 11) {
+    // v0.8 W1: the Plain moves switch (calmNoWorld). Unset = follow the device's reduced-motion setting; a saved Calm mode turns it on.
+    // Nothing else changes: acorns, medals, looks, parts and facts stay as they are.
+    if (sc.calmNoWorld !== true && sc.calmNoWorld !== false) sc.calmNoWorld = sc.calm ? true : null;
+    p.schemaVersion = 11; changed = true;
   }
   if (!p.tips || typeof p.tips !== 'object' || Array.isArray(p.tips)) { p.tips = {}; changed = true; }
   if (!Array.isArray(p.wear)) { p.wear = []; changed = true; }

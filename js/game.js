@@ -7,15 +7,16 @@ import * as A from './audio.js';
 import * as store from './store.js';
 import * as input from './input.js';
 import * as SIM from './sim.js';
-import { draw, effects, resetView, setView, VW, VH, iconCanvas, foxCanvas } from './render.js';
+import { draw, effects, resetView, setView, VW, VH, iconCanvas, foxCanvas, foxBox } from './render.js';
 import { makeCtx, QUESTIONS, recordLevel, tableFor, strategyFor, strategyCard, cardTable, countSeq } from './questions.js';
 import { trickCardLines } from './tricks.js';
-import { calmOf, setCalm as setCalmAll } from './player.js';
+import { calmOf, setCalm as setCalmAll, plainMoves } from './player.js';
 import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, BOSS_IDS, levelNo, CHAIN } from './levels.js';
 import { fuelBar, newLooks, wearing, total as fuelTotal } from './fuel.js';
 import { bossImg, shareDoorScreen } from './screens.js';
 import { art } from './artpack.js';
 import { parseFact } from './facts.js';
+import { layoutId, ghostFor, ghostKey, bestOf, setBest, setHardTime } from './layout.js';
 import { addPart, partsFound, partsMax, worldGold, SHARE_TABLES, PART_WORLDS, worldBeaten } from './b2.js';
 
 const levels = {};
@@ -38,17 +39,21 @@ SOUNDS.sign = 'focus'; // v0.5a focus moment: a soft glockenspiel note (real rec
 // v0.7b (B2): ready = today's Ready Today list ({ ids }): the run plays on levelId's layout, with no medal, no best time, no ghost,
 // no shuttle parts, no Hard extras, and no level record (the level's own medal, best and unlocks are never touched).
 export async function playLevel(levelId, { exit, again, ready = null }) {
-  const lvl0 = await loadLevel(levelId), lvl = ready ? { ...lvl0, parts: [] } : lvl0;
+  const lvl0 = SIM.ringLevel(await loadLevel(levelId)), lvl = ready ? { ...lvl0, parts: [] } : lvl0; // v0.8 W7: the Saturn set-piece insert (only with WORLD_MOVES)
   const pd = S.pd, d = today();
   const rec = ready ? { bestSteps: null, medal: 0, brainStar: false, plays: (pd.progress.readyPlays || 0), ghostOn: false, ready: true } : pd.levels[levelId] || (pd.levels[levelId] = { bestSteps: null, medal: 0, brainStar: false, plays: 0, ghostOn: true, finishedOn: null, v4: true });
-  const resume = !ready && pd.run && pd.run.kind === 'level' && pd.run.levelId === levelId && pd.run.playCount === rec.plays ? pd.run : null;
+  const resume0 = !ready && pd.run && pd.run.kind === 'level' && pd.run.levelId === levelId && pd.run.playCount === rec.plays ? pd.run : null;
   const sc = pd.progress.scroller;
   // v0.6 (B7): quick restarts of this play go into the seed; answers in a restarted run do not move a fact's box or tier
   const restarts = ((pd.progress.restarts || {})[ready ? 'ready' : levelId]) || 0;
-  const ctx = makeCtx(pd, levelId, d, rec.plays, { restarts, calm: !!sc.calm, ...(ready ? { ready: true, plan: ready.ids } : {}) });
+  const ctx = makeCtx(pd, levelId, d, rec.plays, { restarts, calm: !!sc.calm, hard: !ready && !!sc.hardMode, ...(ready ? { ready: true, plan: ready.ids } : {}) }); // v0.8 W7: hard (Island Hard: one typed question)
   const calm = calmOf(sc);
-  const opts = { jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !ready && !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
-  setView({ shake: calm.shake, fewFx: calm.fewFx, levelId: ready ? '' : levelId }); // v0.7d: the trick props explain with the level's table (Ready: each fact's own) A.setCalm(calm);
+  // v0.8 W1 world moves (x5 Moon low gravity): behind CONFIG.WORLD_MOVES, never in Ready Today, off with Plain moves; the outfit is worn either way
+  const movesOk = !!(C.WORLD_MOVES && !ready && !isBoss(levelId) && C.PHYS[lvl.world]);
+  const opts = { moves: movesOk && calm.world, clouds: movesOk, /* v0.8 W4b: Cloud Land clouds stay with Plain moves (as plain platforms) */ leaves: movesOk, craters: movesOk, /* v0.8 W13: Moon craters stay with Plain moves (a low step, no bounce) */ /* v0.8 W5: leaf piles too (a low soft step, no bounce) */ rafts: movesOk, /* v0.8 W6: Island rafts too (a still raft) */ rings: movesOk, /* v0.8 W7: Saturn ring pads too (plain floor rings) */ carts: movesOk, /* v0.8 W8: Red Canyon carts too (parked, Fox runs past) */ lifts: movesOk, /* v0.8 W9: Jupiter lift tubes too (a still tube, Fox runs under the path) */ cannons: movesOk, /* v0.8 W10: Island cannons too (a prop, Fox runs past) */ skis: movesOk, /* v0.8 W11: Snow Land skis too (they stay in the rack, Fox walks) */ cars: movesOk, /* v0.8 W12: Alps cable cars too (the cabin waits, Fox walks under) */ jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !ready && !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
+  // v0.8 W8 (T F): the layout id keys best times, the Hard bolt, ghosts and the checkpoint run ('' = release layout; see layout.js)
+  const lid = ready ? '' : layoutId(lvl, { movesOk, moves: opts.moves }), resume = resume0 && (resume0.lid || '') === lid ? resume0 : null;
+  setView({ shake: calm.shake, fewFx: calm.fewFx, levelId: ready ? '' : levelId, outfit: C.WORLD_MOVES && !ready ? lvl.world || null : null }); // v0.7d: the trick props explain with the level's table (Ready: each fact's own) A.setCalm(calm);
   if (resume) opts.resume = (w) => {
     const done = new Set(resume.done || []);
     w.bays.forEach((b, i) => { if (done.has(i)) { b.state = 'done'; b.open = 1; } });
@@ -59,7 +64,7 @@ export async function playLevel(levelId, { exit, again, ready = null }) {
   const w = SIM.newWorld(lvl, opts);
   if (ready) w.bays.forEach((b, i) => { if (i >= ctx.nQ) { b.state = 'done'; b.open = 1; } }); // fewer than 6 facts: the last bays stand open
   if (lvl.parade) w.paradeWorlds = BOSS_IDS.filter((b) => b !== levelId && sc.unlocked.includes(nextLevel(b))).map(worldOf); // bosses already beaten
-  const ghostData = !ready && rec.medal >= 1 && rec.ghostOn !== false && pd.ghosts[levelId] && pd.ghosts[levelId].samples ? pd.ghosts[levelId] : null;
+  const ghostData = !ready && rec.medal >= 1 && rec.ghostOn !== false ? ghostFor(pd.ghosts, levelId, lid) : null; // v0.8 W8: only this layout's ghost
   A.stopMusic();
   const scr = show('play', `<div class="stage"><canvas class="cv"></canvas>
     <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hpow"></span><span class="hbops"></span>
@@ -70,7 +75,7 @@ export async function playLevel(levelId, { exit, again, ready = null }) {
     <div class="cardlayer"></div><div class="padlayer"></div><div class="toast"></div><div class="htip" aria-live="polite"></div><div class="menu"></div></div>`);
   const stage = $('.stage', scr), cv = $('.cv', scr), g = cv.getContext('2d');
   const firstEver = !Object.values(pd.levels).some((r) => r && r.plays > 0); // v0.6b (B5): the very first level keeps to 1 how-to card, no move tips
-  G = { ready, firstEver, levelId, lvl, w, ctx, scr, stage, over: false, pausedMenu: false, samples: [], ghostData, exit, again, rec, resume, lastSave: 0, calm, rHeld: 0, lastRight: null };
+  G = { movesOk, lid, moves0: !!w.moves, ready, firstEver, levelId, lvl, w, ctx, scr, stage, over: false, pausedMenu: false, samples: [], ghostData, exit, again, rec, resume, lastSave: 0, calm, rHeld: 0, lastRight: null };
   if (w.hard && !w.boss) $('.hhard', scr).classList.remove('hidden');
   bindRestart(scr, w);
   // v0.6 Fix-it card: only its 3 buttons answer it (a tap = a short press of key 1-3, so the simulation stays replayable)
@@ -149,7 +154,23 @@ function onEvents(evs) {
   const w = G.w;
   effects(w, evs);
   for (const e of evs) {
-    if (SOUNDS[e.type]) A.play(SOUNDS[e.type]);
+    if (e.type === 'gust' && e.wind) A.play('gust');
+    if (e.type === 'cloud_bounce') { A.play('cloudboing'); A.play('cloudspring'); } // v0.8 W4b: a bounce cloud (real ukulele-string boing + real spring release)
+    if (e.type === 'leaf_bounce') { A.play('leafbounce'); if (!e.n) A.play('leafboing'); } // v0.8 W5: a leaf pile (real dry-leaf rustle + a soft real boing on the first bounce)
+    if (e.type === 'ring_launch') { A.play('ringlaunch'); A.play('ringwhoosh'); } if (e.type === 'ring_land') A.play('ringland');
+    if (e.type === 'cannon_load') A.play('cannonload'); if (e.type === 'cannon_fire') { A.play('cannonfire'); A.play('cannonwhoosh'); } if (e.type === 'cannon_land') A.play('cannonland');
+    if (e.type === 'ski_on') { A.play('skion'); A.play('skigo'); } if (e.type === 'ski_swish') A.play('skiswish'); if (e.type === 'ski_bump') A.play('skibump'); if (e.type === 'ski_jump') { A.play('skijump'); A.play('skiwhoosh'); } if (e.type === 'ski_land') A.play('skiland');
+    if (e.type === 'car_in') A.play('carin'); if (e.type === 'car_go') { A.play('cargo'); A.play('carhum'); } if (e.type === 'car_end') A.play('carend'); if (e.type === 'car_drop') A.play('cardrop'); // v0.8 W12: the cable car (real door / cowbell / wheel / leaf step recordings) // v0.8 W11: the ski slope (real snow step / swish / spring / wind recordings) // v0.8 W10: the coconut cannon (real ball / pop / swish / sponge recordings)
+    if (e.type === 'lift_in') { A.play('liftin'); A.play('liftwhoosh'); } if (e.type === 'lift_top') A.play('lifttop'); // v0.8 W9: a storm tube (real vacuum + real wind recordings), a real pop at the top
+    if (e.type === 'cart_board') { A.play('cartboard'); A.play('cartgo'); } if (e.type === 'cart_clack') A.play('cartclack'); if (e.type === 'cart_bump') A.play('cartbump'); if (e.type === 'cart_end') A.play('cartstop'); // v0.8 W8: the mine cart (real wood tap, wheel, stomp, spring recordings) // v0.8 W7: a ring pad fires Fox (real spring + real swish), a soft real ting on the landing
+    if (e.type === 'raft_splash') { A.play('raftsplash', { gain: Math.min(1, 0.6 + e.v / 25) }); A.play('raftknock'); } // v0.8 W6: a raft goes under (real water splosh + a real wood knock)
+    if (e.type === 'leaf_boost') A.play('leafboost'); if (e.type === 'leaf_kick') A.play('leafkick'); if (e.type === 'leaf_rest') A.play('leafrest');
+    if (e.type === 'crater_bounce') { A.play('craterbounce'); if (!e.boost) A.play('moonhop', { gain: 0.3 }); } if (e.type === 'crater_boost') A.play('craterboost'); // v0.8 W13: a Moon crater (the real spring, low and slow + the real boing on the boost)
+    if (e.type === 'cloud_boost') A.play('cloudboost'); // v0.8 W4: a gust starts in x3 (the real wind recording)
+    if (e.type === 'skid' && e.ice) A.play('iceslip'); // v0.8 W3: a slide on the x8 ice (the real scrape recording, pitched up)
+    if (e.type === 'land' && e.heavy) A.play('bigthud'); // v0.8 W2: Jupiter THUD (the real stomp recording, slow)
+    if (e.type === 'jump' && e.moon) A.play('moonhop'); // v0.8 W1: a floaty Moon jump (the real spring recording, slow)
+    else if (SOUNDS[e.type]) A.play(SOUNDS[e.type]);
     if (e.type === 'right' || e.type === 'wrong') saveAnswer(e.type === 'wrong');
     if (e.type === 'right') {
       // v0.7a (A8) / v0.7f: 'Fixed it!' (small text; a voice line only once a real recording is dropped in, see VOICE.md): right on the bay after its Fix-it card, or an 'Again!' question
@@ -208,6 +229,14 @@ function moveTips(w) {
   const tips = S.pd.progress.tips || (S.pd.progress.tips = {}), f = w.fox;
   const hh = $('.hhint', G.scr), hintOpen = !!(hh && !hh.classList.contains('hidden')); // v0.7e: no move tip while the hint box is open (it waits, it is not marked seen)
   const once = (k) => { if (tips[k] || hintOpen) return false; tips[k] = 1; store.saveProgress(S.pd); tip(t('tip_' + k)); return true; };
+  // v0.8 W1 'try it': once, the first time Fox stands where the world's own moves work
+  const wk = SIM.worldKind(w), tk = wk === 'heavy' ? 'heavy' : wk; // v0.8 W2: one 'try it' tip per world move (moon, heavy)
+  // v0.8 W9: a 2nd move (x7 lift tubes) has its own tip: first, when a live tube is 0-22 T ahead; the world's own tip then waits until 4 s after it (no overlap)
+  // v0.8 W10: the same for the x10 coconut cannon (key 'cannon'); one helper for both 2nd moves
+  const sm = w.lifts && SIM.liftLive(w) ? { k: 'lift', xs: w.lifts.map((l) => l.x) } : w.cannons && SIM.cannonLive(w) ? { k: 'cannon', xs: w.cannons.map((c) => c.x) } : w.skis && SIM.skiLive(w) ? { k: 'ski', xs: w.skis.filter((s) => s.state === 'park').map((s) => s.x0) } : w.cars && SIM.carLive(w) ? { k: 'car', xs: w.cars.filter((c) => c.state === 'wait').map((c) => c.x) } : w.craters && !w.movesOff && w.moves ? { k: 'crater', xs: (w.lvl.craters.pads || []) } : null; // v0.8 W13: + the x5 Moon craters (key 'crater') // v0.8 W12: + the x9 cable car (key 'car') // v0.8 W11: + the x8 ski slope (key 'ski')
+  if (sm && !tips[sm.k] && w.ph && w.ph.k > 0.95 && f.ground && !f.inCannon && !f.inCar && sm.xs.some((x) => x > f.x && x < f.x + 22)) { if (once(sm.k)) G.liftTipT = w.timer; return; }
+  if (sm && tk && !tips[tk] && (!tips[sm.k] || (G.liftTipT != null && w.timer - G.liftTipT < 240) || sm.xs.some((x) => x > f.x - 2 && x < f.x + 22) || f.launch || f.inCannon || f.ski || f.inCar || !f.ground || (f.on && f.on.lift))) return;
+  if (tk && !tips[tk] && !w.movesOff && w.ph && w.ph.k > 0.95 && f.ground && (w.timer > 30 || wk === 'leaf' || wk === 'raft' || wk === 'ring' || wk === 'cart') && (wk !== 'ice' || f.ice > 0.95) && (wk !== 'wind' || f.wind > 1) && (wk !== 'ring' || (w.rings && w.rings.some((s) => s.pads[0][0] > f.x && s.pads[0][0] < f.x + 22))) && (wk !== 'cart' || (w.carts && w.carts.some((c) => c.state === 'park' && c.x > f.x && c.x < f.x + 22))) && (wk !== 'raft' || (w.rafts && w.rafts.some((r) => r.x0 > f.x && r.x0 < f.x + 22))) && (wk !== 'leaf' || (w.leaves && (w.lvl.leaves.piles || []).some((x) => x > f.x - 1 && x < f.x + 6)))) return once(tk); // v0.8 W5: the leaf tip just before a pile // v0.8 W3: the ice tip only while Fox stands on ice; W4: the wind tip in a gust
   if (!tips.slide && f.ground && SIM.solidsAt(w).some((s) => s.x0 > f.x + 1 && s.x0 < f.x + 6 && s.bot >= f.y + 0.7 && s.bot <= f.y + 1.2 && s.top - s.bot < 2)) return once('slide');
   if (!tips.dj && !f.ground && f.held && f.vy < 2 && f.vy > -1 && !f.dj && f.jy !== null) return once('dj');
   if (!tips.glide && !f.ground && f.vy < -9 && !f.glide && f.dj) return once('glide');
@@ -226,7 +255,7 @@ const levelIdOf = () => (G ? G.levelId : null);
 function saveCheckpoint() {
   if (G.ready) return; // v0.7b: a Ready Today run has no resume point (leaving and starting again is fine)
   const w = G.w, pd = S.pd;
-  pd.run = { kind: 'level', v4: true, levelId: G.levelId, playCount: G.rec.plays, timer: w.timer, penalty: w.penalty, acorns: w.acorns, answers: w.answers, parts: w.partsGot.slice(), done: w.bays.map((b, i) => (b.state === 'done' ? i : -1)).filter((i) => i >= 0), day: today() };
+  pd.run = { kind: 'level', v4: true, lid: G.lid, levelId: G.levelId, playCount: G.rec.plays, timer: w.timer, penalty: w.penalty, acorns: w.acorns, answers: w.answers, parts: w.partsGot.slice(), done: w.bays.map((b, i) => (b.state === 'done' ? i : -1)).filter((i) => i >= 0), day: today() };
   store.saveRun(pd);
 }
 // v0.7d: on small screens (844 x 390) a wide sum pill ran under the spark / time / Best pills on the right. Every 10 frames the sum
@@ -236,9 +265,28 @@ function tipFit(scr) {
   const n = $('.htip', scr); if (!n) return;
   const box = (n.offsetParent || scr).getBoundingClientRect(); let low = 0; // top is relative to the play stage (letterboxed upright)
   for (const s of ['.hud .hleft', '.hud .hsum']) { const e = $(s, scr); if (!e) continue; const r = e.getBoundingClientRect(); if (r.height) low = Math.max(low, r.bottom - box.top); }
-  const top = Math.round(Math.max(0.17 * box.height, low + 8));
+  G.tipBase = Math.round(Math.max(0.17 * box.height, low + 8)); tipDodge(scr, true);
+}
+// v0.8 W6: the tip bubble never covers Fox (phones: a leaf-pile boost carried him up into it). Every frame while it shows, Fox's box (render.foxBox,
+// game px -> page px) is checked against the bubble: at its normal place if clear, else just under Fox, else just over him, else beside him (to the
+// right, narrower), all inside the play stage (it clips). The bubble keeps its own pop-in animation (left 50% + translateX(-50%)).
+function tipDodge(scr, force = false) {
+  const n = $('.htip', scr); if (!n || G.tipBase === undefined || (!force && !n.classList.contains('show'))) return;
+  const fb = foxBox(), cv = $('.cv', scr); let top = G.tipBase, left = '', mw = '';
+  if (fb && cv) {
+    const cr = cv.getBoundingClientRect(), box = (n.offsetParent || scr).getBoundingClientRect(), k = cr.width / VW, m = 8;
+    const fx0 = cr.left - box.left + fb.x0 * k, fx1 = cr.left - box.left + fb.x1 * k, fy0 = cr.top - box.top + fb.y0 * k, fy1 = cr.top - box.top + fb.y1 * k;
+    const fit = (t, l, w) => { n.style.left = l; n.style.maxWidth = w; const h = n.offsetHeight, wd = n.offsetWidth, cx = l ? parseFloat(l) : box.width / 2, x0 = cx - wd / 2, x1 = cx + wd / 2;
+      return t >= 0 && t + h <= box.height && !(fx1 > x0 - m && fx0 < x1 + m && fy1 > t - m - 10 && fy0 < t + h + m); }; // 10: the bubble floats up from 10 px lower as it appears
+    const h0 = (n.style.left = '', n.style.maxWidth = '', n.offsetHeight), room = box.width - fx1 - 2 * m;
+    const cands = [[G.tipBase, '', ''], [Math.round(fy1 + m + 10), '', ''], [Math.round(fy0 - m - h0), '', '']];
+    if (room > box.width * 0.3) cands.push([G.tipBase, Math.round(fx1 + m + room / 2) + 'px', Math.floor(room) + 'px'], [Math.max(4, Math.round(G.tipBase * 0.5)), Math.round(fx1 + m + room / 2) + 'px', Math.floor(room) + 'px']);
+    const c = cands.find((q) => fit(...q)) || cands[0]; [top, left, mw] = c;
+  }
+  if (n.style.left !== left) n.style.left = left; if (n.style.maxWidth !== mw) n.style.maxWidth = mw;
   if (G.tipTop !== top) { n.style.top = top + 'px'; G.tipTop = top; }
 }
+export const __tip = (k) => tip(t('tip_' + k)); // test-only (tools/e2e-tipfox.mjs): show a world's tip the way the game does
 // v0.7e: every toast (Great!, Shuttle part!, Bubble!, Spring Boots!, Leg 2 done!, Poof! ...) sits under the hint box (and under a tip bubble), never on it
 function toastFit(scr) {
   const n = $('.toast', scr); if (!n) return;
@@ -262,7 +310,7 @@ function hudFit(scr) {
 }
 function hud() {
   const w = G.w, scr = G.scr;
-  G.hudN = (G.hudN || 0) + 1; if (G.hudN % 10 === 1) hudFit(scr);
+  G.hudN = (G.hudN || 0) + 1; if (G.hudN % 10 === 1) hudFit(scr); else tipDodge(scr); // v0.8 W6: the tip bubble moves off Fox every frame
   if (w.pad) { // v0.7e: with the pad help on, the answer shows in faint digits and the child types over them
     const pt = $('.padlayer .ptyped', scr), P = w.pad, ans = String(P.q.c), gh = P.help && ans.startsWith(P.txt) ? ans.slice(P.txt.length) : '', key = P.txt + '|' + gh;
     if (pt && pt.dataset.k !== key) { pt.dataset.k = key; pt.innerHTML = esc(P.txt) + (gh ? `<span class="pghost" aria-hidden="true">${esc(gh)}</span>` : ''); }
@@ -289,7 +337,7 @@ function hud() {
   if (w.mode === 'card') { const cl = $('.cardlayer', scr); const lk = w.modeT < Math.max(C.CARD_MIN_S, w.card.lockUntil || 0); if (cl.classList.contains('locked') !== lk) cl.classList.toggle('locked', lk); }
   if (!w.boss) {
     const tt = fmtTime(w.timer + w.penalty) + (w.penalty ? ` (${t('plus_s', { s: Math.round(w.penalty / 60) })})` : ''); const ht = $('.htime', scr); if (ht.textContent !== tt) ht.textContent = tt;
-    const hb0 = w.hard ? G.rec.bestHard : G.rec.bestSteps, bt = hb0 ? t(w.hard ? 'best_hard_t' : 'best_t', { t: fmtTime(hb0) }) : ''; const hb = $('.hbest', scr); if (hb.textContent !== bt) hb.textContent = bt;
+    const hb0 = bestOf(G.rec, G.lid, !!w.hard), bt = hb0 ? t(w.hard ? 'best_hard_t' : 'best_t', { t: fmtTime(hb0) }) : ''; const hb = $('.hbest', scr); if (hb.textContent !== bt) hb.textContent = bt;
   }
   else { $('.htime', scr).classList.add('hidden'); $('.hbest', scr).classList.add('hidden'); qd.classList.add('hidden'); const bb = $('.hbops', scr), n = w.boss.bops + ':' + (G.ctx.left ? G.ctx.left() : 0); if (bb.dataset.n !== n) { bb.dataset.n = n; bb.innerHTML = Array.from({ length: Math.max(C.BOSS_BOPS, w.boss.bops + (G.ctx.left ? G.ctx.left() : 0) + (w.boss.q ? 1 : 0)) }, (_, i) => `<i class="${i < w.boss.bops ? 'on' : ''}"></i>`).join(''); } }
   const ac = $('.hacorn b', scr), an = String(w.acorns); if (ac.textContent !== an) ac.textContent = an;
@@ -401,11 +449,11 @@ function openPause() {
   if (!G || G.over || cardOpen(G.w)) return; // v0.7e: no pause (Esc, P, the button, leaving the tab) while the Fix-it card or the pad is open: it cannot be skipped
   G.pausedMenu = true; input.clear();
   const sc = S.pd.progress.scroller, m = $('.menu', G.scr), rec = G.rec;
-  const ghostOk = rec.medal >= 1 && S.pd.ghosts[G.levelId];
+  const ghostOk = rec.medal >= 1 && ghostFor(S.pd.ghosts, G.levelId, G.lid);
   m.innerHTML = `<div class="pmenu"><h2>${t('paused')}</h2><button class="btn go goon">${t('go_on')}</button><button class="btn alt again">${t('start_again')}</button>${G.w.checkpoint && !G.w.boss && S.pd.run && S.pd.run.levelId === G.levelId ? `<button class="btn alt fromflag">${t('from_flag')}</button>` : ''}
     ${ghostOk ? `<button class="btn alt tog gh">${t('ghost')} <b>${rec.ghostOn !== false ? t('on') : t('off')}</b></button>` : ''}
     <button class="btn alt tog snd">${t('sound')} <b>${S.settings.sound ? t('on') : t('off')}</b></button><button class="btn alt tog mus">${t('music')} <b>${S.settings.music ? t('on') : t('off')}</b></button>
-    <button class="btn alt tog calmb">${t('calm')} <b>${sc.calm ? t('on') : t('off')}</b></button>
+    <button class="btn alt tog calmb">${t('calm')} <b>${sc.calm ? t('on') : t('off')}</b></button>${G.movesOk ? `<button class="btn alt tog plainb">${t('plain_moves')} <b>${plainMoves(sc) ? t('on') : t('off')}</b></button>` : ''}
     <button class="btn alt tomap">${t('to_map')}</button><p class="small">${t('hold_r')}</p></div>`;
   m.classList.add('show');
   const tap = () => A.play('ui_tap');
@@ -415,14 +463,16 @@ function openPause() {
   // v0.5a quick win 7: 'Try from flag' starts again at the flag (the checkpoint save), keeping the sums already done there
   const ff = $('.fromflag', m); if (ff) ff.addEventListener('click', () => { tap(); quit(); again(); });
   $('.tomap', m).addEventListener('click', () => { tap(); quit(); S.pd.run = null; store.saveRun(S.pd); exit(); });
-  const gh = $('.gh', m); if (gh) gh.addEventListener('click', () => { tap(); rec.ghostOn = rec.ghostOn === false; G.ghostData = rec.ghostOn ? S.pd.ghosts[G.levelId] : null; store.saveLevel(S.pd, G.levelId); openPause(); });
+  const gh = $('.gh', m); if (gh) gh.addEventListener('click', () => { tap(); rec.ghostOn = rec.ghostOn === false; G.ghostData = rec.ghostOn ? ghostFor(S.pd.ghosts, G.levelId, G.lid) : null; store.saveLevel(S.pd, G.levelId); openPause(); });
   $('.snd', m).addEventListener('click', () => { S.settings.sound = !S.settings.sound; A.setSound(S.settings.sound); store.saveSettings(S.settings); tap(); openPause(); });
   $('.mus', m).addEventListener('click', () => { S.settings.music = !S.settings.music; A.setMusic(S.settings.music); store.saveSettings(S.settings); tap(); openPause(); });
   $('.calmb', m).addEventListener('click', () => {
     tap(); setCalmAll(sc, !sc.calm); store.saveProgress(S.pd);
-    const c = calmOf(sc); G.calm = c; setView({ shake: c.shake, fewFx: c.fewFx }); A.setCalm(c); G.w.slow = c.slow ? C.CALM_SLOW : 1;
+    const c = calmOf(sc); G.calm = c; setView({ shake: c.shake, fewFx: c.fewFx }); A.setCalm(c); G.w.slow = c.slow ? C.CALM_SLOW : 1; G.w.moves = G.movesOk && c.world;
     openPause();
   });
+  // v0.8 W1 Plain moves (only shown where the world has its own moves): same switch as on the parent page
+  const pb = $('.plainb', m); if (pb) pb.addEventListener('click', () => { tap(); sc.calmNoWorld = !plainMoves(sc); store.saveProgress(S.pd); G.calm = calmOf(sc); G.w.moves = G.movesOk && G.calm.world; openPause(); });
 }
 function closePause() { if (!G) return; G.pausedMenu = false; const m = $('.menu', G.scr); m.classList.remove('show'); m.innerHTML = ''; input.clear(); }
 function quit() { if (!G) return; G.over = true; G.doneDrawing = true; input.unbind(); removeEventListener('resize', G.fit); G = null; }
@@ -437,20 +487,23 @@ async function finish() {
   input.unbind(); removeEventListener('resize', Gs.fit); Gs.doneDrawing = true;
   const steps = w.timer + w.penalty, firstPlay = rec.plays === 0; // Hard mode: +5 s per miss (normal mode: penalty is always 0)
   // v0.6b (D): Hard-mode best times are kept apart (bestHard); the medal still follows the time with the extra seconds
-  const hardRun = !!w.hard, bestKey = hardRun ? 'bestHard' : 'bestSteps', prevBest = rec[bestKey] ?? null;
-  const isBest = prevBest === null || steps < prevBest;
+  const hardRun = !!w.hard, prevBest = bestOf(rec, Gs.lid, hardRun);
+  // v0.8 W8: a run where Plain moves was switched mid-run played two layouts: it keeps its medal but sets no best time, bolt or ghost
+  const mixed = !!w.moves !== Gs.moves0;
+  const isBest = !mixed && (prevBest === null || steps < prevBest);
   const oldBest = prevBest;
   // v0.6 (A4): sparks = first-try right answers of planned questions ('Again!' questions do not count); 6 sparks = the Brain badge
   const sparks = w.answers.filter((a) => a.first && !a.again).length, misses = w.answers.filter((a) => !a.first).length;
   const brain = sparks >= C.SPARKS_FOR_BADGE && !Gs.resume;
   const m = medalFor(sparks, QUESTIONS[levelId], hardRun); // v0.7d: Hard gold = all first try
   // v0.7a (A4): Hard mode: the same spark medal, plus the Hard-time mark when the run (with its extra seconds) is quick enough (not a medal tier)
-  const hardTime = hardRun && steps / 60 <= hardLimitS(levelId, Gs.lvl);
+  const hardTime = !mixed && hardRun && steps / 60 <= hardLimitS(levelId, Gs.lvl);
   // v0.7a (A4) / v0.7b: bonus acorns for the Squad fuel: SPARK_ACORNS (7) per spark, 2 x that (14) more for 6 of 6 (the acorns picked up in the level stay as they are)
   const bonus = sparkBonus(sparks, brain), gained = w.acorns + bonus;
   if (pd.progress.restarts) delete pd.progress.restarts[levelId];
-  rec.plays++; rec.medal = Math.max(rec.medal, m); rec.brainStar = rec.brainStar || brain; rec.finishedOn = d; if (hardTime) rec.hardTime = true;
-  if (isBest) rec[bestKey] = steps;
+  rec.plays++; rec.medal = Math.max(rec.medal, m); rec.brainStar = rec.brainStar || brain; rec.finishedOn = d; if (hardTime) setHardTime(rec, Gs.lid);
+  if (isBest) setBest(rec, Gs.lid, hardRun, steps);
+  if (Gs.lid) rec.lastLid = Gs.lid; else delete rec.lastLid;
   const sc = pd.progress.scroller;
   sc.acornsTotal = (sc.acornsTotal || 0) + gained;
   const earned = sc.unlocked.includes(levelId); // false only when TEST_UNLOCK_ALL let a locked level be played
@@ -459,9 +512,9 @@ async function finish() {
   recordLevel(sc, levelId, w.answers); // L1 misses come back in L2
   pd.run = null; store.saveRun(pd);
   let ghost = null;
-  if (isBest && !Gs.resume && !hardRun) { ghost = { samples: Gs.samples, steps }; pd.ghosts[levelId] = ghost; }
+  if (isBest && !Gs.resume && !hardRun) { ghost = { samples: Gs.samples, steps, lay: Gs.lid }; pd.ghosts[ghostKey(levelId, Gs.lid)] = ghost; }
   pd.history = [...(pd.history || []), { day: d, level: levelId, steps, medal: m, right: sparks, notYet: misses }].slice(-C.HISTORY_KEEP);
-  await store.saveLevel(pd, levelId, { ghost });
+  await store.saveLevel(pd, levelId, { ghost, ghostId: ghostKey(levelId, Gs.lid) });
   store.saveGate(pd, { keepRun: true, history: pd.history[pd.history.length - 1] });
   G = null;
   results({ hardRun, perfect: sparks >= C.SPARKS_FOR_BADGE && !misses && !Gs.resume, acornsBefore: (sc.acornsTotal || 0) - gained, levelId, steps, penalty: w.penalty, m, isBest, oldBest, brain, sparks, hardTime, gained, missed: [...Gs.ctx.missedHere], firstPlay, exit: Gs.exit, again: Gs.again, nx });
