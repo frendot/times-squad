@@ -129,6 +129,38 @@
    "licence": "own (AI-generated for this project)"
   },
   {
+   "file": "bad_cone_away.webp",
+   "key": "bad_cone_away",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_cone_bopped.webp",
+   "key": "bad_cone_bopped",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_cone_move1.webp",
+   "key": "bad_cone_move1",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_cone_move2.webp",
+   "key": "bad_cone_move2",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
    "file": "bad_crab_away.webp",
    "key": "bad_crab_away",
    "w": 0,
@@ -155,6 +187,38 @@
   {
    "file": "bad_crab_move2.webp",
    "key": "bad_crab_move2",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_drone_away.webp",
+   "key": "bad_drone_away",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_drone_bopped.webp",
+   "key": "bad_drone_bopped",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_drone_move1.webp",
+   "key": "bad_drone_move1",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_drone_move2.webp",
+   "key": "bad_drone_move2",
    "w": 0,
    "h": 0,
    "anchor": null,
@@ -283,6 +347,38 @@
   {
    "file": "bad_mouse_move2.webp",
    "key": "bad_mouse_move2",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_nut_away.webp",
+   "key": "bad_nut_away",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_nut_bopped.webp",
+   "key": "bad_nut_bopped",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_nut_move1.webp",
+   "key": "bad_nut_move1",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_nut_move2.webp",
+   "key": "bad_nut_move2",
    "w": 0,
    "h": 0,
    "anchor": null,
@@ -577,6 +673,38 @@
    "licence": "own (AI-generated for this project)"
   },
   {
+   "file": "bad_tire_away.webp",
+   "key": "bad_tire_away",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_tire_bopped.webp",
+   "key": "bad_tire_bopped",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_tire_move1.webp",
+   "key": "bad_tire_move1",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
+   "file": "bad_tire_move2.webp",
+   "key": "bad_tire_move2",
+   "w": 0,
+   "h": 0,
+   "anchor": null,
+   "licence": "own (AI-generated for this project)"
+  },
+  {
    "file": "bad_tumbleweed_away.webp",
    "key": "bad_tumbleweed_away",
    "w": 0,
@@ -784,10 +912,10 @@
    "licence": "own (AI-generated for this project)"
   },
   {
-   "file": "bg_x6_mid.webp",
+   "file": "bg_x6_mid.png",
    "key": "bg_x6_mid",
-   "w": 0,
-   "h": 0,
+   "w": 904,
+   "h": 96,
    "anchor": [
     0,
     1

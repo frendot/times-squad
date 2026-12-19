@@ -19,6 +19,8 @@ const EVENTS = {
   bop: ['pop', 0.7, 1], bump: ['hmph', 1.2, 0.6], right: ['chimes', 1, 0.7], wrong: ['squeak', 1, 0.5], curtain: ['rustle', 0.9, 0.7],
   checkpoint: ['glock', 1.26, 0.6], finish: ['fanfare', 1, 0.9], medal: ['clap', 1, 0.7], cheer: ['cheer', 1, 0.7],
   attack_warn: ['hmph', 0.85, 0.9], attack_spin: ['wind', 1, 0.9], attack_stomp: ['stomp', 1, 0.9], attack_sneeze: ['sneeze', 1, 1], boss_bop: ['toybop', 1, 1], boss_win: ['laugh', 1, 1], fanfare_win: ['fanfare', 1, 1],
+  portalin: ['swish', 0.6, 0.9], portalhum: ['wind', 0.7, 0.45], portalout: ['pop', 0.8, 0.8], lavafizz: ['blow', 0.75, 0.7], shard: ['ting', 2, 0.6], zap: ['spring', 1.6, 0.6], zapcrack: ['pop', 0.65, 0.7], blastcharge: ['ting', 1.4, 0.4], blastempty: ['tap', 1.3, 0.3], /* v0.9 S2 wrist blaster: the real spring snap (high) + the real pop (low = the object cracks / freezes / clicks on), a real ting for a charge, a soft real tap at 0 charges or in the Bay Rule zone; 'zap' + 'empty click' are on 'To record later' */ // v0.9 S1 Saturn portals: real recordings re-pitched (new ones on 'To record later')
+  zipgrab: ['woodtap', 1.25, 0.6], ziprun: ['wheel', 1.4, 0.4], zipoff: ['swish', 1.1, 0.55], capboing: ['boing', 0.9, 0.65], capspring: ['spring', 1.0, 0.4], capboost: ['spring', 1.3, 0.6], beebuzz: ['bzz', 1.1, 0.5], pulley: ['woodtap', 0.9, 0.55], riversplash: ['splosh', 0.9, 0.8], bramble: ['rustle', 1.2, 0.7], cartrun: ['wheel', 0.8, 0.45], carthop: ['spring', 0.8, 0.5], railclang: ['ting', 0.7, 0.55], slabcrack: ['woodtap', 0.6, 0.6], slabfall: ['stomp', 0.55, 0.7], geyhiss: ['blow', 0.9, 0.6], geyboost: ['blow', 1.25, 0.7], lever: ['door', 1.3, 0.6], minegate: ['door', 0.8, 0.7], canyondrop: ['wind', 0.8, 0.6], mudblop: ['squelch', 0.7, 0.8], roverrun: ['wheel', 1.15, 0.4], roverhop: ['spring', 1.1, 0.5], mooncrack: ['woodtap', 0.8, 0.55], moonfall: ['stomp', 0.45, 0.65], ventwhoosh: ['blow', 1.15, 0.6], ventboost: ['blow', 1.45, 0.7], relay: ['ting', 1.25, 0.6], meteorgate: ['door', 1.0, 0.7], moondrop: ['wind', 0.65, 0.6], lavahiss: ['blow', 0.6, 0.75], skiffrun: ['wheel', 1.25, 0.4], skiffhop: ['spring', 1.15, 0.5], dockcrack: ['woodtap', 1.0, 0.6], dockfall: ['splosh', 0.9, 0.7], blowhiss: ['blow', 1.05, 0.65], blowboost: ['blow', 1.35, 0.75], docksw: ['woodtap', 1.2, 0.6], tikigate: ['door', 0.9, 0.7], lagoonsplash: ['splosh', 0.85, 0.8], tideblop: ['squelch', 0.9, 0.75], gliderrun: ['blow', 1.3, 0.35], gliderhop: ['spring', 1.25, 0.5], wispcrack: ['woodtap', 1.25, 0.55], wispfall: ['blow', 0.8, 0.55], updraft: ['blow', 1.15, 0.65], updraftboost: ['blow', 1.45, 0.75], windvane: ['tap', 1.1, 0.65], stormgate: ['door', 1.05, 0.7], stormzap: ['stomp', 0.8, 0.7], stormdrop: ['blow', 0.65, 0.7], rbswitch: ['chimes', 1.2, 0.65], rbgate: ['chimes', 0.95, 0.7], rbdrop: ['splosh', 1.0, 0.7], /* v0.9 RB1 Rainbow Finale: existing real recordings re-used (SOUNDS.md 'To record later') */ /* v0.9 W3a Cloud Land: existing real recordings re-used (SOUNDS.md 'To record later') */ /* v0.9 W10a Tropical Island: existing real recordings re-used (SOUNDS.md 'To record later') */ /* v0.9 W5a Moon: existing real recordings re-used (better takes: SOUNDS.md 'To record later') */ /* v0.9 W4a Red Canyon: existing real recordings re-used (better takes: SOUNDS.md 'To record later') */ // v0.9 W2a Spring Meadow: existing real recordings re-used (better ones on SOUNDS.md 'To record later')
   focus: ['glock', 1.5, 0.3], ding: ['ting', 1.2, 0.6], leg: ['chimes', 1.35, 0.55], penalty: ['tap', 0.7, 0.5], restart: ['swish', 1.2, 0.5],
   squeak: ['squeak', 1.3, 0.5], giggle: ['giggle', 1, 0.6], woo: ['woo', 1, 0.8],
   // v0.5 B2: moves, parts, score, Share Door, launch (all real recordings, SOUNDS.md)
@@ -41,6 +43,18 @@ const BOSS_SFX = {
   belly: [['boing', 0.6, 0.9], ['stomp', 0.7, 0.9, 0.05]], storm: [['wind', 0.9, 1]], moons: [['blow', 0.9, 0.9], ['tap', 1.4, 0.5, 0.3], ['tap', 1.6, 0.5, 0.5]],
   colorsneeze: [['sneeze', 1.2, 1], ['pop', 1, 0.8, 0.35]], tail: [['swish', 0.7, 1], ['fabric', 0.8, 0.6, 0.1]],
   roar: [['roar', 1, 1], ['duck', 0.8, 0.5, 0.1], ['duck', 0.7, 0.4, 0.5]],
+  roar_w: [['roar', 1, 1]],
+  dizzy: [['chimes', 1.35, 0.8]],
+  vinezip: [['swish', 0.9, 1], ['leaf', 1.0, 0.8, 0.1]],
+  cocoshots: [['stomp', 0.9, 0.9], ['splosh', 1.0, 0.8, 0.25]],
+  floatstomp: [['boing', 0.65, 0.9], ['stomp', 0.7, 0.9, 0.2]],
+  gustburst: [['wind', 1.15, 1]],
+  cartroll: [['stomp', 1.2, 0.8], ['tap', 0.9, 0.7, 0.15]],
+  gondola: [['bell', 1.1, 0.85], ['swish', 0.85, 0.8, 0.15]],
+  ringpop: [['chimes', 1.2, 0.9], ['pop', 0.9, 0.8, 0.15]],
+  skislide: [['snowstep', 1.3, 0.9], ['swish', 0.9, 0.8, 0.1]],
+  presslift: [['stomp', 0.75, 1], ['blow', 1.1, 0.8, 0.2]],
+  remix: [['roar', 1.0, 0.9], ['chimes', 1.1, 0.75, 0.2]],
 };
 export function bossSound(look) {
   const L = BOSS_SFX[look]; if (!L) return false;
@@ -50,7 +64,8 @@ export function bossSound(look) {
 const BAD_SFX = { bee: ['bzz', 1.1, 0.7], carrot: ['carrot', 1, 0.8], crab: ['claws', 1, 0.8], starfish: ['giggle', 1.3, 0.6], ufo: ['bubbles', 1.3, 0.6],
   mouse: ['mouse', 1, 0.7], cloud: ['blow', 1.2, 0.7], raindrop: ['drip', 1, 0.8], tumbleweed: ['rustle', 1.2, 0.8], lizard: ['snore', 1, 0.7],
   cheese: ['wheel', 1, 0.8], pinecone: ['woodtap', 1, 0.8], ringrock: ['coinspin', 1, 0.7], jelly: ['squelch', 1, 0.8], snowball: ['snowstep', 1.2, 0.9],
-  penguin: ['slidewood', 1.4, 0.7], storm: ['wind', 1.3, 0.7], moon: ['ball', 1, 0.8], sparklestar: ['jingle', 1, 0.7], paintblob: ['sponge', 1, 0.8] };
+  penguin: ['slidewood', 1.4, 0.7], storm: ['wind', 1.3, 0.7], moon: ['ball', 1, 0.8], sparklestar: ['jingle', 1, 0.7], paintblob: ['sponge', 1, 0.8],
+  cone: ['ball', 1.2, 0.8], tire: ['wheel', 0.9, 0.8], drone: ['wind', 1.5, 0.7], nut: ['tap', 0.8, 0.9] }; // v0.9 W7a Robot Factory (existing recordings) // v0.9 W9a Night City (existing recordings)
 export function badSound(name) { const b = BAD_SFX[name]; return b ? playBuf(b[0], b[1], b[2], 0.06) : false; }
 export const BAD_NAMES = Object.keys(BAD_SFX);
 // The shared laugh, pitched per boss (the same recording at a different playback rate).

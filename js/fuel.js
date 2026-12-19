@@ -1,3 +1,4 @@
+import { CONFIG } from './config.js';
 // v0.6 Drop B (B8) Squad fuel: acorns fill a bar; fixed amounts open fixed, free looks for the player's animal.
 // No random drops, no timers, no money. The bar never goes down (it counts every acorn ever found).
 export const LOOKS = [
@@ -20,7 +21,7 @@ export function fuelBar(n, pd = null) {
 export function newLooks(pd) {
   const p = pd.progress, got = p.fuelGot || (p.fuelGot = []);
   const fresh = opened(total(pd), pd).filter((id) => !got.includes(id));
-  for (const id of fresh) { got.push(id); if (!(p.wear || (p.wear = [])).includes(id)) p.wear.push(id); } // a new look is put on at once (the child can take it off)
+  for (const id of fresh) { got.push(id); if (!CONFIG.WORLD_MOVES && !(p.wear || (p.wear = [])).includes(id)) p.wear.push(id); } // a new look is put on at once (the child can take it off); v0.9 S1 (Tester C1, PLAN): with WORLD_MOVES nothing is put on by itself
   return fresh;
 }
 export function toggleWear(pd, id) {

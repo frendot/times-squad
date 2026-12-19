@@ -42,7 +42,7 @@ async function write(fn) {
 export function mergeProgress(stored, mine) {
   if (!stored || !stored.scroller) return mine;
   const a = stored.scroller.unlocked || [], b = mine.scroller.unlocked || [];
-  const all = [...new Set([...b, ...a])];
+  const all = [...new Set(['x2-L1', 'x3-L1', ...b, ...a])]; // v0.9.0 safe migration: x2 & x3 unlocked from start
   const out = { ...mine, scroller: { ...mine.scroller, unlocked: [...CHAIN.filter((id) => all.includes(id)), ...all.filter((id) => !CHAIN.includes(id))],
     acornsTotal: Math.max(mine.scroller.acornsTotal || 0, stored.scroller.acornsTotal || 0) }, howToSeen: !!(mine.howToSeen || stored.howToSeen) };
   return out;

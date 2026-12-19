@@ -20,7 +20,14 @@ import { bestOf, hardTimeOf, ghostFor, screenLid } from './layout.js';
 import { partsFound, partsMax, worldGold, worldBeaten, PART_WORLDS, shareDoor, addSticker, SHARE_TABLES } from './b2.js';
 
 const tapSound = () => A.play('ui_tap');
-export const bossImg = (wd = 'x2', pose = 'idle', cls = 'bimg') => { const a = art(['boss', wd, pose]); return a ? `<img class="${cls}" src="${a.img.src}" alt="">` : broccoli(pose === 'friendly' ? 'laugh' : 'grumpy'); };
+const bigBoltSvg = (pose = 'idle', cls = 'bimg') => {
+  const happy = pose === 'friendly';
+  const eyes = happy
+    ? '<path d="M40 44 q6 -7 12 0 M68 44 q6 -7 12 0" fill="none" stroke="#ffe066" stroke-width="4" stroke-linecap="round"/>'
+    : '<circle cx="46" cy="42" r="5" fill="#37e6ff"/><circle cx="74" cy="42" r="5" fill="#37e6ff"/>';
+  return `<svg class="${cls} bigbolt-svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="46" y="8" width="28" height="12" rx="3" fill="#f5c23b" stroke="#1e2736" stroke-width="3"/><rect x="28" y="20" width="64" height="36" rx="10" fill="#3da8b8" stroke="#1e2736" stroke-width="3.5"/><rect x="34" y="28" width="52" height="22" rx="6" fill="#121c29" stroke="#37e6ff" stroke-width="2"/>${eyes}<rect x="20" y="56" width="80" height="44" rx="12" fill="#2f8f9d" stroke="#1e2736" stroke-width="3.5"/><rect x="34" y="64" width="52" height="22" rx="6" fill="#182433" stroke="#37e6ff" stroke-width="2"/><rect x="24" y="90" width="72" height="8" fill="#f5c23b"/><rect x="28" y="100" width="24" height="14" rx="4" fill="#3c4a5e" stroke="#1e2736" stroke-width="3"/><rect x="68" y="100" width="24" height="14" rx="4" fill="#3c4a5e" stroke="#1e2736" stroke-width="3"/></svg>`;
+};
+export const bossImg = (wd = 'x2', pose = 'idle', cls = 'bimg') => { if (CONFIG.WORLD_MOVES && wd === 'x7') return bigBoltSvg(pose, cls); const a = art(['boss', wd, pose]); return a ? `<img class="${cls}" src="${a.img.src}" alt="">` : broccoli(pose === 'friendly' ? 'laugh' : 'grumpy'); };
 const safe = (p) => p.catch((e) => { if (!(e instanceof Stop)) throw e; });
 let installPrompt = null;
 self.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
@@ -154,7 +161,7 @@ export function goHome(autoLevel) {
     const open = canPlay(sc, id), real = sc.unlocked.includes(id), r = pd.levels[id] || {}, boss = isBoss(id);
     const label = boss ? t('boss_node') : t('level_n', { n: levelNo(id) });
     return `<button class="node n-${id} ${boss ? 'nboss' : ''} ${open ? 'open' : 'locked'} ${r.medal ? 'done' : ''} ${id === nextId ? 'next' : ''} ${open && !real ? 'testopen' : ''}" data-l="${id}" ${open ? '' : 'aria-disabled="true"'}>
-      ${boss ? bossImg(worldOf(id), r.medal ? 'friendly' : 'idle', 'nimg') : ''}<span class="nm">${label}</span><span class="sub">${t('lv_' + id)}</span>${r.medal && !boss ? `<i class="md m${r.medal}"></i>` : ''}${boss && r.medal ? '<i class="md m3"></i>' : ''}${r.brainStar ? '<i class="bs"></i>' : ''}${open ? '' : '<i class="lock"></i>'}</button>`;
+      ${boss ? bossImg(worldOf(id), r.medal ? 'friendly' : 'idle', 'nimg') : ''}<span class="nm">${label}</span><span class="sub">${t(CONFIG.WORLD_MOVES && id === 'x7-boss' ? 'lv_x7_boss_w' : 'lv_' + id)}</span>${r.medal && !boss ? `<i class="md m${r.medal}"></i>` : ''}${boss && r.medal ? '<i class="md m3"></i>' : ''}${r.brainStar ? '<i class="bs"></i>' : ''}${open ? '' : '<i class="lock"></i>'}</button>`;
   };
   const cur = worldOf(sc.unlocked[sc.unlocked.length - 1] || 'x2-L1');
   const card = (wd, i) => {
@@ -279,9 +286,9 @@ export function playReady() {
 }
 // v0.5a: "Next level" on the results goes straight into play (no level card in between)
 function run(id) { const k = S.pd && warmupDue(S.pd, today()); if (k) return warmup(k, () => play(id)); play(id); }
-function play(id) { playLevel(id, { exit: (nx, o = {}) => afterResult(() => (nx ? run(nx) : home(!!o.boss))), again: () => play(id) }); }
+function play(id) { playLevel(id, { exit: (nx, o = {}) => afterResult(() => (nx ? run(nx) : home(!!o.boss, !!o.finale))), again: () => play(id) }); }
 // back to the map; after a boss win this is where the mid / post / 7-day warm-up is offered (v0.5b1)
-function home(afterBoss = false) { const k = S.pd && warmupDue(S.pd, today(), { after: true }); if (k) return afterBoss && k !== 'pre' ? hooray(() => warmup(k, () => goHome())) : warmup(k, () => goHome()); goHome(); }
+function home(afterBoss = false, afterFinale = false) { if (CONFIG.WORLD_MOVES && afterFinale) return goHome(); /* v0.9 RB1: shuttle launch & credits first; 12-sum post warm-up waits until next visit */ const k = S.pd && warmupDue(S.pd, today(), { after: true }); if (k) return afterBoss && k !== 'pre' ? hooray(() => warmup(k, () => goHome())) : warmup(k, () => goHome()); goHome(); }
 // v0.6b (D): a short 'Hooray' screen between a boss win and the warm-up offer (tap, a key or 3 s go on)
 function hooray(next) {
   A.play('cheer');

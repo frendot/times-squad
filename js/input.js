@@ -1,8 +1,9 @@
 // Controls (spec 9): keys on a computer; big Left / Right / Jump buttons on a phone (they appear after the first touch).
-const held = { left: new Set(), right: new Set(), jump: new Set(), down: new Set(), p1: new Set(), p2: new Set(), p3: new Set() };
+const held = { left: new Set(), right: new Set(), jump: new Set(), down: new Set(), p1: new Set(), p2: new Set(), p3: new Set(), zap: new Set() };
+const seen = { left: false, right: false, jump: false, down: false, p1: false, p2: false, p3: false, zap: false };
 let onPause = null, touchSeen = false, root = null;
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'down', KeyS: 'down',
-  Digit1: 'p1', Digit2: 'p2', Digit3: 'p3', Numpad1: 'p1', Numpad2: 'p2', Numpad3: 'p3' }; // v0.6: keys 1-3 = the Fix-it card buttons // v0.5 B2: Down = Slide
+  Digit1: 'p1', Digit2: 'p2', Digit3: 'p3', Numpad1: 'p1', Numpad2: 'p2', Numpad3: 'p3', KeyX: 'zap' }; // v0.9 S4: X = ZAP // v0.6: keys 1-3 = the Fix-it card buttons // v0.5 B2: Down = Slide
 // v0.7c (C2): number pad keys (digits, Backspace, Enter) send a pad code in bits 7-10 (digit + 1, 11 delete, 12 OK); the last key pressed wins
 const pad = new Map(); let padOn = () => false;
 const PADKEYS = { Backspace: 11, Delete: 11, Enter: 12, NumpadEnter: 12 };
@@ -15,13 +16,14 @@ export function tapPad(code) { tapQ.push(code); if (!tapBusy) nextTap(); }
 function kd(e) {
   if (e.code === 'Escape' || e.code === 'KeyP') { if (onPause) { e.preventDefault(); onPause(); } return; }
   if (PADKEYS[e.code]) { if (padOn()) e.preventDefault(); if (!e.repeat) { pad.delete('k' + e.code); pad.set('k' + e.code, { c: PADKEYS[e.code], seen: false, up: false }); } }
-  const k = KEYS[e.code]; if (!k) return; e.preventDefault(); held[k].add('k' + e.code);
+  const k = KEYS[e.code]; if (!k) return; e.preventDefault(); held[k].add('k' + e.code); seen[k] = false;
 }
 // a very quick key tap (down and up before the next game step) still counts: the key is let go only after one step has seen it
-function ku(e) { const k = KEYS[e.code]; if (k) held[k].delete('k' + e.code); const p = pad.get('k' + e.code); if (p) { if (p.seen) pad.delete('k' + e.code); else p.up = true; } }
-function blur() { for (const s of Object.values(held)) s.clear(); pad.clear(); tapQ.length = 0; tapBusy = false; }
+function ku(e) { const k = KEYS[e.code]; if (k) { held[k].delete('k' + e.code); if (!seen[k]) held[k].add('latched'); } const p = pad.get('k' + e.code); if (p) { if (p.seen) pad.delete('k' + e.code); else p.up = true; } }
+function blur() { for (const s of Object.values(held)) s.clear(); for (const k of Object.keys(seen)) seen[k] = false; pad.clear(); tapQ.length = 0; tapBusy = false; }
 const padBits = () => { let c = 0, last = null; for (const v of pad.values()) last = v; if (last) { c = last.c; last.seen = true; } for (const [k, v] of pad) if (v.up && v.seen) pad.delete(k); return c << 7; };
-export function bits() { return (held.left.size ? 1 : 0) | (held.right.size ? 2 : 0) | (held.jump.size ? 4 : 0) | (held.down.size ? 8 : 0) | (held.p1.size ? 16 : 0) | (held.p2.size ? 32 : 0) | (held.p3.size ? 64 : 0) | padBits(); }
+export function bits() { const b = (held.left.size ? 1 : 0) | (held.right.size ? 2 : 0) | (held.jump.size ? 4 : 0) | (held.down.size ? 8 : 0) | (held.p1.size ? 16 : 0) | (held.p2.size ? 32 : 0) | (held.p3.size ? 64 : 0) | (held.zap.size ? (1 << 11) : 0) | padBits();
+  for (const k of Object.keys(seen)) { seen[k] = true; held[k].delete('latched'); } return b; }
 // v0.6: a tap on Fix-it card button k (0-2) = a short press of pick k (like key 1-3)
 export function tapPick(k) { const s = held['p' + (k + 1)]; if (!s) return; s.add('tap'); setTimeout(() => s.delete('tap'), 120); }
 // v0.5 B2: a swipe down on a phone = Down for a short moment (the Slide)

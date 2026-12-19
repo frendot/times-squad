@@ -1,7 +1,7 @@
 // Service worker: precache every file at install so Times Squad works offline (spec 13.3). Same-origin only.
 // v0.3: a new version installs in the background and activates at once (pages load all their code at start, so an open
 // page keeps working); every older cache (times-squad-v1-*, times-squad-v2-*) is deleted. The new version shows on the next launch.
-const VERSION = 'v8play1-2ea945263e';
+const VERSION = 'v090-28ed9182e7';
 const CACHE = 'times-squad-' + VERSION;
 const ASSETS = [
   "./",
@@ -21,10 +21,18 @@ const ASSETS = [
   "./art/bad_cloud_bopped.webp",
   "./art/bad_cloud_move1.webp",
   "./art/bad_cloud_move2.webp",
+  "./art/bad_cone_away.webp",
+  "./art/bad_cone_bopped.webp",
+  "./art/bad_cone_move1.webp",
+  "./art/bad_cone_move2.webp",
   "./art/bad_crab_away.webp",
   "./art/bad_crab_bopped.webp",
   "./art/bad_crab_move1.webp",
   "./art/bad_crab_move2.webp",
+  "./art/bad_drone_away.webp",
+  "./art/bad_drone_bopped.webp",
+  "./art/bad_drone_move1.webp",
+  "./art/bad_drone_move2.webp",
   "./art/bad_jelly_away.webp",
   "./art/bad_jelly_bopped.webp",
   "./art/bad_jelly_move1.webp",
@@ -41,6 +49,10 @@ const ASSETS = [
   "./art/bad_mouse_bopped.webp",
   "./art/bad_mouse_move1.webp",
   "./art/bad_mouse_move2.webp",
+  "./art/bad_nut_away.webp",
+  "./art/bad_nut_bopped.webp",
+  "./art/bad_nut_move1.webp",
+  "./art/bad_nut_move2.webp",
   "./art/bad_paintblob_away.webp",
   "./art/bad_paintblob_bopped.webp",
   "./art/bad_paintblob_move1.webp",
@@ -77,6 +89,10 @@ const ASSETS = [
   "./art/bad_storm_bopped.webp",
   "./art/bad_storm_move1.webp",
   "./art/bad_storm_move2.webp",
+  "./art/bad_tire_away.webp",
+  "./art/bad_tire_bopped.webp",
+  "./art/bad_tire_move1.webp",
+  "./art/bad_tire_move2.webp",
   "./art/bad_tumbleweed_away.webp",
   "./art/bad_tumbleweed_bopped.webp",
   "./art/bad_tumbleweed_move1.webp",
@@ -98,7 +114,7 @@ const ASSETS = [
   "./art/bg_x5_far.webp",
   "./art/bg_x5_mid.webp",
   "./art/bg_x6_far.webp",
-  "./art/bg_x6_mid.webp",
+  "./art/bg_x6_mid.png",
   "./art/bg_x7_far.webp",
   "./art/bg_x7_mid.webp",
   "./art/bg_x8_far.webp",

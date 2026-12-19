@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 // v0.5a tester switch. Tests can force the normal chain with self.__tsChainOnly (set before the app loads).
 export const testAll = () => !!CONFIG.TEST_UNLOCK_ALL && !(typeof self !== 'undefined' && self.__tsChainOnly);
 export const canPlay = (sc, id) => testAll() || sc.unlocked.includes(id);
-export const defaultScroller = () => ({ acornsTotal: 0, unlocked: ['x2-L1'], timerVisible: true, jumpHelp: false, l1Missed: {}, l1Asked: {},
+export const defaultScroller = () => ({ acornsTotal: 0, unlocked: ['x2-L1', 'x3-L1'], timerVisible: true, jumpHelp: false, l1Missed: {}, l1Asked: {},
   hardMode: false, calm: false, calmNoShake: false, calmFewFx: false, calmSoft: false, calmNoMusic: false, calmSlow: false, calmNoWorld: null }); // v0.8 W1 calmNoWorld (Plain moves): null = follow prefers-reduced-motion; v0.5a: Hard mode and Calm mode, both off
 export const CALM_KEYS = ['calmNoShake', 'calmFewFx', 'calmSoft', 'calmNoMusic', 'calmSlow', 'calmNoWorld'];
 // v0.8 W1 Plain moves (world-identity-proposal (f)): no world physics. Unset (null) = on when the device asks for reduced motion.
@@ -91,6 +91,7 @@ export function migrate(progress) {
   if (!p.parts || typeof p.parts !== 'object' || Array.isArray(p.parts)) { p.parts = {}; changed = true; }
   if (!Array.isArray(p.stickers)) { p.stickers = []; changed = true; }
   if (!Array.isArray(sc.unlocked) || !sc.unlocked.includes('x2-L1')) sc.unlocked = ['x2-L1', ...(Array.isArray(sc.unlocked) ? sc.unlocked : [])];
+  if (!sc.unlocked.includes('x3-L1')) sc.unlocked = [...sc.unlocked, 'x3-L1']; // v0.9.0: Cloud Land L1 is a starter for existing saves too
   if (!sc.l1Missed || typeof sc.l1Missed !== 'object') sc.l1Missed = {};
   if (!sc.l1Asked || typeof sc.l1Asked !== 'object') sc.l1Asked = {};
   if (JSON.stringify(sc) !== JSON.stringify(p.scroller)) { p.scroller = sc; changed = true; }
@@ -145,12 +146,22 @@ export const fixHistoryMedal = (h) => (h && h.medal === 4 ? { ...h, medal: 3 } :
 // v0.5a: a record made only because of TEST_UNLOCK_ALL (testOnly) is NOT done: it never opens anything.
 export const isDone = (r) => !!(r && !r.testOnly && (r.medal || r.finishedOn));
 export function repairUnlocks(sc, levels) {
-  if (!Array.isArray(sc.unlocked)) sc.unlocked = ['x2-L1'];
+  if (!Array.isArray(sc.unlocked)) sc.unlocked = ['x2-L1', 'x3-L1'];
   const before = sc.unlocked.join();
-  let far = 0;
-  CHAIN.forEach((id, i) => { if (sc.unlocked.includes(id) || isDone(levels[id])) far = i; });
-  for (let i = 0; i <= far; i++) if (isDone(levels[CHAIN[i]]) && i + 1 < CHAIN.length) far = Math.max(far, i + 1);
-  const open = new Set([...sc.unlocked, ...CHAIN.slice(0, far + 1)]);
+  const L = levels || {};
+  // v0.9.0 QA fix: x2-L1 and x3-L1 are two independent starting points. Backfill only inside each start's own stretch:
+  // x2 stretch = x2-L1 .. x5-boss, x3 stretch = x3-L1 .. rb-boss. A starter that is merely unlocked never opens the stretch before it.
+  const s3 = CHAIN.indexOf('x3-L1');
+  const open = new Set([...sc.unlocked, 'x2-L1', 'x3-L1']);
+  for (const [a, b] of [[0, s3 - 1], [s3, CHAIN.length - 1]]) {
+    let far = a;
+    for (let i = a; i <= b; i++) {
+      const id = CHAIN[i];
+      if (isDone(L[id])) far = Math.max(far, i, Math.min(b, i + 1));
+      else if (open.has(id) && i !== a) far = Math.max(far, i);
+    }
+    for (let i = a; i <= far; i++) open.add(CHAIN[i]);
+  }
   sc.unlocked = [...CHAIN.filter((id) => open.has(id)), ...sc.unlocked.filter((id) => !CHAIN.includes(id))];
   return sc.unlocked.join() !== before;
 }

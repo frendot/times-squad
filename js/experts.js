@@ -24,16 +24,25 @@ export const EXPERT_S = {
 };
 // v0.8 W7: expert times on the WORLD_MOVES layout of levels with a set-piece insert (Saturn); config.expertOf uses them only with WORLD_MOVES
 export const EXPERT_S_W = {
- "x10-L1": 69.7,
- "x10-L2": 88.5,
- "x4-L1": 76.2,
- "x4-L2": 94.4,
- "x9-L1": 63.3,
- "x9-L2": 87.8,
- "x6-L1": 68.6,
- "x6-L2": 89.4,
- "x8-L1": 64.2,
- "x8-L2": 92.3,
- "x7-L1": 72.2,
- "x7-L2": 94.5
+ "x2-L1": 83.2,
+ "x2-L2": 101.4,
+ "x10-L1": 81.1,
+ "x10-L2": 103.8,
+ "x5-L1": 82.7,
+ "x5-L2": 105.1,
+ "x3-L1": 82.2,
+ "x3-L2": 102.1,
+ "x4-L1": 83.1,
+ "x4-L2": 103.8,
+ "x9-L1": 64,
+ "x9-L2": 89.3,
+ "x6-L1": 81.4,
+ "x6-L2": 99.3,
+ "x8-L1": 72.7,
+ "x8-L2": 99.3,
+ "x7-L1": 88.4,
+ "x7-L2": 103.7,
+ "rb-L1": 98.5,
+ "rb-L2": 96.9,
+ "rb-L3": 91.4
 };

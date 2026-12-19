@@ -7,11 +7,11 @@ import * as A from './audio.js';
 import * as store from './store.js';
 import * as input from './input.js';
 import * as SIM from './sim.js';
-import { draw, effects, resetView, setView, VW, VH, iconCanvas, foxCanvas, foxBox } from './render.js';
+import { draw, effects, resetView, setView, VW, VH, iconCanvas, foxCanvas, foxBox, warnBoxes, viewCam, slideTipKey, CITY_BAD, FAC_BAD } from './render.js';
 import { makeCtx, QUESTIONS, recordLevel, tableFor, strategyFor, strategyCard, cardTable, countSeq } from './questions.js';
 import { trickCardLines } from './tricks.js';
 import { calmOf, setCalm as setCalmAll, plainMoves } from './player.js';
-import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, BOSS_IDS, levelNo, CHAIN } from './levels.js';
+import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, bossAttacks, BOSS_IDS, levelNo, CHAIN } from './levels.js';
 import { fuelBar, newLooks, wearing, total as fuelTotal } from './fuel.js';
 import { bossImg, shareDoorScreen } from './screens.js';
 import { art } from './artpack.js';
@@ -21,7 +21,7 @@ import { addPart, partsFound, partsMax, worldGold, SHARE_TABLES, PART_WORLDS, wo
 
 const levels = {};
 export async function loadLevel(id) {
-  if (!levels[id]) { const r = await fetch(new URL(`../levels/${fileOf(id)}.json`, import.meta.url)); const wd = worldOf(id), B = isBoss(id) ? BOSSES[wd] : null; levels[id] = { ...(await r.json()), world: wd, ...(B ? { attacks: B.attacks, parade: B.parade || 0 } : {}) }; }
+  if (!levels[id]) { const r = await fetch(new URL(`../levels/${fileOf(id)}.json`, import.meta.url)); const wd = worldOf(id), B = isBoss(id) ? BOSSES[wd] : null; levels[id] = { ...(await r.json()), world: wd, ...(B ? { attacks: bossAttacks(wd, C.WORLD_MOVES), parade: B.parade || 0 } : {}) }; }
   return levels[id];
 }
 export const fmtTime = (steps) => { const s = steps / 60; const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r.toFixed(1).padStart(4, '0')}`; };
@@ -50,7 +50,7 @@ export async function playLevel(levelId, { exit, again, ready = null }) {
   const calm = calmOf(sc);
   // v0.8 W1 world moves (x5 Moon low gravity): behind CONFIG.WORLD_MOVES, never in Ready Today, off with Plain moves; the outfit is worn either way
   const movesOk = !!(C.WORLD_MOVES && !ready && !isBoss(levelId) && C.PHYS[lvl.world]);
-  const opts = { moves: movesOk && calm.world, clouds: movesOk, /* v0.8 W4b: Cloud Land clouds stay with Plain moves (as plain platforms) */ leaves: movesOk, craters: movesOk, /* v0.8 W13: Moon craters stay with Plain moves (a low step, no bounce) */ /* v0.8 W5: leaf piles too (a low soft step, no bounce) */ rafts: movesOk, /* v0.8 W6: Island rafts too (a still raft) */ rings: movesOk, /* v0.8 W7: Saturn ring pads too (plain floor rings) */ carts: movesOk, /* v0.8 W8: Red Canyon carts too (parked, Fox runs past) */ lifts: movesOk, /* v0.8 W9: Jupiter lift tubes too (a still tube, Fox runs under the path) */ cannons: movesOk, /* v0.8 W10: Island cannons too (a prop, Fox runs past) */ skis: movesOk, /* v0.8 W11: Snow Land skis too (they stay in the rack, Fox walks) */ cars: movesOk, /* v0.8 W12: Alps cable cars too (the cabin waits, Fox walks under) */ jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !ready && !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
+  const opts = { moves: movesOk && calm.world, clouds: movesOk, /* v0.8 W4b: Cloud Land clouds stay with Plain moves (as plain platforms) */ leaves: movesOk, craters: movesOk, /* v0.8 W13: Moon craters stay with Plain moves (a low step, no bounce) */ /* v0.8 W5: leaf piles too (a low soft step, no bounce) */ rafts: movesOk, /* v0.8 W6: Island rafts too (a still raft) */ portals: movesOk, /* v0.9 S1: Saturn portals stay with Plain moves (grey rings + a bridge; answer portals stay) */ rings: movesOk, /* v0.8 W7: Saturn ring pads too (plain floor rings) */ carts: movesOk, /* v0.8 W8: Red Canyon carts too (parked, Fox runs past) */ lifts: movesOk, /* v0.8 W9: Jupiter lift tubes too (a still tube, Fox runs under the path) */ cannons: movesOk, /* v0.8 W10: Island cannons too (a prop, Fox runs past) */ skis: movesOk, snow: movesOk, city: movesOk, /* v0.9 W9a: the Night City layout keeps its answer portals with Plain moves (footbridge over the gap) */ /* v0.9 W8a: the Snow Land run layout keeps its answer portals with Plain moves */ /* v0.8 W11: Snow Land skis too (they stay in the rack, Fox walks) */ cars: movesOk, /* v0.8 W12: Alps cable cars too (the cabin waits, Fox walks under) */ jumpHelp: !!sc.jumpHelp, autoHelp: true, calm: calm.slow, hard: !ready && !!sc.hardMode, hadParts: ((pd.progress.parts || {})[levelId] || []).slice() };
   // v0.8 W8 (T F): the layout id keys best times, the Hard bolt, ghosts and the checkpoint run ('' = release layout; see layout.js)
   const lid = ready ? '' : layoutId(lvl, { movesOk, moves: opts.moves }), resume = resume0 && (resume0.lid || '') === lid ? resume0 : null;
   setView({ shake: calm.shake, fewFx: calm.fewFx, levelId: ready ? '' : levelId, outfit: C.WORLD_MOVES && !ready ? lvl.world || null : null }); // v0.7d: the trick props explain with the level's table (Ready: each fact's own) A.setCalm(calm);
@@ -67,10 +67,11 @@ export async function playLevel(levelId, { exit, again, ready = null }) {
   const ghostData = !ready && rec.medal >= 1 && rec.ghostOn !== false ? ghostFor(pd.ghosts, levelId, lid) : null; // v0.8 W8: only this layout's ghost
   A.stopMusic();
   const scr = show('play', `<div class="stage"><canvas class="cv"></canvas>
-    <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hpow"></span><span class="hbops"></span>
+    <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hblast hidden" role="img"><i></i><i></i><i></i></span><span class="hpow"></span><span class="hbops"></span>
     <button class="icon pauseb" aria-label="${t('pause')}"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></div></div>
     <div class="pad"><button class="tb tl" data-btn="left" aria-label="${t('left')}"><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20Z"/></svg></button><button class="tb tr" data-btn="right" aria-label="${t('right_btn')}"><svg viewBox="0 0 24 24"><path d="M9 4 L17 12 L9 20Z"/></svg></button>
     <button class="tb tj" data-btn="jump" aria-label="${t('jump')}"><svg viewBox="0 0 24 24"><path d="M4 16 L12 7 L20 16Z"/></svg></button></div>
+    <button type="button" class="zapb hidden" data-btn="zap" aria-label="ZAP">ZAP</button>
     <button class="icon restartb" aria-label="${t('restart')}"><i class="rfill"></i><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7l2 .7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg></button>
     <div class="cardlayer"></div><div class="padlayer"></div><div class="toast"></div><div class="htip" aria-live="polite"></div><div class="menu"></div></div>`);
   const stage = $('.stage', scr), cv = $('.cv', scr), g = cv.getContext('2d');
@@ -156,15 +157,42 @@ function onEvents(evs) {
   for (const e of evs) {
     if (e.type === 'gust' && e.wind) A.play('gust');
     if (e.type === 'cloud_bounce') { A.play('cloudboing'); A.play('cloudspring'); } // v0.8 W4b: a bounce cloud (real ukulele-string boing + real spring release)
-    if (e.type === 'leaf_bounce') { A.play('leafbounce'); if (!e.n) A.play('leafboing'); } // v0.8 W5: a leaf pile (real dry-leaf rustle + a soft real boing on the first bounce)
+    if (e.type === 'leaf_bounce') { A.play('cloudboing'); if (!e.n) A.play('cloudspring'); } /* v0.9 W9a: x9 is Night City, the piles are bounce cushions: no leaf rustle */ // v0.8 W5: a leaf pile (real dry-leaf rustle + a soft real boing on the first bounce)
+    if (e.type === 'city_assist') A.play('cloudboost'); if (e.type === 'sign_up') A.play('carend'); if (e.type === 'zap' && w.cityL && w.cityL.mead) A.play(e.kind === 'brake' ? 'pulley' : 'beebuzz'); else if (e.type === 'zap' && e.kind === 'brake' && !(w.cityL && (w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow))) A.play('cargo'); /* v0.9 W2a: the zip pulley (wood) / the beehive (real buzz) */ if (e.type === 'press_slam') A.play('bigthud'); if (e.type === 'hook_grab') A.play('ringland'); if (!(w.cityL && (w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow))) { if (e.type === 'zip_grab') { A.play('zipgrab'); A.play('ziprun'); } if (e.type === 'zip_off') A.play('zipoff'); if (e.type === 'cap_bounce') { if (e.boost) A.play('capboost'); else { A.play('capboing'); A.play('capspring'); } } } /* v0.9 W2a meadow */ if (e.type === 'hook_jump') { A.play('ringlaunch'); A.play('ringwhoosh'); } if (e.type === 'crate_warn') A.play('again'); if (e.type === 'crate_land') A.play('cartbump'); if (e.type === 'crate_bump') A.play('cartbump'); /* v0.9 W7b: rings + falling pile (existing real recordings re-used; see SOUNDS.md) */ if (e.type === 'zap' && (e.kind === 'walk' || e.kind === 'gate') && worldOf(levelIdOf()) === 'x7') A.play('carend'); /* v0.9 W7a Robot Factory: a press slams (real stomp), a belt switch / jammed gate lets go (real recordings; 'To record later') */ // v0.9 W9a Night City: grace hop, a sign swings up, the gondola brake lets go (real recordings; 'To record later')
+    if (e.type === 'portal_in') { A.play('portalin'); A.play('portalhum'); } if (e.type === 'portal_out') A.play('portalout'); if (e.type === 'zap') { A.play('zap'); A.play('zapcrack'); } if (e.type === 'charge') { A.play('blastcharge'); G.blastPop = true; blastTip(); } if (e.type === 'zap_empty' || e.type === 'zap_fizzle') A.play('blastempty'); if (e.type === 'zap' || e.type === 'zap_empty' || e.type === 'zap_fizzle' || e.type === 'zap_miss') { const zb = $('.zapb', G.scr); if (zb) { zb.classList.remove('fired'); void zb.offsetWidth; zb.classList.add('fired'); } } // v0.9 S4: ZAP button press ring; miss plays nothing // v0.9 S2 wrist blaster // v0.9 S1: a Saturn warp (real recordings; 'To record later')
+    if (e.type === 'pit' && e.city && w.cityL && w.cityL.mead) A.play(SIM.lineK(w.cityL.lines[e.line]) === 'zip' ? 'riversplash' : 'bramble'); // v0.9 W2a: into the river (a splash) / the brambles (a rustle)
+    if (w.cityL && w.cityL.canyon) { const cy = (n) => A.play(n); /* v0.9 W4a Red Canyon: cart, crumbling rock, geysers, lever + mine gate, the drop / the mud (real recordings re-used; see SOUNDS.md) */
+      if (e.type === 'zip_grab' && e.cart) { cy('cartgo'); cy('cartrun'); } if (e.type === 'cart_hop') cy('carthop'); if (e.type === 'cart_jump') { cy('carthop'); cy('cartclack'); } if (e.type === 'cart_land') cy('railclang'); if (e.type === 'zip_off' && e.cart) cy('cartstop');
+      if (e.type === 'slab_crack') cy('slabcrack'); if (e.type === 'slab_fall') cy('slabfall'); if (e.type === 'cap_bounce') cy(e.boost ? 'geyboost' : 'geyhiss');
+      if (e.type === 'zap') cy(e.kind === 'brake' ? 'lever' : 'minegate'); if (e.type === 'pit' && e.city) cy(SIM.lineK(w.cityL.lines[e.line]) === 'geyser' ? 'mudblop' : 'canyondrop'); }
+    if (w.cityL && w.cityL.moon) { const mn = (n) => A.play(n); /* v0.9 W5a Moon: rover, asteroid slabs, lunar vents, relay + meteor gate, chasm / moon-lava (real recordings re-used; see SOUNDS.md) */
+      if (e.type === 'zip_grab' && e.cart) { mn('cartgo'); mn('roverrun'); } if (e.type === 'cart_hop') mn('roverhop'); if (e.type === 'cart_jump') { mn('roverhop'); mn('ringwhoosh'); } if (e.type === 'cart_land') mn('railclang'); if (e.type === 'zip_off' && e.cart) mn('cartstop');
+      if (e.type === 'slab_crack') mn('mooncrack'); if (e.type === 'slab_fall') mn('moonfall'); if (e.type === 'cap_bounce') mn(e.boost ? 'ventboost' : 'ventwhoosh');
+      if (e.type === 'zap') mn(e.kind === 'brake' ? 'relay' : 'meteorgate'); if (e.type === 'pit' && e.city) mn(SIM.lineK(w.cityL.lines[e.line]) === 'vent' ? 'lavahiss' : 'moondrop'); }
+    if (w.cityL && w.cityL.island) { const il = (n) => A.play(n); /* v0.9 W10a Tropical Island: skiff, bamboo dock, blowholes, dock switch + tiki gate, shark lagoon / tide pool */
+      if (e.type === 'zip_grab' && e.cart) { il('cartgo'); il('skiffrun'); } if (e.type === 'cart_hop') il('skiffhop'); if (e.type === 'cart_jump') { il('skiffhop'); il('ringwhoosh'); } if (e.type === 'cart_land') il('railclang'); if (e.type === 'zip_off' && e.cart) il('cartstop');
+      if (e.type === 'slab_crack') il('dockcrack'); if (e.type === 'slab_fall') il('dockfall'); if (e.type === 'cap_bounce') il(e.boost ? 'blowboost' : 'blowhiss');
+      if (e.type === 'zap') il(e.kind === 'brake' ? 'docksw' : 'tikigate'); if (e.type === 'pit' && e.city) il(SIM.lineK(w.cityL.lines[e.line]) === 'blowhole' ? 'tideblop' : 'lagoonsplash'); }
+    if (w.cityL && w.cityL.cloud) { const cl = (n) => A.play(n); /* v0.9 W3a Cloud Land: sky glider, wisp clouds, warm updrafts, wind-vane switch + storm-cloud gate, storm abyss */
+      if (e.type === 'zip_grab' && e.cart) { cl('cartgo'); cl('gliderrun'); } if (e.type === 'cart_hop') cl('gliderhop'); if (e.type === 'cart_jump') { cl('gliderhop'); cl('ringwhoosh'); } if (e.type === 'cart_land') cl('railclang'); if (e.type === 'zip_off' && e.cart) cl('cartstop');
+      if (e.type === 'slab_crack') cl('wispcrack'); if (e.type === 'slab_fall') cl('wispfall'); if (e.type === 'cap_bounce') cl(e.boost ? 'updraftboost' : 'updraft');
+      if (e.type === 'zap') cl(e.kind === 'brake' ? 'windvane' : 'stormgate'); if (e.type === 'pit' && e.city) cl(SIM.lineK(w.cityL.lines[e.line]) === 'updraft' ? 'stormzap' : 'stormdrop'); }
+    if (w.cityL && w.cityL.rainbow) { const rb = (n) => A.play(n); /* v0.9 RB1 Rainbow Finale: mixed world moves + prism zaps */
+      if (e.type === 'zip_grab' && e.cart) { rb('cartgo'); rb('gliderrun'); } if (e.type === 'cart_hop') rb('gliderhop'); if (e.type === 'cart_jump') { rb('gliderhop'); rb('ringwhoosh'); } if (e.type === 'cart_land') rb('railclang'); if (e.type === 'zip_off' && e.cart) rb('cartstop');
+      if (e.type === 'slab_crack') rb('wispcrack'); if (e.type === 'slab_fall') rb('wispfall'); if (e.type === 'cap_bounce') rb(e.boost ? 'updraftboost' : 'updraft');
+      if (e.type === 'zap') rb(e.kind === 'brake' ? 'rbswitch' : 'rbgate'); if (e.type === 'pit' && e.city) rb('rbdrop'); }
+    if (e.type === 'pit' && e.lava) A.play('lavafizz'); // v0.9 S1: lava (a real blow recording, low) on top of the pit sound
+    if (e.type === 'shard') { A.play('shard'); toast(t('shard_got')); } // v0.9 S1: the Dare Shard (kept with silver or gold)
+    if (e.type === 'portal_hint') portalHint(); // v0.9 S1: 2 falls in a trap field: the portal tip, once
     if (e.type === 'ring_launch') { A.play('ringlaunch'); A.play('ringwhoosh'); } if (e.type === 'ring_land') A.play('ringland');
     if (e.type === 'cannon_load') A.play('cannonload'); if (e.type === 'cannon_fire') { A.play('cannonfire'); A.play('cannonwhoosh'); } if (e.type === 'cannon_land') A.play('cannonland');
+    if (e.type === 'ski_kick') { A.play('skijump'); A.play('skiwhoosh'); } if (e.type === 'ski_brake' || e.type === 'ski_carve') A.play('iceslip'); if (e.type === 'ski_stop') A.play('skibump'); // v0.9 W8a: the Snow Land run (the real W11 snow / spring / wind / scrape recordings; new ones on SOUNDS.md 'To record later')
     if (e.type === 'ski_on') { A.play('skion'); A.play('skigo'); } if (e.type === 'ski_swish') A.play('skiswish'); if (e.type === 'ski_bump') A.play('skibump'); if (e.type === 'ski_jump') { A.play('skijump'); A.play('skiwhoosh'); } if (e.type === 'ski_land') A.play('skiland');
     if (e.type === 'car_in') A.play('carin'); if (e.type === 'car_go') { A.play('cargo'); A.play('carhum'); } if (e.type === 'car_end') A.play('carend'); if (e.type === 'car_drop') A.play('cardrop'); // v0.8 W12: the cable car (real door / cowbell / wheel / leaf step recordings) // v0.8 W11: the ski slope (real snow step / swish / spring / wind recordings) // v0.8 W10: the coconut cannon (real ball / pop / swish / sponge recordings)
     if (e.type === 'lift_in') { A.play('liftin'); A.play('liftwhoosh'); } if (e.type === 'lift_top') A.play('lifttop'); // v0.8 W9: a storm tube (real vacuum + real wind recordings), a real pop at the top
     if (e.type === 'cart_board') { A.play('cartboard'); A.play('cartgo'); } if (e.type === 'cart_clack') A.play('cartclack'); if (e.type === 'cart_bump') A.play('cartbump'); if (e.type === 'cart_end') A.play('cartstop'); // v0.8 W8: the mine cart (real wood tap, wheel, stomp, spring recordings) // v0.8 W7: a ring pad fires Fox (real spring + real swish), a soft real ting on the landing
     if (e.type === 'raft_splash') { A.play('raftsplash', { gain: Math.min(1, 0.6 + e.v / 25) }); A.play('raftknock'); } // v0.8 W6: a raft goes under (real water splosh + a real wood knock)
-    if (e.type === 'leaf_boost') A.play('leafboost'); if (e.type === 'leaf_kick') A.play('leafkick'); if (e.type === 'leaf_rest') A.play('leafrest');
+    if (e.type === 'leaf_boost') A.play('leafboost'); if (e.type === 'leaf_kick' || e.type === 'leaf_rest') A.play('cannonland'); /* v0.9 W9a: cushion squash (sponge) */
     if (e.type === 'crater_bounce') { A.play('craterbounce'); if (!e.boost) A.play('moonhop', { gain: 0.3 }); } if (e.type === 'crater_boost') A.play('craterboost'); // v0.8 W13: a Moon crater (the real spring, low and slow + the real boing on the boost)
     if (e.type === 'cloud_boost') A.play('cloudboost'); // v0.8 W4: a gust starts in x3 (the real wind recording)
     if (e.type === 'skid' && e.ice) A.play('iceslip'); // v0.8 W3: a slide on the x8 ice (the real scrape recording, pitched up)
@@ -212,13 +240,13 @@ function onEvents(evs) {
       const gold = isNew && worldGold(S.pd, wd);
       A.play(gold ? 'part_gold' : 'part'); toast(gold ? t('part_gold') : t('part_got', { n: partsFound(S.pd, wd), m: partsMax(wd) }));
     }
-    if (e.type === 'bop') { toast(t('poof')); if (e.bad) A.badSound(e.bad); }
+    if (e.type === 'bop') { toast(t('poof')); if (e.bad) A.badSound((worldOf(levelIdOf()) === 'x9' && CITY_BAD[e.bad]) || (worldOf(levelIdOf()) === 'x7' && FAC_BAD[e.bad]) || e.bad); } // v0.9 W7a: factory reskin sound // v0.9 W9a: city reskin sound
     if (e.type === 'checkpoint') { toast(t('checkpoint')); saveCheckpoint(); }
     if (e.type === 'attack_warn') toast(t('atk_' + e.look));
     if (e.type === 'attack') { if (!A.bossSound(e.look)) A.play('attack_' + e.kind); }
-    if (e.type === 'sign' && e.boss && e.i === 0) { toast(t('boss_here_' + w.lvl.world)); if (w.lvl.world === 'rb') A.bossSound('roar'); }
+    if (e.type === 'sign' && e.boss && e.i === 0) { const wd0 = w.lvl.world; toast(t(C.WORLD_MOVES && wd0 === 'x7' ? 'boss_here_x7_w' : 'boss_here_' + wd0)); if (wd0 === 'rb') A.bossSound(C.WORLD_MOVES ? 'roar_w' : 'roar'); }
     if (e.type === 'sign' && e.boss && w.lvl.parade && e.i === w.lvl.parade && (w.paradeWorlds || []).length) { toast(t('parade')); A.play('cheer'); }
-    if (e.type === 'boss_win') { A.laugh(WORLDS[w.lvl.world].voice); if (w.lvl.world === 'x5') A.bossSound('moo'); toast(t('end_' + w.lvl.world)); }
+    if (e.type === 'boss_win') { const wd0 = w.lvl.world; if (C.WORLD_MOVES) A.bossSound('dizzy'); else A.laugh(WORLDS[wd0].voice); if (wd0 === 'x5') A.bossSound('moo'); toast(t(C.WORLD_MOVES ? 'end_' + wd0 + '_w' : 'end_' + wd0)); }
     if (e.type === 'finish') { G.over = true; setTimeout(() => finish(), 1400); }
     if (e.type === 'boss_done') { G.over = true; setTimeout(() => bossWin(), 300); }
   }
@@ -228,22 +256,61 @@ function moveTips(w) {
   if (G.firstEver || w.boss) return;
   const tips = S.pd.progress.tips || (S.pd.progress.tips = {}), f = w.fox;
   const hh = $('.hhint', G.scr), hintOpen = !!(hh && !hh.classList.contains('hidden')); // v0.7e: no move tip while the hint box is open (it waits, it is not marked seen)
-  const once = (k) => { if (tips[k] || hintOpen) return false; tips[k] = 1; store.saveProgress(S.pd); tip(t('tip_' + k)); return true; };
+  const once = (k, key = k) => { if (tips[k] || hintOpen) return false; tips[k] = 1; store.saveProgress(S.pd); G.tipNextKey = key; tip(t('tip_' + k)); return true; };
   // v0.8 W1 'try it': once, the first time Fox stands where the world's own moves work
-  const wk = SIM.worldKind(w), tk = wk === 'heavy' ? 'heavy' : wk; // v0.8 W2: one 'try it' tip per world move (moon, heavy)
+  const wk = SIM.worldKind(w), tk = wk === 'heavy' ? 'heavy' : wk === 'leaf' && w.lvl.world === 'x9' ? 'cushion' : wk === 'meadow' || wk === 'canyon' || wk === 'island' || wk === 'rainbow' ? null : wk; // v0.9 W2a: the meadow has only its section tips (zip, caps, vines) // v0.9 W9a: Night City: the leaf piles are striped bounce cushions (own tip) // v0.8 W2: one 'try it' tip per world move (moon, heavy)
   // v0.8 W9: a 2nd move (x7 lift tubes) has its own tip: first, when a live tube is 0-22 T ahead; the world's own tip then waits until 4 s after it (no overlap)
   // v0.8 W10: the same for the x10 coconut cannon (key 'cannon'); one helper for both 2nd moves
-  const sm = w.lifts && SIM.liftLive(w) ? { k: 'lift', xs: w.lifts.map((l) => l.x) } : w.cannons && SIM.cannonLive(w) ? { k: 'cannon', xs: w.cannons.map((c) => c.x) } : w.skis && SIM.skiLive(w) ? { k: 'ski', xs: w.skis.filter((s) => s.state === 'park').map((s) => s.x0) } : w.cars && SIM.carLive(w) ? { k: 'car', xs: w.cars.filter((c) => c.state === 'wait').map((c) => c.x) } : w.craters && !w.movesOff && w.moves ? { k: 'crater', xs: (w.lvl.craters.pads || []) } : null; // v0.8 W13: + the x5 Moon craters (key 'crater') // v0.8 W12: + the x9 cable car (key 'car') // v0.8 W11: + the x8 ski slope (key 'ski')
-  if (sm && !tips[sm.k] && w.ph && w.ph.k > 0.95 && f.ground && !f.inCannon && !f.inCar && sm.xs.some((x) => x > f.x && x < f.x + 22)) { if (once(sm.k)) G.liftTipT = w.timer; return; }
+  const sm = w.cityL && SIM.cityLive(w) ? facTipOf(w, f) /* v0.9 W7a: the factory crane tip; W7b: one tip per section kind (crane, rings, pile) */ : w.lifts && SIM.liftLive(w) ? { k: 'lift', xs: w.lifts.map((l) => l.x) } : w.cannons && SIM.cannonLive(w) ? { k: 'cannon', xs: w.cannons.map((c) => c.x) } : w.skis && SIM.skiLive(w) ? { k: 'ski', xs: w.skis.filter((s) => s.state === 'park').map((s) => s.x0) } : w.cars && SIM.carLive(w) ? { k: 'car', xs: w.cars.filter((c) => c.state === 'wait').map((c) => c.x) } : w.craters && !w.movesOff && w.moves ? { k: 'crater', xs: (w.lvl.craters.pads || []) } : null; // v0.8 W13: + the x5 Moon craters (key 'crater') // v0.8 W12: + the x9 cable car (key 'car') // v0.8 W11: + the x8 ski slope (key 'ski')
+  if (sm && !tips[sm.k] && w.ph && w.ph.k > 0.95 && (f.ground || (sm.k === 'pile' && sm.early)) && !f.inCannon && !f.inCar && sm.xs.some((x) => x > f.x && x < f.x + (sm.ahead || 22))) { if (once(sm.k)) G.liftTipT = w.timer; return; }
   if (sm && tk && !tips[tk] && (!tips[sm.k] || (G.liftTipT != null && w.timer - G.liftTipT < 240) || sm.xs.some((x) => x > f.x - 2 && x < f.x + 22) || f.launch || f.inCannon || f.ski || f.inCar || !f.ground || (f.on && f.on.lift))) return;
-  if (tk && !tips[tk] && !w.movesOff && w.ph && w.ph.k > 0.95 && f.ground && (w.timer > 30 || wk === 'leaf' || wk === 'raft' || wk === 'ring' || wk === 'cart') && (wk !== 'ice' || f.ice > 0.95) && (wk !== 'wind' || f.wind > 1) && (wk !== 'ring' || (w.rings && w.rings.some((s) => s.pads[0][0] > f.x && s.pads[0][0] < f.x + 22))) && (wk !== 'cart' || (w.carts && w.carts.some((c) => c.state === 'park' && c.x > f.x && c.x < f.x + 22))) && (wk !== 'raft' || (w.rafts && w.rafts.some((r) => r.x0 > f.x && r.x0 < f.x + 22))) && (wk !== 'leaf' || (w.leaves && (w.lvl.leaves.piles || []).some((x) => x > f.x - 1 && x < f.x + 6)))) return once(tk); // v0.8 W5: the leaf tip just before a pile // v0.8 W3: the ice tip only while Fox stands on ice; W4: the wind tip in a gust
-  if (!tips.slide && f.ground && SIM.solidsAt(w).some((s) => s.x0 > f.x + 1 && s.x0 < f.x + 6 && s.bot >= f.y + 0.7 && s.bot <= f.y + 1.2 && s.top - s.bot < 2)) return once('slide');
+  if (tk && !tips[tk] && !w.movesOff && w.ph && w.ph.k > 0.95 && f.ground && (w.timer > 30 || wk === 'leaf' || wk === 'raft' || wk === 'ring' || wk === 'portal' || wk === 'cart') && (wk !== 'ice' || f.ice > 0.95) && (wk !== 'wind' || f.wind > 1) && (wk !== 'ring' || (w.rings && w.rings.some((s) => s.pads[0][0] > f.x && s.pads[0][0] < f.x + 22))) && (wk !== 'portal' || (w.portals && SIM.portalLive(w) && w.portals.some((s) => s.ring > f.x && s.ring < f.x + 22))) && (wk !== 'cart' || (w.carts && w.carts.some((c) => c.state === 'park' && c.x > f.x && c.x < f.x + 22))) && (wk !== 'raft' || (w.rafts && w.rafts.some((r) => r.x0 > f.x && r.x0 < f.x + 22))) && (wk !== 'leaf' || (w.leaves && (w.lvl.leaves.piles || []).some((x) => x > f.x - 1 && x < f.x + 6)))) return once(tk); // v0.8 W5: the leaf tip just before a pile // v0.8 W3: the ice tip only while Fox stands on ice; W4: the wind tip in a gust
+  if (w.snowL && !tips.snowski && SIM.snowLive(w) && f.sk && f.ground) return once('snowski'); // v0.9 W8a: the ski run, once
+  if (w.pbays && !tips.pbay && f.ground && w.bays.some((b) => b.portal && SIM.portalBay(w, b) && b.state === 'ask' && f.x > b.sign && f.x < b.plats[0] - 1)) return once('pbay'); // v0.9 S1: answer portals, once
+  if (!tips.slide && f.ground && SIM.solidsAt(w).some((s) => s.x0 > f.x + 1 && s.x0 < f.x + 6 && s.bot >= f.y + 0.7 && s.bot <= f.y + 1.2 && s.top - s.bot < 2)) { if (hintOpen) return false; tips.slide = 1; store.saveProgress(S.pd); tip(t('tip_' + slideTipKey(w.lvl.world))); return true; } // v0.9 S3: per-world slide wording; the seen flag stays tips.slide (safe save)
   if (!tips.dj && !f.ground && f.held && f.vy < 2 && f.vy > -1 && !f.dj && f.jy !== null) return once('dj');
   if (!tips.glide && !f.ground && f.vy < -9 && !f.glide && f.dj) return once('glide');
 }
+// v0.9 S2: the first blaster charge: 'Blaster! Right answers charge it. Zap the rocks!' (once per player)
+// v0.9 W7b: the next factory section ahead picks the tip key ('crane', 'rings', 'pile'; a press corridor uses the slide tip); Night City keeps 'gondola'
+const FAC_TIP = { crane: 'crane', rings: 'rings', pile: 'pile', zip: 'zip', caps: 'caps', cart: 'railcart', crumble: 'crumble', geyser: 'geyser', rover: 'lunarrover', pads: 'moonpads', vent: 'moonvent', skiff: 'surfskiff', dock: 'bamboodock', blowhole: 'blowhole', glider: 'skyglider', wisp: 'wispcloud', updraft: 'updraft' }; /* v0.9 W4a: + the Red Canyon cart (own key: the W8 cart tip was about rocks), crumbling bridge and geysers */ // v0.9 W2a: + the meadow zip-line and mushroom caps (meadow rings = 'vines')
+const facTipK = (w, l) => (w.cityL.mead && SIM.lineK(l) === 'rings' ? 'vines' : FAC_TIP[SIM.lineK(l)]);
+function facTipOf(w, f) {
+  const ls = w.cityL.lines; if (!w.cityL.fac) return { k: 'gondola', xs: ls.map((l) => l.g0) };
+  const nx = ls.find((l) => l.b > f.x), k = nx && facTipK(w, nx); if (!k) return null;
+  // W7b fix 2: the pile tip comes early, before the pile's drop zone (from the conveyor's left end, g0 - 3) is on screen, even while the section before is still on
+  const piles = ls.filter((l) => SIM.lineK(l) === 'pile' && l.b > f.x && pileZoneOffScreen(l));
+  if (piles.length && k !== 'pile' && (S.pd.progress.tips || {})[k]) return { k: 'pile', xs: piles.map((l) => l.g0 - 3), ahead: 40, early: true }; // (only once the tip of the section before is seen)
+  return { k, xs: ls.filter((l) => facTipK(w, l) === k).map((l) => (SIM.lineK(l) === 'pile' ? l.a + 2 : l.g0)) };
+}
+// W7b fix 2: true while no part of the pile's drop zone (the overhead conveyor from g0 - 3) is inside the view (view = 20 T from the camera)
+function pileZoneOffScreen(l) { const c = viewCam(); return l.g0 - 3 >= c.x + VW / 48 - 0.2 || Math.max(l.g1 + 1.2, l.cols[2] + 1.5) <= c.x + 0.2; } // (conveyor drawn from g0 - 3 to g1 + 1.2)
+function pileZoneVisible() { // W7b fix 2: a factory pile's drop zone (conveyor from g0 - 3, lamps, crates) is inside the view
+  const w = G && G.w; return !!(w && w.cityL && w.cityL.fac && SIM.cityLive(w) && w.cityL.lines.some((l) => SIM.lineK(l) === 'pile' && !pileZoneOffScreen(l))); }
+const TIP_MIN_READ = 2000; // ms: a tip cut by the pile after less than this comes back once the pile is off screen
+function pileTipGuard() { // W7b fix 2: no tip box (pile tip, magnet boots tip, ...) stays while a pile drop zone is on screen, so no tip covers the crates or their red warning lights;
+  // a tip that wanted to show then waits (G.tipHold) and shows once the pile is off screen again (the pile tip itself is not repeated: it had its early window before the pile)
+  const n = G && G.scr && $('.htip', G.scr); if (!n || !G.w || !G.w.cityL) return;
+  if (G.w.cityL.mead || G.w.cityL.canyon || G.w.cityL.moon || G.w.cityL.island || G.w.cityL.cloud || G.w.cityL.rainbow) { // v0.9 W2a (the pile guard idea; W4a: the canyon too): a tip with no place clear of Fox and every warning is hidden and waits (G.tipHold); it comes back once a clear place exists
+    if (n.classList.contains('show')) { if (G.tipBlocked) { n.classList.remove('show'); clearTimeout(G.tipT); if (performance.now() - (G.tipShownAt || 0) < TIP_MIN_READ) G.tipHold = { text: n.textContent, key: G.tipKey }; } return; }
+    if (G.tipHold && G.w.mode === 'play') { const d = G.tipHold; n.textContent = d.text; tipDodge(G.scr, true); if (!G.tipBlocked) { G.tipHold = null; G.tipNextKey = d.key; tip(d.text); } }
+    return; }
+  if (pileZoneVisible()) {
+    if (n.classList.contains('show')) { n.classList.remove('show'); clearTimeout(G.tipT);
+      if (G.tipKey !== 'pile' && performance.now() - (G.tipShownAt || 0) < TIP_MIN_READ) G.tipHold = { text: n.textContent, key: G.tipKey }; }
+    return; }
+  if (G.tipHold && !n.classList.contains('show') && G.w.mode === 'play') { const d = G.tipHold; G.tipHold = null; G.tipNextKey = d.key; tip(d.text); } }
+
+function blastTip() { const tips = S.pd.progress.tips || (S.pd.progress.tips = {}); if (tips.blaster) return; tips.blaster = 1; store.saveProgress(S.pd); tip(t(G && G.w && G.w.snowL ? 'tip_blaster_snow' : G && G.w && G.w.cityL ? (G.w.cityL.rainbow ? 'tip_blaster_rainbow' : G.w.cityL.cloud ? 'tip_blaster_cloud' : G.w.cityL.island ? 'tip_blaster_island' : G.w.cityL.moon ? 'tip_blaster_moon' : G.w.cityL.canyon ? 'tip_blaster_canyon' : G.w.cityL.mead ? 'tip_blaster_meadow' : G.w.cityL.fac ? 'tip_blaster_factory' : 'tip_blaster_city') : 'tip_blaster')); /* v0.9 W7a: factory wording */ } // v0.9 W8a: Snow Land wording (the seen flag stays tips.blaster)
+// v0.9 S1: after 2 falls in one trap field: 'Portal's open. Take it.' (once per player)
+function portalHint() { const tips = S.pd.progress.tips || (S.pd.progress.tips = {}); if (tips.portal2) return; tips.portal2 = 1; store.saveProgress(S.pd); tip(t('tip_portal2')); }
 function tip(text) {
   const n = $('.htip', G.scr); if (!n) return;
-  n.textContent = text; tipFit(G.scr); n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); A.play('focus', { gain: 0.6 }); clearTimeout(G.tipT); G.tipT = setTimeout(() => n.classList.remove('show'), 4300);
+  if (pileZoneVisible()) { G.tipHold = { text, key: G.tipNextKey || null }; G.tipNextKey = null; return; } // W7b fix 2: waits until the pile drop zone is off screen
+  G.tipShownAt = performance.now();
+  G.tipKey = G.tipNextKey || null; G.tipNextKey = null; n.textContent = text; tipFit(G.scr);
+  if (G.tipBlocked && G.w && G.w.cityL && (G.w.cityL.mead || G.w.cityL.canyon || G.w.cityL.moon || G.w.cityL.island || G.w.cityL.cloud || G.w.cityL.rainbow)) { n.classList.remove('show'); G.tipHold = { text, key: G.tipKey }; return; } // v0.9 W2a: it would cover a warning or Fox: it waits
+  n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); A.play('focus', { gain: 0.6 }); clearTimeout(G.tipT); G.tipT = setTimeout(() => n.classList.remove('show'), 4300);
 }
 // v0.7a (A2): a miss saves the fact at once, but its attempt row waits until the Fix-it card is solved, so it can carry cardWrong (0 or 1 wrong taps on the card)
 function saveAnswer(wrong = false) {
@@ -274,14 +341,15 @@ function tipDodge(scr, force = false) {
   const n = $('.htip', scr); if (!n || G.tipBase === undefined || (!force && !n.classList.contains('show'))) return;
   const fb = foxBox(), cv = $('.cv', scr); let top = G.tipBase, left = '', mw = '';
   if (fb && cv) {
-    const cr = cv.getBoundingClientRect(), box = (n.offsetParent || scr).getBoundingClientRect(), k = cr.width / VW, m = 8;
+    const cr = cv.getBoundingClientRect(), box = (n.offsetParent || scr).getBoundingClientRect(), k = cr.width / VW, m = 8 + 10 * Math.max(0, 1 - k); // W7b fix 2: the 10 px pop-in drop is in page px, so on small stages (phone) it is more game px
     const fx0 = cr.left - box.left + fb.x0 * k, fx1 = cr.left - box.left + fb.x1 * k, fy0 = cr.top - box.top + fb.y0 * k, fy1 = cr.top - box.top + fb.y1 * k;
+    const wb = warnBoxes().map((b) => [cr.left - box.left + b.x0 * k, cr.left - box.left + b.x1 * k, cr.top - box.top + b.y0 * k, cr.top - box.top + b.y1 * k]); // v0.9 W2a: the meadow warnings (danger signs, a pike about to snap, the green ring) are kept clear too
     const fit = (t, l, w) => { n.style.left = l; n.style.maxWidth = w; const h = n.offsetHeight, wd = n.offsetWidth, cx = l ? parseFloat(l) : box.width / 2, x0 = cx - wd / 2, x1 = cx + wd / 2;
-      return t >= 0 && t + h <= box.height && !(fx1 > x0 - m && fx0 < x1 + m && fy1 > t - m - 10 && fy0 < t + h + m); }; // 10: the bubble floats up from 10 px lower as it appears
+      return t >= 0 && t + h <= box.height && !(fx1 > x0 - m && fx0 < x1 + m && fy1 > t - m - 10 && fy0 < t + h + m) && !wb.some(([a, b, c, d]) => b > x0 - m && a < x1 + m && d > t - m - 10 && c < t + h + m); }; // 10: the bubble floats up from 10 px lower as it appears
     const h0 = (n.style.left = '', n.style.maxWidth = '', n.offsetHeight), room = box.width - fx1 - 2 * m;
     const cands = [[G.tipBase, '', ''], [Math.round(fy1 + m + 10), '', ''], [Math.round(fy0 - m - h0), '', '']];
     if (room > box.width * 0.3) cands.push([G.tipBase, Math.round(fx1 + m + room / 2) + 'px', Math.floor(room) + 'px'], [Math.max(4, Math.round(G.tipBase * 0.5)), Math.round(fx1 + m + room / 2) + 'px', Math.floor(room) + 'px']);
-    const c = cands.find((q) => fit(...q)) || cands[0]; [top, left, mw] = c;
+    const c0 = cands.find((q) => fit(...q)); G.tipBlocked = !c0 && wb.length > 0; const c = c0 || cands[0]; [top, left, mw] = c; // v0.9 W2a: no clear place while a warning is in the way: the guard hides the tip (it waits)
   }
   if (n.style.left !== left) n.style.left = left; if (n.style.maxWidth !== mw) n.style.maxWidth = mw;
   if (G.tipTop !== top) { n.style.top = top + 'px'; G.tipTop = top; }
@@ -310,7 +378,7 @@ function hudFit(scr) {
 }
 function hud() {
   const w = G.w, scr = G.scr;
-  G.hudN = (G.hudN || 0) + 1; if (G.hudN % 10 === 1) hudFit(scr); else tipDodge(scr); // v0.8 W6: the tip bubble moves off Fox every frame
+  G.hudN = (G.hudN || 0) + 1; if (G.hudN % 10 === 1) { hudFit(scr); tipDodge(scr); } else tipDodge(scr); pileTipGuard(); // W7b fix 2: the tip also dodges Fox on hudFit frames (1 frame of overlap on the phone) // v0.8 W6: the tip bubble moves off Fox every frame; W7b fix 2: the pile tip goes before its drop zone is on screen
   if (w.pad) { // v0.7e: with the pad help on, the answer shows in faint digits and the child types over them
     const pt = $('.padlayer .ptyped', scr), P = w.pad, ans = String(P.q.c), gh = P.help && ans.startsWith(P.txt) ? ans.slice(P.txt.length) : '', key = P.txt + '|' + gh;
     if (pt && pt.dataset.k !== key) { pt.dataset.k = key; pt.innerHTML = esc(P.txt) + (gh ? `<span class="pghost" aria-hidden="true">${esc(gh)}</span>` : ''); }
@@ -341,6 +409,8 @@ function hud() {
   }
   else { $('.htime', scr).classList.add('hidden'); $('.hbest', scr).classList.add('hidden'); qd.classList.add('hidden'); const bb = $('.hbops', scr), n = w.boss.bops + ':' + (G.ctx.left ? G.ctx.left() : 0); if (bb.dataset.n !== n) { bb.dataset.n = n; bb.innerHTML = Array.from({ length: Math.max(C.BOSS_BOPS, w.boss.bops + (G.ctx.left ? G.ctx.left() : 0) + (w.boss.q ? 1 : 0)) }, (_, i) => `<i class="${i < w.boss.bops ? 'on' : ''}"></i>`).join(''); } }
   const ac = $('.hacorn b', scr), an = String(w.acorns); if (ac.textContent !== an) ac.textContent = an;
+  { const hz = $('.hblast', scr), bn = SIM.blasterLive(w) ? String(w.blast || 0) : ''; if (hz && hz.dataset.n !== bn) { hz.dataset.n = bn; hz.classList.toggle('hidden', !bn); [...hz.children].forEach((e, i) => e.classList.toggle('on', i < +bn)); hz.classList.toggle('full', +bn >= C.PORTAL.BLAST.MAX); hz.setAttribute('aria-label', `${t('blaster')} ${bn || 0}/${C.PORTAL.BLAST.MAX}`); } if (hz && G.blastPop) { G.blastPop = false; hz.classList.remove('pop'); void hz.offsetWidth; hz.classList.add('pop'); } } // v0.9 S2: the blaster charge (3 teal pips)
+  { const zb = $('.zapb', scr); if (zb) { const live = SIM.blasterLive(w); zb.classList.toggle('hidden', !live); if (live) { zb.classList.toggle('glow', SIM.blastGlow(w)); zb.classList.toggle('dim', SIM.blastDim(w)); zb.classList.toggle('on', !!(input.bits() & SIM.BITS.zap)); } } } // v0.9 S4: ZAP button (world moves only): glow = charge + target in range; dim = 0 charges or bay rule
   const hp = $('.hpow', scr);
   if (w.power) { if (hp.dataset.p !== w.power) { hp.dataset.p = w.power; hp.innerHTML = ''; hp.appendChild(iconCanvas(w.power, 34)); } hp.style.setProperty('--k', String(Math.max(0, w.powerT / C.POWER_S))); hp.classList.add('show'); }
   else if (hp.dataset.p) { hp.dataset.p = ''; hp.innerHTML = ''; hp.classList.remove('show'); }
@@ -359,7 +429,7 @@ function showCard(card) {
   const tb = cardTable(G.levelId, q.factId), k = q.a === tb ? q.b : q.a, sc = strategyCard(tb, k);
   const plain = sc.kind === 'one' || sc.kind === 'ten';
   const lines = sc.kind === 'one' ? [t('card_dots')] : strategyLines({ ...sc, c: '?' }, q); // v0.7d: 'ten' shows its trick text too
-  const node = el(`<div class="almost strategy fix"><h2>${t(card.typed ? 'pad_wrong' : 'fix_title')}</h2><p class="cf">${esc(t('card_fact', { a: tb, b: k, c: '?' }))}</p>
+  const node = el(`<div class="almost strategy fix"><h2>${t(card.typed ? 'pad_wrong' : 'fix_title')}</h2><p class="cf">${esc(t('fact', { a: tb, b: k, c: tb * k }))}</p>
     <p class="strat">${lines.map(esc).join('<br>')}</p><div class="cdots ${plain ? 'plain' : 'split'}"></div>
     <div class="fixbtns">${card.opts.map((v, i) => `<button class="fixb" data-k="${i}" aria-label="${v}"><small>${i + 1}</small>${v}</button>`).join('')}</div>
     <p class="cgo">${t('card_pick')}</p></div>`);
@@ -510,6 +580,7 @@ async function finish() {
   if (earned) delete rec.testOnly; else rec.testOnly = true; // unlocks are never removed, so not unlocked = never earned
   const nx = nextLevel(levelId); if (earned && nx && !sc.unlocked.includes(nx)) sc.unlocked.push(nx);
   recordLevel(sc, levelId, w.answers); // L1 misses come back in L2
+  if (w.shards && w.shards.length && m >= 2) { const sh = pd.progress.shards || (pd.progress.shards = {}); sh[levelId] = [...new Set([...(sh[levelId] || []), ...w.shards])].sort(); } // v0.9 S1 (PLAN R2): a Shard is kept only with silver or gold
   pd.run = null; store.saveRun(pd);
   let ghost = null;
   if (isBest && !Gs.resume && !hardRun) { ghost = { samples: Gs.samples, steps, lay: Gs.lid }; pd.ghosts[ghostKey(levelId, Gs.lid)] = ghost; }
@@ -539,7 +610,7 @@ function results({ hardRun = false, perfect = false, acornsBefore = null, levelI
     <div class="fuelslot"></div>
     ${missed.length ? `<div class="lookagain"><h3>${t('look_again')}</h3><div class="las"></div></div>` : ''}
     ${jb ? `<div class="jbox"><p class="small">${t('jump_boss_line')}</p><button class="btn alt jumpboss">${t('jump_boss')}</button></div>` : ''}
-    <div class="row"><button class="btn alt again">${t('replay')}</button>${nx ? `<button class="btn go nextb">${t('next_level')}</button>` : ''}<button class="btn alt tomap">${t('to_map')}</button></div></div></div>`);
+    <div class="row res-actions">${nx ? `<button class="btn go nextb">${t('next_level')}</button>` : `<button class="btn go again">${t('replay')}</button>`}<button class="btn alt tomap">${t('to_map')}</button></div></div></div>`);
   if (isBest && oldBest !== null) { const c = el('<div class="confetti"></div>'); scr.appendChild(c); }
   // v0.6b (B8): the Squad fuel bar fills with this level's acorns and sparks; a newly opened look is named (and put on)
   const fresh = newLooks(S.pd); if (fresh.length) { store.saveProgress(S.pd); setView({ looks: wearing(S.pd) }); }
@@ -550,7 +621,7 @@ function results({ hardRun = false, perfect = false, acornsBefore = null, levelI
     removeEventListener('keydown', key); exit(jb); });
   const las = $('.las', scr);
   if (las) for (const id of missed.slice(0, 3)) { const [a, b] = parseFact(id); const tb = tableFor(levelId, id); const [x, y] = a === tb ? [a, b] : [b, a]; const n = el(`<div class="la"><b>${t('fact', { a: x, b: y, c: x * y })}</b></div>`); n.appendChild(dots(x, y, { max: 140, maxH: 40 })); las.appendChild(n); }
-  $('.again', scr).addEventListener('click', () => { A.play('ui_tap'); again(); });
+  const agb = $('.again', scr); if (agb) agb.addEventListener('click', () => { A.play('ui_tap'); again(); });
   $('.tomap', scr).addEventListener('click', () => { A.play('ui_tap'); exit(); });
   const nb = $('.nextb', scr); if (nb) nb.addEventListener('click', () => { A.play('ui_tap'); exit(nx); });
   try { (nb || $('.again', scr)).focus({ preventScroll: true }); } catch { /* fine */ } // v0.5a: Next is already selected
@@ -609,7 +680,7 @@ async function bossWin() {
   if (wd === 'rb') return finale(Gs);
   A.play('cheer');
   const pa = art(['part', wd]), gold = worldGold(pd, wd), share = !!SHARE_TABLES[wd];
-  const scr = show('bosswin', `<div class="bw"><h1>${t('boss_win')}</h1><div class="bwrow"><div class="bwfox"></div><div class="bwboss">${bossImg(wd, 'friendly', 'bwimg')}</div></div><p class="bwline">${t('end_' + wd)}</p>
+  const scr = show('bosswin', `<div class="bw"><h1>${t(C.WORLD_MOVES ? 'boss_ko' : 'boss_win')}</h1><div class="bwrow"><div class="bwfox"></div><div class="bwboss">${C.WORLD_MOVES ? '<span class="dizzy-stars" aria-hidden="true">★ ★ ★</span>' : ''}${bossImg(wd, 'friendly', 'bwimg')}</div></div><p class="bwline">${t(C.WORLD_MOVES ? 'end_' + wd + '_w' : 'end_' + wd)}</p>
     <p class="bwpart">${pa ? `<img class="bwpimg ${gold ? 'gold' : ''}" src="${pa.img.src}" alt="">` : ''}${t('part_added_' + wd)} ${gold ? t('part_is_gold') : t('parts_n', { n: partsFound(pd, wd), m: partsMax(wd) })}</p>
     ${friendNew ? `<p class="bwfriend">${t('friend_line')}</p>` : ''}
     <div class="row">${share ? `<button class="btn alt sharedoor">${t('share_door')}</button>` : ''}<button class="btn go tomap">${t('to_map')}</button></div></div>`);
@@ -637,15 +708,15 @@ function launch(Gs, then) {
 function finaleParade(Gs) {
   A.play('fanfare_win'); setTimeout(() => A.play('cheer'), 900);
   const friends = ['rb', 'x2', 'x10', 'x5', 'x3', 'x4', 'x9', 'x6', 'x8', 'x7'].map((wd, i) => `<span class="pf pf${i}">${bossImg(wd, 'friendly', 'pfimg')}</span>`).join('');
-  const scr = show('finale', `<div class="fin" role="dialog" aria-label="${t('fin_title')}"><div class="confetti"></div><h1>${t('fin_title')}</h1><p class="finline">${t('end_rb')}</p>
+  const scr = show('finale', `<div class="fin" role="dialog" aria-label="${t('fin_title')}"><div class="confetti"></div><h1>${t('fin_title')}</h1><p class="finline">${t(C.WORLD_MOVES ? 'end_rb_w' : 'end_rb')}</p>${C.WORLD_MOVES ? `<p class="fincred">${t('fin_credits')}</p>` : ''}
     <div class="parade">${friends}</div><div class="finfox"></div><p class="finskip">${t('fin_skip')}</p></div>`);
   $('.finfox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 96 : 170, 'joy'));
-  let done = false; const go = () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('keydown', key); A.play('ui_tap'); Gs.exit(null, { boss: true }); };
+  let done = false; const go = () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('keydown', key); A.play('ui_tap'); Gs.exit(null, { boss: true, finale: true }); };
   const key = (e) => { e.preventDefault(); go(); };
   setTimeout(() => { if (!done) { scr.addEventListener('click', go); addEventListener('keydown', key); } }, 400); // a short guard so the last jump press does not skip it
   const tm = setTimeout(go, 12000);
 }
-export function levelTitle(id) { return t('lv_' + id); }
+export function levelTitle(id) { if (C.WORLD_MOVES && id === 'rb-L1') return t('lv_rb_tour'); if (C.WORLD_MOVES && id === 'rb-L2') return t('lv_rb_mix'); if (C.WORLD_MOVES && id === 'rb-L3') return t('lv_rb_centre'); return t('lv_' + id); }
 export { fmtTarget };
 export const live = () => G;
 // v0.6b (B8) Squad fuel bar (also used on the map and the fuel screen): fills from 'from' acorns to 'to' acorns
