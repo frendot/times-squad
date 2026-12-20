@@ -18,6 +18,47 @@ export async function loadStrings(want = 'en') {
   if (typeof document !== 'undefined') document.documentElement.lang = S.strings.lang === 'de' ? 'de-CH' : 'en';
 }
 // A times fact as text: "7 x 8" in English, "7 · 8" in German (Swiss school notation).
+
+// v1.2.0-c Milestone C: unified question formatting across HUD, signs, number pad, and Fix-it cards.
+// Missing-factor equations always use strict Swiss middle dot '·'; division always uses strict Swiss ':'.
+export function qPrompt(q) {
+  if (!q) return '?';
+  if (q.form === 'div') return `${q.dividend} : ${q.divisor} = ?`;
+  if (q.form === 'mr') return `${q.shownA} · ? = ${q.prod}`;
+  if (q.form === 'ml') return `? · ${q.shownB} = ${q.prod}`;
+  return `${fx(q.a, q.b)} = ?`;
+}
+export function qPromptShort(q) {
+  if (!q) return '?';
+  if (q.form === 'div') return `${q.dividend} : ${q.divisor}`;
+  if (q.form === 'mr') return `${q.shownA} · ? = ${q.prod}`;
+  if (q.form === 'ml') return `? · ${q.shownB} = ${q.prod}`;
+  return fx(q.a, q.b);
+}
+export function qPromptHtml(q) {
+  if (!q) return '?';
+  const box = '<span class="mfbox" aria-label="?">?</span>';
+  if (q.form === 'div') return `${esc(q.dividend)} : ${esc(q.divisor)} = ?`;
+  if (q.form === 'mr') return `${esc(q.shownA)} · ${box} = ${esc(q.prod)}`;
+  if (q.form === 'ml') return `${box} · ${esc(q.shownB)} = ${esc(q.prod)}`;
+  return `${esc(fx(q.a, q.b))} = ?`;
+}
+export function qSolved(q) {
+  if (!q) return '';
+  if (q.form === 'div') return `${q.dividend} : ${q.divisor} = ${q.ans}`;
+  if (q.form === 'mr') return `${q.shownA} · ${q.ans} = ${q.prod}`;
+  if (q.form === 'ml') return `${q.ans} · ${q.shownB} = ${q.prod}`;
+  return `${fx(q.a, q.b)} = ${q.c}`;
+}
+export function qSolvedHtml(q) {
+  if (!q) return '';
+  const hi = `<span class="mfhi">${esc(q.ans)}</span>`;
+  if (q.form === 'div') return `${esc(q.dividend)} : ${esc(q.divisor)} = ${hi}`;
+  if (q.form === 'mr') return `${esc(q.shownA)} · ${hi} = ${esc(q.prod)}`;
+  if (q.form === 'ml') return `${hi} · ${esc(q.shownB)} = ${esc(q.prod)}`;
+  return `${esc(fx(q.a, q.b))} = ${esc(q.c)}`;
+}
+
 export const fx = (a, b) => fill(S.strings ? S.strings.kid.fact_q : '{a} x {b}', { a, b });
 const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (k in v ? String(v[k]) : '{' + k + '}'));
 export const t = (key, v) => fill(S.strings.kid[key] ?? key, v);
@@ -75,3 +116,55 @@ export function dots(rows, cols, { max = 300, maxH = 220, cls = '', fade = null 
   return n;
 }
 export const noop = () => {};
+
+// v1.5.0: Crisp non-blocking voice text-pop fallback (when no real human recording is present).
+// Positioned cleanly below the HUD top band with pointer-events: none; dynamically separated from .htip so they never overlap.
+let vpopTm = null;
+export function layoutVoicePop(host = null) {
+  const root = host || document.querySelector('.stage') || document.getElementById('app') || document.body;
+  if (!root) return;
+  const elPop = root.querySelector('.vpop');
+  if (!elPop) return;
+  const rHost = root.getBoundingClientRect();
+  const hud = root.querySelector('.hud');
+  const htip = root.querySelector('.htip.show');
+  let topPx = 56;
+  if (hud) {
+    const rHud = hud.getBoundingClientRect();
+    if (rHud.height > 0) topPx = Math.max(54, Math.ceil(rHud.bottom - rHost.top) + 10);
+  }
+  elPop.style.setProperty('--vpop-top', topPx + 'px');
+  if (htip) {
+    const popH = Math.max(32, Math.ceil(elPop.getBoundingClientRect().height || 34));
+    const needTipTop = topPx + popH + 10;
+    const curTipTop = htip.getBoundingClientRect().top - rHost.top;
+    if (curTipTop < needTipTop) { htip.style.setProperty('--htip-top', needTipTop + 'px'); htip.style.top = needTipTop + 'px'; }
+  }
+}
+export function showVoicePop({ id = '', text = '', category = 'system' } = {}) {
+  if (!text) return;
+  const host = document.querySelector('.stage') || document.getElementById('app') || document.body;
+  if (!host) return;
+  let elPop = host.querySelector('.vpop');
+  if (!elPop) {
+    elPop = document.createElement('div');
+    elPop.className = 'vpop';
+    elPop.setAttribute('role', 'status');
+    elPop.setAttribute('aria-live', 'polite');
+    host.appendChild(elPop);
+  }
+  elPop.dataset.vo = id;
+  elPop.dataset.cat = category;
+  elPop.textContent = text;
+  elPop.classList.remove('on');
+  layoutVoicePop(host);
+  void elPop.offsetWidth;
+  elPop.classList.add('on');
+  layoutVoicePop(host);
+  clearTimeout(vpopTm);
+  vpopTm = setTimeout(() => {
+    if (elPop) elPop.classList.remove('on');
+    const htip = host.querySelector('.htip');
+    if (htip) htip.style.removeProperty('--htip-top');
+  }, 2300);
+}

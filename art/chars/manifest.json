@@ -1,0 +1,52 @@
+{
+ "frameW": 256,
+ "frameH": 256,
+ "anchor": [
+  0.5,
+  0.94
+ ],
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "fps": 6
+  },
+  "run": {
+   "frames": 8,
+   "fps": 14
+  },
+  "jump": {
+   "frames": 2,
+   "fps": 10
+  },
+  "fall": {
+   "frames": 2,
+   "fps": 10
+  },
+  "spin": {
+   "frames": 4,
+   "fps": 16
+  },
+  "slide": {
+   "frames": 2,
+   "fps": 10
+  },
+  "zap": {
+   "frames": 3,
+   "fps": 15
+  },
+  "hurt": {
+   "frames": 2,
+   "fps": 10
+  },
+  "win": {
+   "frames": 4,
+   "fps": 10
+  }
+ },
+ "heroes": [
+  "fox",
+  "panda",
+  "frog",
+  "owl"
+ ]
+}

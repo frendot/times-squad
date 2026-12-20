@@ -1429,28 +1429,6 @@
    "licence": "own (AI-generated for this project)"
   },
   {
-   "file": "fox_portrait.webp",
-   "key": "fox_portrait",
-   "w": 0,
-   "h": 0,
-   "anchor": [
-    0.5,
-    0.5
-   ],
-   "licence": "own (AI-generated for this project)"
-  },
-  {
-   "file": "frog_portrait.png",
-   "key": "frog_portrait",
-   "w": 336,
-   "h": 512,
-   "anchor": [
-    0.5,
-    0.5
-   ],
-   "licence": "own (AI-generated for this project)"
-  },
-  {
    "file": "fx_poof.png",
    "key": "fx_poof",
    "w": 500,
@@ -1480,28 +1458,6 @@
    "anchor": [
     0.5,
     1
-   ],
-   "licence": "own (AI-generated for this project)"
-  },
-  {
-   "file": "owl_portrait.webp",
-   "key": "owl_portrait",
-   "w": 0,
-   "h": 0,
-   "anchor": [
-    0.5,
-    0.5
-   ],
-   "licence": "own (AI-generated for this project)"
-  },
-  {
-   "file": "panda_portrait.png",
-   "key": "panda_portrait",
-   "w": 453,
-   "h": 512,
-   "anchor": [
-    0.5,
-    0.5
    ],
    "licence": "own (AI-generated for this project)"
   },

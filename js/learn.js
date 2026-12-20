@@ -75,3 +75,62 @@ export function firstTry(f, { right, timeMs, k, today, key = null, typed = false
   }
   return { tierUp: raise(f) };
 }
+
+// ---- v1.2.0-c Milestone C: pd.cards Leitner records (d:<c>:<b>, mr:<factId>, ml:<factId>) ----
+export function parseCardId(cardId) {
+  const s = String(cardId || '');
+  if (s.startsWith('d:')) {
+    const [, cs, bs] = s.split(':');
+    const c = Number(cs), b = Number(bs);
+    if (!Number.isInteger(c) || !Number.isInteger(b) || b < 1 || c < 1 || c % b !== 0) return null;
+    const k = c / b;
+    const fam = b <= k ? `${b}x${k}` : `${k}x${b}`;
+    return { kind: 'div', cardId: s, family: fam, dividend: c, divisor: b, answer: k, a: b, b: k, c };
+  }
+  if (s.startsWith('mr:') || s.startsWith('ml:')) {
+    const kind = s.slice(0, 2);
+    const fam = s.slice(3);
+    const [a, b] = fam.split('x').map(Number);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1) return null;
+    return { kind, cardId: s, family: fam, a, b, c: a * b };
+  }
+  const [a, b] = s.split('x').map(Number);
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1) return null;
+  const fam = a <= b ? `${a}x${b}` : `${b}x${a}`;
+  return { kind: 'mul', cardId: fam, family: fam, a, b, c: a * b, answer: a * b };
+}
+export function newCard(cardId, family = null) {
+  const parsed = parseCardId(cardId);
+  const fam = family || (parsed ? parsed.family : cardId);
+  return { ...newFact(cardId), cardId, family: fam, familySeenOn: null };
+}
+// Cross-family Leitner update (PEDAGOGY.md §1.4):
+// - A first-try answer moves ONLY its own card.
+// - A first-try miss on d:, mr:, or ml: marks pd.facts[family] due today WITHOUT dropping its box.
+// - A first-try right on d: NEVER promotes pd.facts[family]; sets familySeenOn = today.
+// - A first-try miss on a box 4-5 multiplication card marks its family division cards due today (no box drop).
+export function firstTryCard(pd, cardId, family, opts) {
+  pd.cards = pd.cards || {};
+  const c = pd.cards[cardId] || (pd.cards[cardId] = newCard(cardId, family));
+  const res = firstTry(c, opts);
+  const famId = c.family || family;
+  const fam = pd.facts && pd.facts[famId];
+  if (!opts.right) {
+    if (fam && fam.box > 0 && !isDue(fam, opts.today)) fam.dueOn = opts.today;
+  } else if (cardId.startsWith('d:')) {
+    c.familySeenOn = opts.today;
+    if (fam) fam.familySeenOn = opts.today;
+  }
+  return res;
+}
+export function onMulMissFamily(pd, factId, boxBefore, today) {
+  if (boxBefore < 4 || !pd.cards) return [];
+  const touched = [];
+  for (const [cid, c] of Object.entries(pd.cards)) {
+    if (cid.startsWith('d:') && c && c.family === factId && c.box > 0 && !isDue(c, today)) {
+      c.dueOn = today;
+      touched.push(cid);
+    }
+  }
+  return touched;
+}

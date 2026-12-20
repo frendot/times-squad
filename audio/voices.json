@@ -1,0 +1,493 @@
+{
+  "version": "1.4.0-d",
+  "note": "54 real-human voice clip slots per language (EN + Swiss DE). Missing recordings fail silently and trigger a crisp non-blocking text-pop callout. Zero TTS, zero AI voices.",
+  "count": 54,
+  "clips": {
+    "vo_fox_sel": {
+      "id": "vo_fox_sel",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_fox_sel.m4a",
+      "de": "vo/de/vo_fox_sel.m4a",
+      "subtitle_en": "Fox is ready.",
+      "subtitle_de": "Fuchs ist bereit."
+    },
+    "vo_fox_stk": {
+      "id": "vo_fox_stk",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_fox_stk.m4a",
+      "de": "vo/de/vo_fox_stk.m4a",
+      "subtitle_en": "Too fast!",
+      "subtitle_de": "Zu schnell!"
+    },
+    "vo_fox_win": {
+      "id": "vo_fox_win",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_fox_win.m4a",
+      "de": "vo/de/vo_fox_win.m4a",
+      "subtitle_en": "Next world!",
+      "subtitle_de": "Nächste Welt!"
+    },
+    "vo_pan_sel": {
+      "id": "vo_pan_sel",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_pan_sel.m4a",
+      "de": "vo/de/vo_pan_sel.m4a",
+      "subtitle_en": "Panda. Let's roll.",
+      "subtitle_de": "Panda. Los geht's."
+    },
+    "vo_pan_stk": {
+      "id": "vo_pan_stk",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_pan_stk.m4a",
+      "de": "vo/de/vo_pan_stk.m4a",
+      "subtitle_en": "Easy!",
+      "subtitle_de": "Locker!"
+    },
+    "vo_pan_win": {
+      "id": "vo_pan_win",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_pan_win.m4a",
+      "de": "vo/de/vo_pan_win.m4a",
+      "subtitle_en": "Solid run!",
+      "subtitle_de": "Starker Lauf!"
+    },
+    "vo_frg_sel": {
+      "id": "vo_frg_sel",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_frg_sel.m4a",
+      "de": "vo/de/vo_frg_sel.m4a",
+      "subtitle_en": "Frog. Watch this.",
+      "subtitle_de": "Frosch. Schau zu."
+    },
+    "vo_frg_stk": {
+      "id": "vo_frg_stk",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_frg_stk.m4a",
+      "de": "vo/de/vo_frg_stk.m4a",
+      "subtitle_en": "Boing! Clean!",
+      "subtitle_de": "Zack! Sauber!"
+    },
+    "vo_frg_win": {
+      "id": "vo_frg_win",
+      "category": "hero",
+      "speaker": "B",
+      "en": "vo/en/vo_frg_win.m4a",
+      "de": "vo/de/vo_frg_win.m4a",
+      "subtitle_en": "Nailed the landing!",
+      "subtitle_de": "Perfekt gelandet!"
+    },
+    "vo_owl_sel": {
+      "id": "vo_owl_sel",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_owl_sel.m4a",
+      "de": "vo/de/vo_owl_sel.m4a",
+      "subtitle_en": "Owl. Locked in.",
+      "subtitle_de": "Eule. Voller Fokus."
+    },
+    "vo_owl_stk": {
+      "id": "vo_owl_stk",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_owl_stk.m4a",
+      "de": "vo/de/vo_owl_stk.m4a",
+      "subtitle_en": "Calculated.",
+      "subtitle_de": "Berechnet."
+    },
+    "vo_owl_win": {
+      "id": "vo_owl_win",
+      "category": "hero",
+      "speaker": "A",
+      "en": "vo/en/vo_owl_win.m4a",
+      "de": "vo/de/vo_owl_win.m4a",
+      "subtitle_en": "Target cleared.",
+      "subtitle_de": "Ziel erreicht."
+    },
+    "vo_fixed_1": {
+      "id": "vo_fixed_1",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_fixed_1.m4a",
+      "de": "vo/de/vo_fixed_1.m4a",
+      "subtitle_en": "Fixed it!",
+      "subtitle_de": "Geschafft!"
+    },
+    "vo_fixed_2": {
+      "id": "vo_fixed_2",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_fixed_2.m4a",
+      "de": "vo/de/vo_fixed_2.m4a",
+      "subtitle_en": "You got it!",
+      "subtitle_de": "Du hast es!"
+    },
+    "vo_gold": {
+      "id": "vo_gold",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_gold.m4a",
+      "de": "vo/de/vo_gold.m4a",
+      "subtitle_en": "Gold run!",
+      "subtitle_de": "Gold-Lauf!"
+    },
+    "vo_brain": {
+      "id": "vo_brain",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_brain.m4a",
+      "de": "vo/de/vo_brain.m4a",
+      "subtitle_en": "Brain Star! Flawless!",
+      "subtitle_de": "Denk-Stern! Fehlerfrei!"
+    },
+    "vo_pro_gold": {
+      "id": "vo_pro_gold",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_pro_gold.m4a",
+      "de": "vo/de/vo_pro_gold.m4a",
+      "subtitle_en": "Pro Gold! Pure skill!",
+      "subtitle_de": "Pro-Gold! Echt stark!"
+    },
+    "vo_shard": {
+      "id": "vo_shard",
+      "category": "system",
+      "speaker": "B",
+      "en": "vo/en/vo_shard.m4a",
+      "de": "vo/de/vo_shard.m4a",
+      "subtitle_en": "Shard secured!",
+      "subtitle_de": "Kristall geschnappt!"
+    },
+    "vo_portal_open": {
+      "id": "vo_portal_open",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_portal_open.m4a",
+      "de": "vo/de/vo_portal_open.m4a",
+      "subtitle_en": "Flip Portal unlocked!",
+      "subtitle_de": "Umkehr-Portal offen!"
+    },
+    "vo_portal_win": {
+      "id": "vo_portal_win",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_portal_win.m4a",
+      "de": "vo/de/vo_portal_win.m4a",
+      "subtitle_en": "Portal flipped!",
+      "subtitle_de": "Portal geknackt!"
+    },
+    "vo_code_start": {
+      "id": "vo_code_start",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_code_start.m4a",
+      "de": "vo/de/vo_code_start.m4a",
+      "subtitle_en": "Locked Code!",
+      "subtitle_de": "Ziel-Code!"
+    },
+    "vo_code_half": {
+      "id": "vo_code_half",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_code_half.m4a",
+      "de": "vo/de/vo_code_half.m4a",
+      "subtitle_en": "Half cracked! One more day.",
+      "subtitle_de": "Halb geknackt! Noch ein Tag."
+    },
+    "vo_code_done": {
+      "id": "vo_code_done",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_code_done.m4a",
+      "de": "vo/de/vo_code_done.m4a",
+      "subtitle_en": "Code cracked!",
+      "subtitle_de": "Code geknackt!"
+    },
+    "vo_daily_win": {
+      "id": "vo_daily_win",
+      "category": "system",
+      "speaker": "A",
+      "en": "vo/en/vo_daily_win.m4a",
+      "de": "vo/de/vo_daily_win.m4a",
+      "subtitle_en": "Daily Ops complete!",
+      "subtitle_de": "Tages-Mission geschafft!"
+    },
+    "vo_b_x2_in": {
+      "id": "vo_b_x2_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x2_in.m4a",
+      "de": "vo/de/vo_b_x2_in.m4a",
+      "subtitle_en": "Eat your greens!",
+      "subtitle_de": "Iss dein Gemüse!"
+    },
+    "vo_b_x2_p2": {
+      "id": "vo_b_x2_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x2_p2.m4a",
+      "de": "vo/de/vo_b_x2_p2.m4a",
+      "subtitle_en": "No more Mr. Nice Veggie!",
+      "subtitle_de": "Jetzt wird's knackig!"
+    },
+    "vo_b_x2_ko": {
+      "id": "vo_b_x2_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x2_ko.m4a",
+      "de": "vo/de/vo_b_x2_ko.m4a",
+      "subtitle_en": "Respect. Tougher than broccoli.",
+      "subtitle_de": "Respekt. Härter als Brokkoli."
+    },
+    "vo_b_x10_in": {
+      "id": "vo_b_x10_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x10_in.m4a",
+      "de": "vo/de/vo_b_x10_in.m4a",
+      "subtitle_en": "Welcome to my beach!",
+      "subtitle_de": "Willkommen an meinem Strand!"
+    },
+    "vo_b_x10_p2": {
+      "id": "vo_b_x10_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x10_p2.m4a",
+      "de": "vo/de/vo_b_x10_p2.m4a",
+      "subtitle_en": "Turn up the heat!",
+      "subtitle_de": "Jetzt wird es heiss!"
+    },
+    "vo_b_x10_ko": {
+      "id": "vo_b_x10_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x10_ko.m4a",
+      "de": "vo/de/vo_b_x10_ko.m4a",
+      "subtitle_en": "Smooth moves! Beach is yours.",
+      "subtitle_de": "Coole Moves! Der Strand gehört dir."
+    },
+    "vo_b_x5_in": {
+      "id": "vo_b_x5_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x5_in.m4a",
+      "de": "vo/de/vo_b_x5_in.m4a",
+      "subtitle_en": "Think you can jump?",
+      "subtitle_de": "Kannst du hoch springen?"
+    },
+    "vo_b_x5_p2": {
+      "id": "vo_b_x5_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x5_p2.m4a",
+      "de": "vo/de/vo_b_x5_p2.m4a",
+      "subtitle_en": "Full zero-G!",
+      "subtitle_de": "Volle Schwerelosigkeit!"
+    },
+    "vo_b_x5_ko": {
+      "id": "vo_b_x5_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x5_ko.m4a",
+      "de": "vo/de/vo_b_x5_ko.m4a",
+      "subtitle_en": "Mooo! Best jumper on the Moon.",
+      "subtitle_de": "Muuuh! Bester Sprung auf dem Mond."
+    },
+    "vo_b_x3_in": {
+      "id": "vo_b_x3_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x3_in.m4a",
+      "de": "vo/de/vo_b_x3_in.m4a",
+      "subtitle_en": "Got an umbrella?",
+      "subtitle_de": "Hast du einen Schirm?"
+    },
+    "vo_b_x3_p2": {
+      "id": "vo_b_x3_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x3_p2.m4a",
+      "de": "vo/de/vo_b_x3_p2.m4a",
+      "subtitle_en": "Full storm mode!",
+      "subtitle_de": "Voller Sturm-Modus!"
+    },
+    "vo_b_x3_ko": {
+      "id": "vo_b_x3_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x3_ko.m4a",
+      "de": "vo/de/vo_b_x3_ko.m4a",
+      "subtitle_en": "Fine! You earned the sun.",
+      "subtitle_de": "Okay! Die Sonne gehört dir."
+    },
+    "vo_b_x4_in": {
+      "id": "vo_b_x4_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x4_in.m4a",
+      "de": "vo/de/vo_b_x4_in.m4a",
+      "subtitle_en": "This canyon's— HIC! —mine!",
+      "subtitle_de": "Dieser Canyon— HICKS! —ist mein!"
+    },
+    "vo_b_x4_p2": {
+      "id": "vo_b_x4_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x4_p2.m4a",
+      "de": "vo/de/vo_b_x4_p2.m4a",
+      "subtitle_en": "No— HIC! —holding back!",
+      "subtitle_de": "Kein— HICKS! —Zurückhalten!"
+    },
+    "vo_b_x4_ko": {
+      "id": "vo_b_x4_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x4_ko.m4a",
+      "de": "vo/de/vo_b_x4_ko.m4a",
+      "subtitle_en": "Hiccup's gone! Fair win.",
+      "subtitle_de": "Schluckauf weg! Fairer Sieg."
+    },
+    "vo_b_x9_in": {
+      "id": "vo_b_x9_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x9_in.m4a",
+      "de": "vo/de/vo_b_x9_in.m4a",
+      "subtitle_en": "Old goat, new tricks!",
+      "subtitle_de": "Alter Bock, neue Tricks!"
+    },
+    "vo_b_x9_p2": {
+      "id": "vo_b_x9_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x9_p2.m4a",
+      "de": "vo/de/vo_b_x9_p2.m4a",
+      "subtitle_en": "Watch a rooftop legend!",
+      "subtitle_de": "Schau einer Dach-Legende zu!"
+    },
+    "vo_b_x9_ko": {
+      "id": "vo_b_x9_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x9_ko.m4a",
+      "de": "vo/de/vo_b_x9_ko.m4a",
+      "subtitle_en": "Sharp reflexes! Skyline is yours.",
+      "subtitle_de": "Starke Reflexe! Die Skyline gehört dir."
+    },
+    "vo_b_x6_in": {
+      "id": "vo_b_x6_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x6_in.m4a",
+      "de": "vo/de/vo_b_x6_in.m4a",
+      "subtitle_en": "Keep up with my ring!",
+      "subtitle_de": "Halt mit meinem Ring mit!"
+    },
+    "vo_b_x6_p2": {
+      "id": "vo_b_x6_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x6_p2.m4a",
+      "de": "vo/de/vo_b_x6_p2.m4a",
+      "subtitle_en": "Double ring speed!",
+      "subtitle_de": "Doppeltes Ring-Tempo!"
+    },
+    "vo_b_x6_ko": {
+      "id": "vo_b_x6_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x6_ko.m4a",
+      "de": "vo/de/vo_b_x6_ko.m4a",
+      "subtitle_en": "Clean portals! Rings are yours.",
+      "subtitle_de": "Saubere Portale! Die Ringe gehören dir."
+    },
+    "vo_b_x8_in": {
+      "id": "vo_b_x8_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x8_in.m4a",
+      "de": "vo/de/vo_b_x8_in.m4a",
+      "subtitle_en": "Ready to wipe out?",
+      "subtitle_de": "Bereit für den Abflug?"
+    },
+    "vo_b_x8_p2": {
+      "id": "vo_b_x8_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x8_p2.m4a",
+      "de": "vo/de/vo_b_x8_p2.m4a",
+      "subtitle_en": "Black-diamond speed!",
+      "subtitle_de": "Jetzt schwarze Piste!"
+    },
+    "vo_b_x8_ko": {
+      "id": "vo_b_x8_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x8_ko.m4a",
+      "de": "vo/de/vo_b_x8_ko.m4a",
+      "subtitle_en": "Brrr! You crushed my record.",
+      "subtitle_de": "Brrr! Du hast meinen Rekord geknackt."
+    },
+    "vo_b_x7_in": {
+      "id": "vo_b_x7_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x7_in.m4a",
+      "de": "vo/de/vo_b_x7_in.m4a",
+      "subtitle_en": "My circuits never miss!",
+      "subtitle_de": "Meine Schaltkreise irren nie!"
+    },
+    "vo_b_x7_p2": {
+      "id": "vo_b_x7_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x7_p2.m4a",
+      "de": "vo/de/vo_b_x7_p2.m4a",
+      "subtitle_en": "Overdrive engaged!",
+      "subtitle_de": "Overdrive aktiviert!"
+    },
+    "vo_b_x7_ko": {
+      "id": "vo_b_x7_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_x7_ko.m4a",
+      "de": "vo/de/vo_b_x7_ko.m4a",
+      "subtitle_en": "System beaten! You're faster.",
+      "subtitle_de": "System geschlagen! Du bist schneller."
+    },
+    "vo_b_rb_in": {
+      "id": "vo_b_rb_in",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_rb_in.m4a",
+      "de": "vo/de/vo_b_rb_in.m4a",
+      "subtitle_en": "Show me every table!",
+      "subtitle_de": "Zeig mir jede Reihe!"
+    },
+    "vo_b_rb_p2": {
+      "id": "vo_b_rb_p2",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_rb_p2.m4a",
+      "de": "vo/de/vo_b_rb_p2.m4a",
+      "subtitle_en": "All worlds at once!",
+      "subtitle_de": "Alle Welten gleichzeitig!"
+    },
+    "vo_b_rb_ko": {
+      "id": "vo_b_rb_ko",
+      "category": "boss",
+      "speaker": "C",
+      "en": "vo/en/vo_b_rb_ko.m4a",
+      "de": "vo/de/vo_b_rb_ko.m4a",
+      "subtitle_en": "Legend! You own Times Squad.",
+      "subtitle_de": "Legende! Du rockst Times Squad."
+    }
+  }
+}

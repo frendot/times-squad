@@ -1,6 +1,6 @@
 {
- "note": "Every sound is a real recording (CC0 1.0). No synthesis. listenedBy is null until a person has listened to the file (spec 12.4).",
- "totalBytes": 672421,
+ "note": "Every sound effect and music loop is a real recording (CC0-1.0 or PD-USGov). No synthesis, no oscillators. listenedBy is null until a person has listened to the file.",
+ "totalBytes": 5787692,
  "sounds": [
   {
    "id": "leafstep",
@@ -370,7 +370,7 @@
     "power_gate"
    ],
    "what": "a small audience saying \"woo!\"",
-   "seconds": 2.0,
+   "seconds": 2,
    "bytes": 17674,
    "sources": [
     {
@@ -1338,7 +1338,7 @@
     "glide"
    ],
    "what": "a tea towel waved through the air (Tail Spin whoosh)",
-   "seconds": 1.0,
+   "seconds": 1,
    "bytes": 9495,
    "sources": [
     {
@@ -1924,6 +1924,726 @@
     "level to -24 dBFS active RMS",
     "peak limit -1.5 dBFS",
     "mono AAC"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x2_m4a",
+   "file": "mus_x2.m4a",
+   "events": [
+    "mus_x2"
+   ],
+   "what": "Spring Meadow (x2) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
+   "seconds": 24,
+   "bytes": 246102,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Blacksmith_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Blacksmith\" - Celtic Aire - United States Air Force Band",
+     "author": "US Air Force Band, Celtic Aire",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 138.4-162.4 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x2_ogg",
+   "file": "mus_x2.ogg",
+   "events": [
+    "mus_x2"
+   ],
+   "what": "Spring Meadow (x2) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
+   "seconds": 24,
+   "bytes": 173521,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Blacksmith_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Blacksmith\" - Celtic Aire - United States Air Force Band",
+     "author": "US Air Force Band, Celtic Aire",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 138.4-162.4 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x10_m4a",
+   "file": "mus_x10.m4a",
+   "events": [
+    "mus_x10"
+   ],
+   "what": "Tropical Island (x10) music loop (Jazz big band (saxophones, brass, piano, bass, drums/Latin percussion))",
+   "seconds": 24,
+   "bytes": 245924,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Uno_Mas_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Uno Mas\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note (with Ken Green)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 34.7-58.7 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x10_ogg",
+   "file": "mus_x10.ogg",
+   "events": [
+    "mus_x10"
+   ],
+   "what": "Tropical Island (x10) music loop (Jazz big band (saxophones, brass, piano, bass, drums/Latin percussion))",
+   "seconds": 24,
+   "bytes": 177279,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Uno_Mas_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Uno Mas\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note (with Ken Green)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 34.7-58.7 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x5_m4a",
+   "file": "mus_x5.m4a",
+   "events": [
+    "mus_x5"
+   ],
+   "what": "Moon (x5) music loop (Jazz ensemble (saxes, brass, piano, bass, drums))",
+   "seconds": 24,
+   "bytes": 245627,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Kuri_-_Shades_of_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3",
+     "title": "\"Kuri\" - Shades of Blue - United States Air Force Band of Mid-America",
+     "author": "US Air Force Band of Mid-America, Shades of Blue",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 87.8-111.8 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x5_ogg",
+   "file": "mus_x5.ogg",
+   "events": [
+    "mus_x5"
+   ],
+   "what": "Moon (x5) music loop (Jazz ensemble (saxes, brass, piano, bass, drums))",
+   "seconds": 24,
+   "bytes": 204198,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Kuri_-_Shades_of_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3",
+     "title": "\"Kuri\" - Shades of Blue - United States Air Force Band of Mid-America",
+     "author": "US Air Force Band of Mid-America, Shades of Blue",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 87.8-111.8 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x3_m4a",
+   "file": "mus_x3.m4a",
+   "events": [
+    "mus_x3"
+   ],
+   "what": "Cloud Land (x3) music loop (Bowed string ensemble (violins, violas, cellos, basses))",
+   "seconds": 24,
+   "bytes": 245792,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Tarantella_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Tarantella\" - Air Force Strings - United States Air Force Band",
+     "author": "US Air Force Band, Air Force Strings",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 10.0-34.0 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x3_ogg",
+   "file": "mus_x3.ogg",
+   "events": [
+    "mus_x3"
+   ],
+   "what": "Cloud Land (x3) music loop (Bowed string ensemble (violins, violas, cellos, basses))",
+   "seconds": 24,
+   "bytes": 164964,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Tarantella_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Tarantella\" - Air Force Strings - United States Air Force Band",
+     "author": "US Air Force Band, Air Force Strings",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 10.0-34.0 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x4_m4a",
+   "file": "mus_x4.m4a",
+   "events": [
+    "mus_x4"
+   ],
+   "what": "Red Canyon (x4) music loop (Bluegrass ensemble (banjo, fiddle, mandolin, acoustic guitar, upright bass))",
+   "seconds": 24,
+   "bytes": 245606,
+   "sources": [
+    {
+     "url": "https://archive.org/details/us-navy-band-country-current-full-set-sosmp-april-1996-edit",
+     "title": "US Navy Band Country Current full set (Spirit of the Suwannee Music Park, April 1996)",
+     "author": "US Navy Band Country Current",
+     "licence": "CC0-1.0",
+     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "via": "Internet Archive (CC0 1.0)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 58.9-82.9 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x4_ogg",
+   "file": "mus_x4.ogg",
+   "events": [
+    "mus_x4"
+   ],
+   "what": "Red Canyon (x4) music loop (Bluegrass ensemble (banjo, fiddle, mandolin, acoustic guitar, upright bass))",
+   "seconds": 24,
+   "bytes": 167389,
+   "sources": [
+    {
+     "url": "https://archive.org/details/us-navy-band-country-current-full-set-sosmp-april-1996-edit",
+     "title": "US Navy Band Country Current full set (Spirit of the Suwannee Music Park, April 1996)",
+     "author": "US Navy Band Country Current",
+     "licence": "CC0-1.0",
+     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "via": "Internet Archive (CC0 1.0)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 58.9-82.9 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x9_m4a",
+   "file": "mus_x9.m4a",
+   "events": [
+    "mus_x9"
+   ],
+   "what": "Night City (x9) music loop (Jazz big band (saxes, flute, bass clarinet, bass, trombone, drums, timbales, guitar, piano))",
+   "seconds": 24,
+   "bytes": 245849,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Small_Note_Boogaloo_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Small Note Boogaloo\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 116.7-140.7 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x9_ogg",
+   "file": "mus_x9.ogg",
+   "events": [
+    "mus_x9"
+   ],
+   "what": "Night City (x9) music loop (Jazz big band (saxes, flute, bass clarinet, bass, trombone, drums, timbales, guitar, piano))",
+   "seconds": 24,
+   "bytes": 175937,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Small_Note_Boogaloo_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Small Note Boogaloo\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 116.7-140.7 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x6_m4a",
+   "file": "mus_x6.m4a",
+   "events": [
+    "mus_x6"
+   ],
+   "what": "Saturn (x6) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
+   "seconds": 24,
+   "bytes": 246050,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Convergence_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Convergence\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 106.5-130.5 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x6_ogg",
+   "file": "mus_x6.ogg",
+   "events": [
+    "mus_x6"
+   ],
+   "what": "Saturn (x6) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
+   "seconds": 24,
+   "bytes": 181709,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Convergence_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Convergence\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 106.5-130.5 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x8_m4a",
+   "file": "mus_x8.m4a",
+   "events": [
+    "mus_x8"
+   ],
+   "what": "Snow Land (x8) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
+   "seconds": 24,
+   "bytes": 246020,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Johnny_Jump_Up_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Johnny Jump Up\" - Celtic Aire - United States Air Force Band",
+     "author": "US Air Force Band, Celtic Aire",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 90.0-114.0 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x8_ogg",
+   "file": "mus_x8.ogg",
+   "events": [
+    "mus_x8"
+   ],
+   "what": "Snow Land (x8) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
+   "seconds": 24,
+   "bytes": 170928,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Johnny_Jump_Up_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Johnny Jump Up\" - Celtic Aire - United States Air Force Band",
+     "author": "US Air Force Band, Celtic Aire",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 90.0-114.0 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x7_m4a",
+   "file": "mus_x7.m4a",
+   "events": [
+    "mus_x7"
+   ],
+   "what": "Robot Factory (x7) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
+   "seconds": 24,
+   "bytes": 245676,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Skyscrapers\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 318.2-342.2 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_x7_ogg",
+   "file": "mus_x7.ogg",
+   "events": [
+    "mus_x7"
+   ],
+   "what": "Robot Factory (x7) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
+   "seconds": 24,
+   "bytes": 196052,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
+     "title": "\"Skyscrapers\" - Airmen of Note - United States Air Force Band",
+     "author": "US Air Force Band, Airmen of Note",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 318.2-342.2 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_rb_m4a",
+   "file": "mus_rb.m4a",
+   "events": [
+    "mus_rb"
+   ],
+   "what": "Rainbow Finale (rb) music loop (Concert band (brass, woodwinds, percussion))",
+   "seconds": 24,
+   "bytes": 245660,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:The_Circus_Bee.ogg",
+     "title": "\"The Circus Bee\" (Henry Fillmore) - United States Marine Corps Band",
+     "author": "US Marine Corps Band (Timothy W. Foley, Director)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 7.1-31.1 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_rb_ogg",
+   "file": "mus_rb.ogg",
+   "events": [
+    "mus_rb"
+   ],
+   "what": "Rainbow Finale (rb) music loop (Concert band (brass, woodwinds, percussion))",
+   "seconds": 24,
+   "bytes": 158871,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:The_Circus_Bee.ogg",
+     "title": "\"The Circus Bee\" (Henry Fillmore) - United States Marine Corps Band",
+     "author": "US Marine Corps Band (Timothy W. Foley, Director)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 7.1-31.1 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_boss_m4a",
+   "file": "mus_boss.m4a",
+   "events": [
+    "mus_boss"
+   ],
+   "what": "Showdown Boss Theme music loop (Concert band (brass, woodwinds, snare and bass drum, cymbals))",
+   "seconds": 24,
+   "bytes": 245677,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:The_Gladiator_-_U.S._Marine_Band.ogg",
+     "title": "\"The Gladiator\" (John Philip Sousa) - U.S. Marine Band",
+     "author": "US Marine Band (Lt. Col. Michael J. Colburn, conducting)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 50.8-74.8 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_boss_ogg",
+   "file": "mus_boss.ogg",
+   "events": [
+    "mus_boss"
+   ],
+   "what": "Showdown Boss Theme music loop (Concert band (brass, woodwinds, snare and bass drum, cymbals))",
+   "seconds": 24,
+   "bytes": 173974,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:The_Gladiator_-_U.S._Marine_Band.ogg",
+     "title": "\"The Gladiator\" (John Philip Sousa) - U.S. Marine Band",
+     "author": "US Marine Band (Lt. Col. Michael J. Colburn, conducting)",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 50.8-74.8 s",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_boss_od_m4a",
+   "file": "mus_boss_od.m4a",
+   "events": [
+    "mus_boss_od"
+   ],
+   "what": "Boss Phase-2 Overdrive music loop (Real percussion ensemble (marimba, vibraphone, xylophone, orchestral bells, field drum, shekere))",
+   "seconds": 24,
+   "bytes": 247106,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:When_Johnny_Comes_Marching_Home_-_Percussion_-_United_States_Air_Force_Band.opus",
+     "title": "\"When Johnny Comes Marching Home\" - Percussion - United States Air Force Band",
+     "author": "Percussionists of the US Air Force, Marine, Army and Coast Guard Bands",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 25.9-49.9 s (atempo 1.03)",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo AAC-LC 80 kbps 44.1 kHz"
+   ],
+   "listenedBy": null
+  },
+  {
+   "id": "mus_boss_od_ogg",
+   "file": "mus_boss_od.ogg",
+   "events": [
+    "mus_boss_od"
+   ],
+   "what": "Boss Phase-2 Overdrive music loop (Real percussion ensemble (marimba, vibraphone, xylophone, orchestral bells, field drum, shekere))",
+   "seconds": 24,
+   "bytes": 219360,
+   "sources": [
+    {
+     "url": "https://commons.wikimedia.org/wiki/File:When_Johnny_Comes_Marching_Home_-_Percussion_-_United_States_Air_Force_Band.opus",
+     "title": "\"When Johnny Comes Marching Home\" - Percussion - United States Air Force Band",
+     "author": "Percussionists of the US Air Force, Marine, Army and Coast Guard Bands",
+     "licence": "PD-USGov",
+     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+     "via": "Wikimedia Commons (PD US Government work)",
+     "realRecording": true,
+     "fetchedOn": "2026-12-19"
+    }
+   ],
+   "edits": [
+    "segment 25.9-49.9 s (atempo 1.03)",
+    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
+    "high-pass 35 Hz",
+    "loudnorm -18 LUFS (TP -1.5 dBFS)",
+    "stereo Opus 56 kbps 48 kHz"
    ],
    "listenedBy": null
   }

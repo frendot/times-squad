@@ -1,10 +1,11 @@
 // Drawing the side-scroller (spec 10): 960 x 540 logical view, letterboxed; 1 T = 48 px. Numbers are always drawn as text.
 import { CONFIG as C } from './config.js';
-import { art } from './artpack.js';
+import { art, heroStrip, heroArtState, onHeroArt, preloadHero } from './artpack.js';
+import { tintPalette, DEFAULT_GEAR } from './gear.js';
 import { drawFox, runPose, poseOf, blend, rigReady, rigKeys } from './puppet.js';
 import { lineK, hookXY, hookAim, zipHandle, zipCableY, cartRailY, slabsOf, pileCrates, facOn, beltV, pressBot, cityLive, cityCabins, onewaysAt, bossPlats, gustNow, bounceOn, raftLive, ringLive, portalLive, portalBay, blasterLive, blastSpots, cartLive, liftLive, cannonLive, cannonArc, skiLive, skiArc, carLive, carArc, physK, snowLive, snowDrop, snowSlope, plugOpen, blastTarget, blastBayBlocked } from './sim.js';
 import { WORLDS, BOSSES } from './levels.js';
-import { fx, t } from './ui.js';
+import { fx, t, qPromptShort } from './ui.js';
 import { trickFor, BOSS_SCALE, BOSS_LIFT } from './tricks.js';
 
 export const VW = 960, VH = 540, T = 48;
@@ -19,8 +20,9 @@ const SC0 = { ink: '#1d2433', frame: '#3b4252', frame2: '#545d70', suit: '#c9d1d
 let SC = SC0; // v0.9 W8a: swapped to SC_SNOW in Snow Land (the same no-wood props in steel, ice and orange)
 const R = { camE: 0, eK: 0, bossHit: 0, paradeT: 0, cam: { x: 0, y: 0 }, phase: 0, idleT: 0, parts: [], blinkT: 3, t: 0, poseK: 0, last: null, fx: [] };
 // v0.5a: Calm mode view flags, the right-answer shake and platform flash, and the focus moment (dim + pulse) at each sign
-const V = { shake: true, fewFx: false, looks: [], outfit: null }; // v0.8 W1: outfit = the world outfit Fox wears (null: none) // v0.6b: looks = the Squad fuel looks the player wears
+const V = { shake: true, fewFx: false, looks: [], outfit: null, hero: 'fox', gear: { ...DEFAULT_GEAR } }; // v0.8 W1: outfit = the world outfit Fox wears (null: none) // v0.6b: looks = the Squad fuel looks the player wears
 export function setView(o) { Object.assign(V, o); }
+export const lastGhostAlpha = () => R.ghostAlpha || 0;
 export const viewOf = () => ({ ...V });
 export const viewCam = () => ({ x: R.cam.x, y: R.cam.y }); // W7b fix 2: the camera (tests: where the pile drop zone is on screen)
 export const warnBoxes = () => (R.warn || []).map((b) => ({ ...b })); // v0.9 W2a: the warnings on screen (game px): the tip never covers one
@@ -181,14 +183,42 @@ function techFlag(g, x, finish) {
   if (finish) { g.save(); g.clip(); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : SC.frame; g.fillRect(X + 3 + i * 12, Y - 160 + j * 14, 12, 14); } g.restore(); g.strokeStyle = SC.ink; g.lineWidth = 3; g.stroke(); }
   else outlineFill(g, '#ffd23f', SC.ink, 3);
 }
+
+function drawSignEq(g, q, cx, cy, dark) {
+  if (!q) { g.fillText('?', cx, cy); return; }
+  if (q.form === 'mr' || q.form === 'ml') {
+    const left = q.form === 'mr' ? `${q.shownA} · ` : '';
+    const right = q.form === 'mr' ? ` = ${q.prod}` : ` · ${q.shownB} = ${q.prod}`;
+    g.font = 'bold 26px system-ui, sans-serif';
+    const wL = g.measureText(left).width, wR = g.measureText(right).width, bw = 30, bh = 32;
+    const tot = wL + bw + wR, x0 = cx - tot / 2;
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    if (left) g.fillText(left, x0, cy);
+    const bx = x0 + wL, by = cy - bh / 2;
+    g.save();
+    rr(g, bx, by, bw, bh, 7);
+    g.fillStyle = dark ? 'rgba(55, 230, 255, 0.18)' : 'rgba(255, 224, 102, 0.45)'; g.fill();
+    g.strokeStyle = dark ? '#37e6ff' : '#d97706'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = dark ? '#7df9ff' : '#9a3412'; g.textAlign = 'center'; g.fillText('?', bx + bw / 2, cy + 1);
+    g.restore();
+    g.fillStyle = dark ? '#e8f7ff' : '#3a2116'; g.textAlign = 'left';
+    g.fillText(right, bx + bw, cy);
+    g.textAlign = 'center';
+    return;
+  }
+  const txt = qPromptShort(q);
+  g.font = txt.length > 7 ? 'bold 28px system-ui, sans-serif' : 'bold 34px system-ui, sans-serif';
+  g.fillText(txt, cx, cy);
+}
+
 function techSign(g, b) {
   const X = sx(b.sign), Y = sy(0); if (X < -200 || X > VW + 200) return;
   g.fillStyle = SC.frame; g.fillRect(X - 5, Y - 110, 10, 110); g.fillStyle = SC.teal; g.fillRect(X - 5, Y - 110, 10, 5);
-  const wd = 170, ht = b.q && b.q.dots ? 120 : 70;
+  const wd = b.q && (b.q.form === 'mr' || b.q.form === 'ml') ? 196 : 170, ht = b.q && b.q.dots ? 120 : 70;
   rr(g, X - wd / 2, Y - 110 - ht, wd, ht, 12); outlineFill(g, '#1c2230', SC.ink, 5);
   g.strokeStyle = SC.teal; g.lineWidth = 2; g.stroke();
   g.fillStyle = '#e8f7ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 34px system-ui, sans-serif';
-  g.fillText(b.q ? fx(b.q.a, b.q.b) : '?', X, Y - 110 - ht + 36);
+  drawSignEq(g, b.q, X, Y - 110 - ht + 36, true);
   if (b.q && b.q.dots) dotsAt(g, b.q.a, b.q.b, X, Y - 110 - ht + 88, 140, 48);
 }
 function techCurtain(g, b) { // an energy gate (the old leafy vine curtain)
@@ -224,7 +254,7 @@ function techPadStone(g, b) {
     const n = 7, wd = (e - a) / n;
     for (let i = 0; i < n; i++) { rr(g, a + i * wd + 2, yy - 4, wd - 4, 24, 6); outlineFill(g, i % 2 ? SC.frame : SC.frame2, SC.ink, 3); g.fillStyle = SC.teal; g.fillRect(a + i * wd + 8, yy + 6, wd - 16, 3); }
     g.fillStyle = '#e8f7ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 18px system-ui, sans-serif';
-    const c = b.q.c; for (let i = 0; i < n; i++) if (i % 2 === 1) g.fillText(String(c), a + (i + 0.5) * wd, yy + 8);
+    const c = b.q.ans ?? b.q.c; for (let i = 0; i < n; i++) if (i % 2 === 1) g.fillText(String(c), a + (i + 0.5) * wd, yy + 8);
   } else {
     rr(g, a, yy - 4, e - a, 28, 12); outlineFill(g, SC.frame2, SC.ink, 4);
     g.fillStyle = SC.teal; g.fillRect(a + 10, yy + 8, e - a - 20, 3);
@@ -319,11 +349,10 @@ function sign(g, b) {
   const X = sx(b.sign), Y = sy(0);
   if (X < -200 || X > VW + 200) return;
   g.fillStyle = '#6b4423'; g.fillRect(X - 5, Y - 110, 10, 110);
-  const wd = 170, ht = b.q && b.q.dots ? 120 : 70;
+  const wd = b.q && (b.q.form === 'mr' || b.q.form === 'ml') ? 196 : 170, ht = b.q && b.q.dots ? 120 : 70;
   rr(g, X - wd / 2, Y - 110 - ht, wd, ht, 12); outlineFill(g, '#f3d9a4', '#5a3a1e', 5);
   g.fillStyle = '#3a2116'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 34px system-ui, sans-serif';
-  const txt = b.q ? fx(b.q.a, b.q.b) : '?';
-  g.fillText(txt, X, Y - 110 - ht + 36);
+  drawSignEq(g, b.q, X, Y - 110 - ht + 36, false);
   if (b.q && b.q.dots) dotsAt(g, b.q.a, b.q.b, X, Y - 110 - ht + 88, 140, 48);
 }
 // v0.6 (A2): the small 'Again!' tag over a bay that asks a missed fact again
@@ -386,7 +415,7 @@ function padStone(g, b) {
     const n = 7, wd = (e - a) / n;
     for (let i = 0; i < n; i++) { rr(g, a + i * wd + 2, yy - 4, wd - 4, 24, 6); outlineFill(g, i % 2 ? '#d9a55b' : '#e8b96e', '#4a3a2a', 3); }
     g.fillStyle = '#4a3a2a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 18px system-ui, sans-serif';
-    const c = b.q.c; for (let i = 0; i < n; i++) if (i % 2 === 1) g.fillText(String(c), a + (i + 0.5) * wd, yy + 8);
+    const c = b.q.ans ?? b.q.c; for (let i = 0; i < n; i++) if (i % 2 === 1) g.fillText(String(c), a + (i + 0.5) * wd, yy + 8);
   } else {
     rr(g, a, yy - 4, e - a, 28, 12); outlineFill(g, '#c9d6e8', '#4a3a2a', 4);
     const mx = (a + e) / 2; rr(g, mx - 34, yy - 66, 68, 54, 12); outlineFill(g, '#ffffff', '#4a3a2a', 4);
@@ -570,10 +599,54 @@ function boss(g, w) {
     if (C.WORLD_MOVES) { rot = reduced() ? 0 : Math.sin(k * 9) * 0.08 * Math.max(0, 1 - k / 2.6); dy = Math.max(0, Math.sin(k * 5) * T * 0.22 * Math.max(0, 1 - k / 2.4)); }
     else dy = Math.abs(Math.sin(k * 6)) * T * 0.4 * Math.max(0, 1 - k / 2.5);
   }
-  const facBoss = C.WORLD_MOVES && wd === 'x7';
-  const a = bossSprite(wd, pose), hh = pose === 'bopped' ? h * 0.72 : h, Y = sy(0) - dy;
+  const a = bossSprite(wd, pose), facBoss = C.WORLD_MOVES && wd === 'x7' && !a, hh = pose === 'bopped' ? h * 0.72 : h, Y = sy(0) - dy;
   let X = sx(L.bossX) + dx;
   if (!facBoss && a) X = Math.min(X, VW - 6 - (a.w / a.h) * hh * sxs * (1 - a.ax)); // keep wide bosses inside the view
+  // v1.4.0-d: Boss Phase-Shift Overdrive visual aura/surge + object-only wall switch target
+  if (B.overdrive && B.phase !== 'win') {
+    const pulse = reduced() ? 0.5 : 0.5 + 0.5 * Math.sin(R.t * 10);
+    const surge = B.phase === 'overdrive';
+    if (surge && !reduced()) dx += Math.sin(R.t * 48) * 5;
+    g.save();
+    const gr = g.createRadialGradient(X, Y - hh * 0.45, hh * 0.12, X, Y - hh * 0.45, hh * (surge ? 0.92 : 0.72));
+    gr.addColorStop(0, 'rgba(255, 210, 63, ' + (surge ? 0.48 : 0.24 + pulse * 0.14) + ')');
+    gr.addColorStop(0.55, 'rgba(255, 92, 56, ' + (surge ? 0.34 : 0.16 + pulse * 0.1) + ')');
+    gr.addColorStop(1, 'rgba(255, 92, 56, 0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(X, Y - hh * 0.45, hh * (surge ? 0.92 : 0.72), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = surge ? '#ffd23f' : BT.tint;
+    g.lineWidth = surge ? 5 : 3;
+    g.globalAlpha = surge ? 0.9 : 0.5 + pulse * 0.3;
+    g.beginPath(); g.ellipse(X, sy(0) + 2, hh * (0.52 + pulse * 0.08), 16, 0, 0, Math.PI * 2); g.stroke();
+    if (!reduced()) {
+      for (let i = 0; i < 6; i++) {
+        const ang = R.t * 2.6 + i * (Math.PI / 3);
+        const rx = X + Math.cos(ang) * hh * 0.46;
+        const ry = Y - hh * (0.2 + ((R.t * 0.7 + i * 0.19) % 0.85));
+        g.fillStyle = i % 2 ? '#ffd23f' : '#37e6ff';
+        g.beginPath(); g.arc(rx, ry, surge ? 5 : 3.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
+  }
+  if (B.wallSwitch && B.phase !== 'win') {
+    const sw = B.wallSwitch, swx = sx(sw.x), swy = sy(sw.y), hit = !!sw.hit;
+    g.save();
+    g.fillStyle = '#334155'; g.strokeStyle = '#0f172a'; g.lineWidth = 2.5;
+    g.beginPath(); g.roundRect(swx - 16, swy - 18, 32, 36, 8); g.fill(); g.stroke();
+    const p2 = reduced() ? 0.5 : 0.5 + 0.5 * Math.sin(R.t * 8);
+    g.fillStyle = hit ? '#4ade80' : '#37e6ff';
+    g.beginPath(); g.arc(swx, swy, hit ? 9 : 9 + p2 * 2, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = hit ? '#166534' : '#ffd23f'; g.lineWidth = 2.5; g.stroke();
+    if (!hit) {
+      g.strokeStyle = 'rgba(55, 230, 255, ' + (0.35 + p2 * 0.45) + ')';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(swx, swy, 17 + p2 * 5, 0, Math.PI * 2); g.stroke();
+    }
+    g.fillStyle = '#0f172a'; g.font = '900 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(hit ? '✓' : '⚡', swx, swy + 1);
+    g.restore();
+  }
   if (C.WORLD_MOVES) {
     g.save(); g.fillStyle = 'rgba(18,24,40,0.28)'; g.beginPath(); g.ellipse(X, sy(0) + 4, hh * 0.42, 11, 0, 0, 7); g.fill();
     if (A && A.t < C.ATTACK_WARN_S) { g.strokeStyle = BT.tint; g.lineWidth = 4; g.globalAlpha = 0.65; g.beginPath(); g.ellipse(X, sy(0) + 2, hh * 0.48 + Math.sin(A.t * 18) * 6, 15, 0, 0, 7); g.stroke(); }
@@ -967,14 +1040,170 @@ function answerPortal(g, x, i, value, { sunk = false, glow = false, ok = false, 
   if (value !== null && value !== undefined) g.fillText(String(value), X, cy - r - 36);
   g.restore();
 }
-function shardGem(g, x, y) { const X = sx(x), Y = sy(y) + (reduced() ? 0 : Math.sin(R.t * 3) * 3); g.save(); g.shadowColor = '#6ad7ff'; g.shadowBlur = 16; g.beginPath(); g.moveTo(X, Y - 18); g.lineTo(X + 10, Y - 2); g.lineTo(X, Y + 14); g.lineTo(X - 10, Y - 2); g.closePath(); const gr = g.createLinearGradient(X - 10, Y - 18, X + 10, Y + 14); gr.addColorStop(0, '#d9fbff'); gr.addColorStop(0.5, '#6ad7ff'); gr.addColorStop(1, '#9b6bff'); g.fillStyle = gr; g.fill(); g.shadowBlur = 0; g.strokeStyle = PC.out; g.lineWidth = 2.5; g.stroke(); g.beginPath(); g.moveTo(X - 10, Y - 2); g.lineTo(X + 10, Y - 2); g.moveTo(X, Y - 18); g.lineTo(X, Y + 14); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; g.stroke(); g.restore(); }
+function shardGem(g, x, y, had = false) { const X = sx(x), Y = sy(y) + (reduced() ? 0 : Math.sin(R.t * 3) * 3); g.save(); if (had) g.globalAlpha *= 0.42; g.shadowColor = '#6ad7ff'; g.shadowBlur = 16; g.beginPath(); g.moveTo(X, Y - 18); g.lineTo(X + 10, Y - 2); g.lineTo(X, Y + 14); g.lineTo(X - 10, Y - 2); g.closePath(); const gr = g.createLinearGradient(X - 10, Y - 18, X + 10, Y + 14); gr.addColorStop(0, '#d9fbff'); gr.addColorStop(0.5, '#6ad7ff'); gr.addColorStop(1, '#9b6bff'); g.fillStyle = gr; g.fill(); g.shadowBlur = 0; g.strokeStyle = PC.out; g.lineWidth = 2.5; g.stroke(); g.beginPath(); g.moveTo(X - 10, Y - 2); g.lineTo(X + 10, Y - 2); g.moveTo(X, Y - 18); g.lineTo(X, Y + 14); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; g.stroke(); g.restore(); }
+
+// v1.0 Milestone A: Illustrated Tech Suit WebP sprite-strip renderer for all 4 heroes (identical hitbox/physics, puppet.js fallback).
+function heroAnimFor(w) {
+  const f = w.fox;
+  if (w.blast > 0) return 'zap';
+  if (f.sink > 0 || (f.inv > 0.7 && !w.power)) return 'hurt';
+  if (w.mode === 'win' || w.mode === 'parade') return 'win';
+  if (f.slide > 0) return 'slide';
+  if (f.glide && !f.ground) return 'spin';
+  if (!f.ground) return f.vy > 0.5 ? 'jump' : 'fall';
+  if (Math.abs(f.vx) > 0.6) return 'run';
+  return 'idle';
+}
+// v1.1 Milestone B: Cosmetic Gear overlays (visors, pack/blaster tints, Pro-Gold trim & Champion Aura) calibrated for all 4 Tech Suit heroes.
+const HERO_ANCHOR = {
+  // v1.1.0-b QA P1-2: Fox pack tint sits on the backpack (was floating behind the tail), cuff tints sit on each hero's front wrist, Fox Star Shades centred on the eyes, Owl visor lowered onto the eyes.
+  fox:   { eyeX: 0.615, eyeY: 0.285, browY: 0.225, topY: 0.13, packX: 0.465, packY: 0.47, cuffX: 0.678, cuffY: 0.60, chestY: 0.46 },
+  panda: { eyeX: 0.56, eyeY: 0.24, browY: 0.17, topY: 0.10, packX: 0.37, packY: 0.47, cuffX: 0.645, cuffY: 0.585, chestY: 0.45 },
+  frog:  { eyeX: 0.56, eyeY: 0.23, browY: 0.16, topY: 0.10, packX: 0.38, packY: 0.46, cuffX: 0.635, cuffY: 0.605, chestY: 0.45 },
+  owl:   { eyeX: 0.55, eyeY: 0.25, browY: 0.18, topY: 0.09, packX: 0.39, packY: 0.46, cuffX: 0.665, cuffY: 0.565, chestY: 0.45 },
+};
+function drawGearBehind(g, hero, x0, y0, drawW, drawH, gear, timeS) {
+  if (!gear) return;
+  const A = HERO_ANCHOR[hero] || HERO_ANCHOR.fox, sc = drawH / 134;
+  if (gear.aura === 'champion') {
+    const cx = x0 + drawW * 0.5, cy = y0 + drawH * 0.52;
+    const pulse = reduced() ? 0 : Math.sin(timeS * 5) * 2.5 * sc;
+    g.save();
+    const gr = g.createRadialGradient(cx, cy, drawW * 0.18, cx, cy, drawW * 0.48 + pulse);
+    gr.addColorStop(0, 'rgba(255,220,90,0.0)');
+    gr.addColorStop(0.7, 'rgba(255,205,55,0.22)');
+    gr.addColorStop(1, 'rgba(255,180,30,0.0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, drawW * 0.48 + pulse, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,226,110,0.75)'; g.lineWidth = 2.2 * sc;
+    g.setLineDash([6 * sc, 5 * sc]);
+    g.beginPath(); g.ellipse(cx, cy, drawW * 0.34 + pulse * 0.5, drawH * 0.42 + pulse * 0.5, 0, 0, 7); g.stroke();
+    g.restore();
+  }
+  const tp = tintPalette(gear.tint);
+  if (tp) {
+    const px = x0 + drawW * A.packX, py = y0 + drawH * A.packY;
+    g.save();
+    rr(g, px - 10 * sc, py - 14 * sc, 13 * sc, 24 * sc, 4 * sc);
+    g.fillStyle = tp.main; g.fill(); g.strokeStyle = '#141a29'; g.lineWidth = 2 * sc; g.stroke();
+    g.fillStyle = tp.glow; rr(g, px - 7 * sc, py - 9 * sc, 6 * sc, 12 * sc, 2 * sc); g.fill();
+    g.restore();
+  }
+}
+function drawGearFront(g, hero, x0, y0, drawW, drawH, gear, timeS, { badge = false } = {}) {
+  if (!gear) return;
+  const A = HERO_ANCHOR[hero] || HERO_ANCHOR.fox, sc = drawH / 134;
+  if (gear.trim === 'apex') {
+    const cx = x0 + drawW * 0.5, cy = y0 + drawH * A.chestY;
+    g.save();
+    g.strokeStyle = '#ffd644'; g.lineWidth = 2.6 * sc; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = 'rgba(255,214,68,0.75)'; g.shadowBlur = 6 * sc;
+    g.beginPath(); g.moveTo(cx - 11 * sc, cy - 6 * sc); g.lineTo(cx, cy + 4 * sc); g.lineTo(cx + 11 * sc, cy - 6 * sc); g.stroke();
+    g.beginPath(); g.moveTo(cx - 8 * sc, cy + 9 * sc); g.lineTo(cx + 8 * sc, cy + 9 * sc); g.stroke();
+    g.restore();
+  }
+  const tp = tintPalette(gear.tint);
+  if (tp) {
+    const cx = x0 + drawW * A.cuffX, cy = y0 + drawH * A.cuffY;
+    g.save();
+    g.fillStyle = tp.main; g.strokeStyle = tp.glow; g.lineWidth = 1.8 * sc;
+    rr(g, cx - 5 * sc, cy - 4 * sc, 10 * sc, 7 * sc, 2.5 * sc); g.fill(); g.stroke();
+    g.restore();
+  }
+  const v = gear.visor;
+  if (v) {
+    const ex = x0 + drawW * A.eyeX, ey = y0 + drawH * A.eyeY, by = y0 + drawH * A.browY, ty = y0 + drawH * A.topY;
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    if (v === 'shades') {
+      g.fillStyle = '#151b28'; g.strokeStyle = '#37e6ff'; g.lineWidth = 1.6 * sc;
+      g.beginPath(); g.moveTo(ex - 11 * sc, ey - 3.5 * sc); g.lineTo(ex + 12 * sc, ey - 3.5 * sc); g.lineTo(ex + 9 * sc, ey + 4.5 * sc); g.lineTo(ex + 1 * sc, ey + 4.5 * sc); g.lineTo(ex - 1 * sc, ey + 1.5 * sc); g.lineTo(ex - 8 * sc, ey + 4.5 * sc); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 1.2 * sc; g.beginPath(); g.moveTo(ex - 6 * sc, ey - 1.5 * sc); g.lineTo(ex - 1 * sc, ey - 1.5 * sc); g.stroke();
+    } else if (v === 'monocle') {
+      g.fillStyle = 'rgba(55,230,255,0.32)'; g.strokeStyle = '#37e6ff'; g.lineWidth = 2 * sc;
+      g.beginPath(); g.arc(ex + 3 * sc, ey, 6.2 * sc, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(ex - 3.2 * sc, ey); g.lineTo(ex - 11 * sc, ey - 2 * sc); g.stroke();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex + 5 * sc, ey - 2 * sc, 1.4 * sc, 0, 7); g.fill();
+    } else if (v === 'goggles') {
+      g.fillStyle = '#d49a38'; g.strokeStyle = '#3a2410'; g.lineWidth = 1.8 * sc;
+      rr(g, ex - 13 * sc, by - 4.5 * sc, 24 * sc, 9 * sc, 4 * sc); g.fill(); g.stroke();
+      for (const dx of [-5, 5]) { g.fillStyle = '#7fe7ff'; g.beginPath(); g.arc(ex + dx * sc, by, 3.6 * sc, 0, 7); g.fill(); g.stroke(); }
+    } else if (v === 'holocrown') {
+      const bob = reduced() ? 0 : Math.sin(timeS * 4) * 1.8 * sc;
+      g.fillStyle = 'rgba(106,215,255,0.45)'; g.strokeStyle = '#7ff3ff'; g.lineWidth = 2 * sc;
+      g.shadowColor = '#37e6ff'; g.shadowBlur = 8 * sc;
+      g.beginPath(); g.moveTo(ex - 11 * sc, ty + bob); g.lineTo(ex - 13 * sc, ty - 11 * sc + bob); g.lineTo(ex - 5 * sc, ty - 5 * sc + bob); g.lineTo(ex, ty - 14 * sc + bob); g.lineTo(ex + 5 * sc, ty - 5 * sc + bob); g.lineTo(ex + 13 * sc, ty - 11 * sc + bob); g.lineTo(ex + 11 * sc, ty + bob); g.closePath(); g.fill(); g.stroke();
+    } else if (v === 'storm') {
+      g.fillStyle = 'rgba(30,60,120,0.88)'; g.strokeStyle = '#9be8ff'; g.lineWidth = 2 * sc;
+      rr(g, ex - 12 * sc, ey - 4.5 * sc, 24 * sc, 9 * sc, 4 * sc); g.fill(); g.stroke();
+      g.strokeStyle = '#fff59d'; g.lineWidth = 1.8 * sc;
+      g.beginPath(); g.moveTo(ex - 5 * sc, ey - 2.5 * sc); g.lineTo(ex, ey); g.lineTo(ex - 2 * sc, ey + 2.5 * sc); g.lineTo(ex + 6 * sc, ey - 1.5 * sc); g.stroke();
+    } else if (v === 'overclock') {
+      g.fillStyle = '#121622'; g.strokeStyle = '#ffd23f'; g.lineWidth = 1.8 * sc;
+      rr(g, ex - 12 * sc, ey - 4.5 * sc, 24 * sc, 9 * sc, 4 * sc); g.fill(); g.stroke();
+      const scan = reduced() ? 0 : Math.sin(timeS * 8) * 7 * sc;
+      g.fillStyle = '#ff4466'; g.shadowColor = '#ff4466'; g.shadowBlur = 6 * sc;
+      rr(g, ex + scan - 3 * sc, ey - 2 * sc, 6 * sc, 4 * sc, 1.5 * sc); g.fill();
+    }
+    g.restore();
+  }
+  if (gear.aura === 'champion' && badge) {
+    const bx = x0 + drawW * 0.78, by = y0 + drawH * 0.20;
+    g.save();
+    rr(g, bx - 16 * sc, by - 9 * sc, 32 * sc, 18 * sc, 6 * sc);
+    g.fillStyle = '#ffd23f'; g.fill(); g.strokeStyle = '#2b1e08'; g.lineWidth = 2 * sc; g.stroke();
+    g.fillStyle = '#2b1e08'; g.font = '900 ' + Math.max(8, Math.round(10 * sc)) + 'px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRO', bx, by + 0.5 * sc);
+    g.restore();
+  }
+}
+function spawnHeroTrail(w, f, dt) {
+  const tr = (V.gear && V.gear.trail) || 'cyan';
+  if (reduced()) return;
+  const speed = Math.abs(f.vx);
+  if (speed < 1.8 && f.ground) return;
+  const step = V.fewFx ? 0.10 : 0.032;
+  if ((R.trT = (R.trT || 0) + dt) < step) return;
+  R.trT = 0;
+  const bx = f.x - f.face * 0.42, by = f.y + (f.ground ? 0.28 : 0.52);
+  const jitter = ((R.t * 59) % 1) - 0.5;
+  if (tr === 'cyan') R.parts.push({ x: bx, y: by + jitter * 0.25, vx: -f.face * 2.4, vy: 0.3, t: 0.26, c: '#37e6ff', shape: 'dash' });
+  else if (tr === 'comet') R.parts.push({ x: bx, y: by + jitter * 0.35, vx: -f.face * 1.6, vy: 0.8 + jitter, t: 0.42, c: ((R.t * 17) % 2) < 1 ? '#fff7cc' : '#ffd23f', shape: 'star' });
+  else if (tr === 'frost') R.parts.push({ x: bx, y: by + jitter * 0.35, vx: -f.face * 1.4, vy: 0.5, t: 0.45, c: ((R.t * 19) % 2) < 1 ? '#d8f8ff' : '#7fd9ff', shape: 'diamond' });
+  else if (tr === 'magma') R.parts.push({ x: bx, y: by + jitter * 0.3, vx: -f.face * 1.2, vy: 2.2 + Math.abs(jitter), t: 0.44, c: ((R.t * 23) % 2) < 1 ? '#ff6a2b' : '#ffd23f', shape: 'dot' });
+  else if (tr === 'neon') {
+    R.parts.push({ x: bx, y: by + 0.16, vx: -f.face * 2.6, vy: 0.1, t: 0.32, c: '#ff4fd8', shape: 'dash' });
+    R.parts.push({ x: bx, y: by - 0.10, vx: -f.face * 2.6, vy: 0.1, t: 0.32, c: '#37e6ff', shape: 'dash' });
+  } else if (tr === 'rainbow') {
+    const RC = ['#ff5a5f', '#ff9f1c', '#ffd23f', '#55d970', '#37e6ff', '#9b6bff'];
+    R.parts.push({ x: bx, y: by + jitter * 0.3, vx: -f.face * 2.0, vy: 0.4, t: 0.42, c: RC[Math.floor(R.t * 16) % RC.length], shape: 'diamond' });
+  } else if (tr === 'lightning') {
+    R.parts.push({ x: bx, y: by + jitter * 0.4, vx: -f.face * 2.8, vy: jitter * 1.4, t: 0.28, c: '#fff6b0', shape: 'bolt' });
+  }
+}
+function drawHeroSprite(g, hero, anim, timeS, { h = 134, outfit = null, alpha = 1, tint = null, gear = V.gear, badge = false } = {}) {
+  const sp = heroStrip(hero || 'fox', anim);
+  if (!sp || !sp.img || !sp.img.naturalWidth) return false;
+  const fIdx = reduced() ? 0 : Math.floor(Math.max(0, timeS) * sp.fps) % sp.frames;
+  const drawH = h, drawW = drawH * (sp.fw / sp.fh);
+  g.save();
+  if (alpha < 1) g.globalAlpha *= alpha;
+  // Subtle high-contrast shadow/rim so every hero pops cleanly against bright, dark, and metallic worlds
+  g.shadowColor = tint ? tint : 'rgba(12,18,32,0.55)';
+  g.shadowBlur = tint ? 12 : 6;
+  const x0 = -drawW * sp.ax, y0 = -drawH * sp.ay;
+  if (!tint && gear) drawGearBehind(g, hero || 'fox', x0, y0, drawW, drawH, gear, timeS);
+  g.drawImage(sp.img, fIdx * sp.fw, 0, sp.fw, sp.fh, x0, y0, drawW, drawH);
+  g.shadowBlur = 0;
+  if (!tint && gear) drawGearFront(g, hero || 'fox', x0, y0, drawW, drawH, gear, timeS, { badge });
+  g.restore();
+  return true;
+}
 function warpFox(g, w, f) { // in: Fox shrinks into a streak (first 22 %); out: he pops out of the exit ring (last 22 %); in between he is inside the warp. Reduced motion: a soft fade.
   const W = f.warp, k = W.t / W.dur, X = sx(f.x), Y = sy(0);
   const s = k < 0.22 ? 1 - k / 0.22 : k > 0.78 ? (k - 0.78) / 0.22 : 0; if (s <= 0.02) return;
   const { pose, face } = foxPose(w, 0);
   g.save(); g.translate(X, Y); const sc = 0.9 * (f.face || 1);
   if (reduced()) { g.globalAlpha = s; g.scale(sc, 0.9); } else g.scale(sc * (k < 0.5 ? 1 + (1 - s) * 1.6 : s), 0.9 * s);
-  drawFox(g, pose, { face, looks: V.looks, outfit: V.outfit, t: R.t, vx: 0 }); g.restore();
+  if (!drawHeroSprite(g, V.hero, heroAnimFor(w), R.t, { outfit: V.outfit })) drawFox(g, pose, { face, looks: V.looks, outfit: V.outfit, t: R.t, vx: 0 }); g.restore();
 }
 function fox(g, w, dt) {
   if (!rigReady()) return;
@@ -997,7 +1226,8 @@ function fox(g, w, dt) {
   if (soft && Math.abs(f.vx) > 2 && !reduced() && (R.stepT = (R.stepT || 0) + dt) > (V.fewFx ? 0.3 : 0.14)) { R.stepT = 0; for (const d of [-1, 1]) R.parts.push({ x: f.x + d * 0.25, y: f.y + 0.1, vx: d * 0.9 - f.vx * 0.08, vy: 0.9, t: 0.35, c: '#c9d8f5' }); }
   g.save(); g.translate(sx(f.x), sy(f.y) + (f.sink > 0 ? (1 - f.sink / C.PIT_SINK_S) * 30 : 0) + (soft ? 6 : 0) + (inPile ? 9 : 0)); const s = 0.9;
   const fd = f.slide > 0 ? (f.slideDir || f.face) : f.face; g.scale(s * fd, s);
-  if (f.slide > 0) { g.translate(-6, -4); g.rotate(-1.2); } // lying back, feet first
+  const hAnim = heroAnimFor(w), hasStrip = !!heroStrip(V.hero || 'fox', hAnim);
+  if (f.slide > 0 && !hasStrip) { g.translate(-6, -4); g.rotate(-1.2); } // lying back, feet first (puppet fallback)
   else if (R.flipT > 0) { g.translate(0, -30); g.rotate(-(1 - R.flipT / 0.35) * Math.PI * 2); g.translate(0, 30); } // the double jump: a quick flip
   if (w.power === 'boots') { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(-14, -2 - i * 4); g.lineTo(14, -4 - i * 4); } g.stroke(); }
   R.propA = (R.propA || 0) + dt * (reduced() ? 0 : f.glide && !f.ground ? 30 : (f.wind || 0) > 0.5 ? 16 : 1.5); // v0.8 W4: the propeller turns fast in a gust and in Tail Spin
@@ -1005,7 +1235,8 @@ function fox(g, w, dt) {
     else if (f.launch && f.launch.kick) { g.rotate(-0.12); if (f.launch.trick && !reduced()) { g.translate(0, -46); g.rotate(-Math.PI * 2 * Math.min(1, f.launch.t / (f.launch.dur * 0.85))); g.translate(0, 46); } } /* a trick spin (jump held on the kicker) */
     else g.rotate(f.launch ? -0.12 : 0.1); } // v0.8 W11: leaning into the slope; nose up in the jump
   if (SNW && (f.carve || f.brake) && f.ground && !reduced() && (R.cvT = (R.cvT || 0) + dt) > (V.fewFx ? 0.08 : 0.025)) { R.cvT = 0; const k = Math.floor(R.t * 37) % 3; R.parts.push({ x: f.x + 0.6, y: f.y + 0.15, vx: 2 + k * 1.5, vy: 2.2 + k * 0.8, t: 0.45, c: ['#ffffff', '#dbeeff', '#bfe6ff'][k] }); } // v0.9 W8a: carve / brake spray
-  drawFox(g, pose, { face, blink, looks: V.looks, outfit: V.outfit, t: reduced() ? 0 : R.t, spin: R.propA, gust: Math.min(1, (f.wind || 0) / 2.5), vx: f.vx, blast: blasterLive(w) ? w.blast || 0 : null }); // v0.9 S2: the wrist blaster lens
+  spawnHeroTrail(w, f, dt);
+  if (!drawHeroSprite(g, V.hero || 'fox', hAnim, R.t, { outfit: V.outfit, gear: V.gear })) drawFox(g, pose, { face, blink, looks: V.looks, outfit: V.outfit, t: reduced() ? 0 : R.t, spin: R.propA, gust: Math.min(1, (f.wind || 0) / 2.5), vx: f.vx, blast: blasterLive(w) ? w.blast || 0 : null }); // v1.0 4-hero WebP sprite with puppet fallback
   if (onSki) { skiSkis(g, -4, 2, '#e0443f'); skiSkis(g, 4, 6, '#3f6fe0'); }
   if (w.power === 'boots') { for (const dx of [-8, 8]) { rr(g, dx - 10, -14, 20, 12, 5); outlineFill(g, '#4f7cff', '#1d2a66', 3); } }
   g.restore();
@@ -1013,11 +1244,25 @@ function fox(g, w, dt) {
   if (f.glide && !f.ground) { const X = sx(f.x) - 22 * f.face, Y = sy(f.y + 0.9); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = R.t * 22 + i * 2.1; g.beginPath(); g.ellipse(X, Y, 26, 9, 0, a, a + 1.3); g.stroke(); } }
   if (w.power === 'bubble') { g.beginPath(); g.arc(sx(f.x), sy(f.y + 0.8), 46, 0, 7); g.fillStyle = 'rgba(160,220,255,0.25)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; g.stroke(); }
 }
-function ghost(g, gs) {
-  if (!gs || !rigReady()) return;
-  g.save(); g.globalAlpha = C.GHOST_ALPHA; g.translate(sx(gs.x), sy(gs.y)); g.scale(0.9 * (gs.face || 1), 0.9);
-  const pose = gs.air ? poseOf('jump') : gs.moving ? runPose(gs.x / 1.75) : poseOf('idle');
-  drawFox(g, pose, { tint: '#5b8cff' }); g.restore();
+function ghost(g, w, gs) {
+  if (!gs) { R.ghostAlpha = 0; return; }
+  const f = w && w.fox;
+  const inBay = !!(w && w.bays && w.bays.some((b) => (f && f.x >= b.x0 - 4 && f.x <= b.curtain + 1) || (gs.x >= b.x0 - 1 && gs.x <= b.curtain + 1)));
+  const near = !!(f && Math.hypot(f.x - gs.x, f.y - gs.y) < 4);
+  const alpha = (inBay || near) ? (C.GHOST_BAY_ALPHA || 0.10) : (C.GHOST_ALPHA || 0.35);
+  R.ghostAlpha = alpha;
+  if (gs.trail && gs.trail.length > 1) {
+    g.save(); g.globalAlpha = alpha * 0.75; g.strokeStyle = '#9ef4ff'; g.lineWidth = 3; g.setLineDash([4, 8]); g.lineCap = 'round';
+    g.beginPath();
+    gs.trail.forEach((pt, idx) => { const tx = sx(pt[0]), ty = sy(pt[1]) + ED(pt[0]) - 28; if (idx === 0) g.moveTo(tx, ty); else g.lineTo(tx, ty); });
+    g.stroke(); g.restore();
+  }
+  g.save(); g.globalAlpha = alpha; g.translate(sx(gs.x), sy(gs.y) + ED(gs.x)); g.scale(0.9 * (gs.face || 1), 0.9);
+  const gAnim = gs.air ? 'jump' : gs.moving ? 'run' : 'idle';
+  if (!drawHeroSprite(g, gs.hero || V.hero || 'fox', gAnim, R.t, { tint: '#8ff6ff', gear: null })) {
+    if (rigReady()) { const pose = gs.air ? poseOf('jump') : gs.moving ? runPose(gs.x / 1.75) : poseOf('idle'); drawFox(g, pose, { tint: '#8ff6ff' }); }
+  }
+  g.restore();
 }
 // ---- effects from sim events ----
 export function effects(w, evs) {
@@ -1072,7 +1317,16 @@ export function effects(w, evs) {
 }
 function drawEffects(g, dt) {
   if (R.zap) drawZap(g, dt); // v0.9 S2
-  for (const p of R.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 12 * (R.pg || 1) * dt; /* v0.8 W1: dust floats in low gravity */ g.globalAlpha = Math.max(0, Math.min(1, p.t * 3)); g.fillStyle = p.c; g.beginPath(); g.arc(sx(p.x), sy(p.y) + ED(p.x), 4, 0, 7); g.fill(); } // v0.9 W8a: + the drop
+  for (const p of R.parts) {
+    p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.shape || p.shape === 'dot') p.vy -= 12 * (R.pg || 1) * dt;
+    g.globalAlpha = Math.max(0, Math.min(1, p.t * 3)); g.fillStyle = p.c; g.strokeStyle = p.c;
+    const X = sx(p.x), Y = sy(p.y) + ED(p.x);
+    if (p.shape === 'dash') { g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(X - 8, Y); g.lineTo(X + 8, Y); g.stroke(); }
+    else if (p.shape === 'diamond') { g.beginPath(); g.moveTo(X, Y - 5); g.lineTo(X + 4, Y); g.lineTo(X, Y + 5); g.lineTo(X - 4, Y); g.closePath(); g.fill(); }
+    else if (p.shape === 'star') { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 2.2 : 5.5; g.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } g.closePath(); g.fill(); }
+    else if (p.shape === 'bolt') { g.lineWidth = 2.6; g.beginPath(); g.moveTo(X - 7, Y - 4); g.lineTo(X, Y); g.lineTo(X - 2, Y + 4); g.lineTo(X + 7, Y - 1); g.stroke(); }
+    else { g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill(); }
+  } // v0.9 W8a: + the drop
   g.globalAlpha = 1; R.parts = R.parts.filter((p) => p.t > 0);
   for (const e of R.fx) { e.t += dt; if (e.kind === 'poof') img(g, art(['fx', 'poof']), sx(e.x), sy(e.y) + ED(e.x), 1.8 * T * (0.6 + e.t), { alpha: Math.max(0, 1 - e.t / 0.6) }); else { g.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - e.t * 2)})`; g.lineWidth = 4; g.beginPath(); g.arc(sx(e.x), sy(e.y) + ED(e.x), 46 + e.t * 80, 0, 7); g.stroke(); } }
   R.fx = R.fx.filter((e) => e.t < 0.7);
@@ -2189,6 +2443,7 @@ export function draw(g, w, dt, { ghostAt = null } = {}) {
   for (const b of w.bays) at(b.x0, () => {
     sign(g, b);
     if (sx(b.x0) > VW + 100 || sx(b.curtain) < -100) { return; }
+    if (b.revealT > 0) { curtain(g, b); return; }
     if (b.q && b.q.typed) { padStone(g, b); curtain(g, b); return; }
     if (w.pbays && b.portal) { b.plats.forEach((cx, i) => { if (b.gone && b.gone.includes(i)) return; answerPortal(g, cx, i, b.q && b.state !== 'next' ? b.q.choices[i] : null, { sunk: b.sunk.includes(i), glow: b.glow === i, ok: b.state === 'done' && b.q && i === b.q.correctIndex, pulse: b.state === 'ask' ? R.pulseT / 0.6 : 0, fade: b.sunk.includes(i) ? Math.max(0.35, 1 + b.plY[i]) : 1 }); }); curtain(g, b); return; } // v0.9 S1 answer portals // v0.7c: one wide pad stone (a plank bridge once it is answered)
     b.plats.forEach((cx, i) => {
@@ -2205,13 +2460,14 @@ export function draw(g, w, dt, { ghostAt = null } = {}) {
     const B = w.boss;
     if (B.q && B.phase === 'ask') bossPlats(w).forEach((p, i) => { if (B.gone && B.gone.includes(i)) return; const sunk = B.sunk.includes(i); numPlat(g, p.x0, C.PLAT_Y + B.plY[i] - (sunk ? 0.8 : 0), B.q.choices[i], { glow: B.glow === i, fade: sunk ? 0.45 : 1, pulse: R.pulseT / 0.6 }); });
   }
-  for (const p of w.pickups) { if (p.got) continue; if (sx(p.x) < -30 || sx(p.x) > VW + 30) continue; at(p.x, () => { if (p.kind === 'acorn') acorn(g, p.x, p.y + Math.sin(R.t * 3 + p.x) * 0.06); else if (p.kind === 'part') shuttlePart(g, p, w); else if (p.kind === 'flower') flower(g, p.x, p.y); else if (p.kind === 'shard') shardGem(g, p.x, p.y); else bubble(g, p); }); }
+  for (const p of w.pickups) { if (p.got) continue; if (sx(p.x) < -30 || sx(p.x) > VW + 30) continue; at(p.x, () => { if (p.kind === 'acorn') acorn(g, p.x, p.y + Math.sin(R.t * 3 + p.x) * 0.06); else if (p.kind === 'part') shuttlePart(g, p, w); else if (p.kind === 'flower') flower(g, p.x, p.y); else if (p.kind === 'shard') shardGem(g, p.x, p.y, !!p.had); else bubble(g, p); }); }
   for (const m of w.mons) at(m.x, () => monster(g, m));
-  at(ghostAt ? ghostAt.x : 0, () => ghost(g, ghostAt));
+  if (ghostAt) at(ghostAt.x, () => ghost(g, w, ghostAt)); else R.ghostAlpha = 0;
   at(f.x, () => fox(g, w, dt));
   if (w.cars && w.fox.inCar) carCabin(g, w.fox.inCar.cx, w.fox.inCar.cy, true); // v0.8 W12: the cabin's lower front over Fox's legs
   if (w.carts && w.fox.cart) cartBody(g, w.fox.cart, true); // v0.8 W8: the cart's front over Fox's legs
   if (w.cityL && (w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow) && f.hang && f.hang.cart) { const l = w.cityL.lines[f.hang.li], k = lineK(l), [hx, hy] = zipHandle(w, f.hang.li), a = Math.atan2(cartRailY(l, hx + 0.2) - cartRailY(l, hx - 0.2), 0.4) * -0.8; (k === 'glider' ? cldGlider : k === 'skiff' ? islSkiff : k === 'rover' ? moonRover : canCart)(g, sx(hx), sy(hy) - 8, a, true); } // v0.9 W4a: the cart's front panel over Fox's legs
+  if (w.portalTint) { g.save(); g.fillStyle = 'rgba(42, 24, 96, 0.14)'; g.fillRect(0, 0, VW, VH); g.strokeStyle = 'rgba(55, 230, 255, 0.35)'; g.lineWidth = 6; g.strokeRect(3, 3, VW - 6, VH - 6); g.restore(); }
   drawEffects(g, dt);
   g.restore();
 }
@@ -2221,8 +2477,158 @@ export function iconCanvas(kind, size = 56) {
   if (kind === 'boots' || kind === 'bubble') powerIcon(g, kind, size / 2, size / 2, size / 36);
   c.className = 'icv'; c.style.width = c.style.height = size + 'px'; return c;
 }
-export function foxCanvas(poseName = 'idle', size = 120, face = 'happy', looks = V.looks) {
+// UI hero canvas (Start, How-to, Looks, Hooray/Boss Win, Warm-up, Level Finish ...): draws the SELECTED hero's illustrated Tech Suit WebP.
+// The procedural puppet (puppet.js) is only the offline / broken-image fallback, used when the hero WebP failed to load, never while it is loading.
+const UI_POSE_ANIM = { dance1: 'win', dance: 'win', joy: 'win', jump: 'jump', fall: 'fall', run: 'run' };
+const uiLook = (g, L, hx, hy, hs) => { // (hx, hy) = top centre of the hero's head // Squad-fuel head looks (party hat, star glasses, crown) kept on the Looks screen, drawn over the hero's head
+  if (!L || !L.length) return;
+  g.save(); g.translate(hx, hy + 14 * hs); g.scale(hs, hs); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1d2433';
+  if (L.includes('glasses')) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4 : 9; g.lineTo(9 + Math.cos(a) * r, -9 + Math.sin(a) * r); } g.closePath(); g.fillStyle = 'rgba(255,210,63,0.55)'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, -10); g.lineTo(-14, -12); g.stroke(); }
+  if (L.includes('crown')) {
+    g.beginPath(); g.moveTo(-11, -16); g.lineTo(-13, -32); g.lineTo(-6, -24); g.lineTo(0, -36); g.lineTo(6, -24); g.lineTo(13, -32); g.lineTo(11, -16); g.closePath();
+    g.fillStyle = '#ffd23f'; g.fill(); g.stroke(); g.beginPath(); g.arc(0, -21, 2.5, 0, Math.PI * 2); g.fillStyle = '#e8434b'; g.fill();
+  } else if (L.includes('hat')) {
+    g.beginPath(); g.moveTo(-10, -17); g.lineTo(1, -48); g.lineTo(12, -17); g.closePath(); g.fillStyle = '#4f9dff'; g.fill(); g.stroke();
+    g.save(); g.clip(); g.strokeStyle = '#ffd23f'; g.lineWidth = 4; for (const y of [-24, -33, -42]) { g.beginPath(); g.moveTo(-14, y + 4); g.lineTo(16, y - 3); g.stroke(); } g.restore();
+    g.beginPath(); g.moveTo(-10, -17); g.lineTo(1, -48); g.lineTo(12, -17); g.closePath(); g.strokeStyle = '#1d2433'; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.arc(1, -49, 4.5, 0, Math.PI * 2); g.fillStyle = '#e8434b'; g.fill(); g.stroke();
+  }
+  g.restore();
+};
+// top of the head in a strip frame: [x centre, y] as fractions of the frame (cached per image + frame)
+const uiHeadCache = new WeakMap();
+function uiHeadTop(sp, fIdx) {
+  let m = uiHeadCache.get(sp.img); if (!m) { m = {}; uiHeadCache.set(sp.img, m); }
+  if (m[fIdx]) return m[fIdx];
+  let out = [0.5, 0.12];
+  try {
+    const c = document.createElement('canvas'); c.width = sp.fw; c.height = sp.fh; const q = c.getContext('2d', { willReadFrequently: true });
+    q.drawImage(sp.img, fIdx * sp.fw, 0, sp.fw, sp.fh, 0, 0, sp.fw, sp.fh);
+    const d = q.getImageData(0, 0, sp.fw, sp.fh).data;
+    let top = -1;
+    for (let y = 0; y < sp.fh && top < 0; y++) for (let x = 0; x < sp.fw; x++) if (d[(y * sp.fw + x) * 4 + 3] > 60) { top = y; break; }
+    if (top >= 0) { // centre of the head band: opaque pixels in the top 18 % of the figure
+      let sx0 = 0, n = 0; const band = Math.round(sp.fh * 0.18);
+      for (let y = top; y < Math.min(sp.fh, top + band); y++) for (let x = 0; x < sp.fw; x++) if (d[(y * sp.fw + x) * 4 + 3] > 60) { sx0 += x; n++; }
+      out = [n ? sx0 / n / sp.fw : 0.5, top / sp.fh];
+    }
+  } catch { /* keep the default */ }
+  m[fIdx] = out; return out;
+}
+function drawUiEmote(g, emote, size, x0, y0, drawW, drawH) {
+  if (!emote || emote === 'signature') return;
+  const sc = drawH / 134;
+  g.save();
+  if (emote === 'micdrop') {
+    const ax = x0 + drawW * 0.78, ay = y0 + drawH * 0.76;
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#3a2116'; g.lineWidth = 2 * sc;
+    g.beginPath(); g.ellipse(ax, ay, 7 * sc, 9 * sc, 0.2, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#8b572a'; g.beginPath(); g.arc(ax - 1 * sc, ay - 6 * sc, 7 * sc, Math.PI, 0); g.fill(); g.stroke();
+    g.strokeStyle = '#fff59d'; g.lineWidth = 1.6 * sc;
+    g.beginPath(); g.arc(ax, ay + 6 * sc, 11 * sc, 0, Math.PI); g.stroke();
+  } else if (emote === 'backflip') {
+    const cx = size / 2, cy = size * 0.52;
+    g.strokeStyle = 'rgba(55,230,255,0.85)'; g.lineWidth = 3 * sc; g.setLineDash([6 * sc, 4 * sc]);
+    g.beginPath(); g.arc(cx, cy, size * 0.36, -Math.PI * 0.8, Math.PI * 0.55); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = '#ffd23f';
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; g.beginPath(); g.arc(cx + Math.cos(a) * size * 0.34, cy + Math.sin(a) * size * 0.34, 2.8 * sc, 0, 7); g.fill(); }
+  } else if (emote === 'highfive') {
+    const dx = x0 + drawW * 0.82, dy = y0 + drawH * 0.28;
+    g.fillStyle = 'rgba(55,230,255,0.35)'; g.strokeStyle = '#37e6ff'; g.lineWidth = 2 * sc;
+    g.shadowColor = '#37e6ff'; g.shadowBlur = 8 * sc;
+    g.beginPath(); g.ellipse(dx, dy, 10 * sc, 6.5 * sc, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(dx - 2 * sc, dy, 2.2 * sc, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(dx - 13 * sc, dy - 6 * sc); g.lineTo(dx - 7 * sc, dy - 2 * sc); g.moveTo(dx - 14 * sc, dy + 2 * sc); g.lineTo(dx - 8 * sc, dy + 2 * sc); g.stroke();
+  }
+  g.restore();
+}
+function drawUiTrailPreview(g, trail, size, x0, y0, drawW, drawH) {
+  if (!trail) return;
+  const cols = { cyan: ['#37e6ff'], comet: ['#fff7cc', '#ffd23f'], frost: ['#d8f8ff', '#7fd9ff'], magma: ['#ff6a2b', '#ffd23f'], neon: ['#ff4fd8', '#37e6ff'], rainbow: ['#ff5a5f', '#ffd23f', '#55d970', '#37e6ff', '#9b6bff'], lightning: ['#fff6b0', '#ffd23f'] };
+  const pal = cols[trail] || cols.cyan;
+  const sc = drawH / 134;
+  g.save();
+  for (let i = 0; i < 6; i++) {
+    const px = x0 + drawW * (0.12 + i * 0.06), py = y0 + drawH * (0.78 - (i % 3) * 0.14);
+    g.fillStyle = pal[i % pal.length]; g.strokeStyle = pal[i % pal.length];
+    g.globalAlpha = 0.45 + i * 0.09;
+    if (trail === 'lightning') { g.lineWidth = 2.2 * sc; g.beginPath(); g.moveTo(px - 6 * sc, py - 4 * sc); g.lineTo(px, py); g.lineTo(px - 2 * sc, py + 4 * sc); g.lineTo(px + 6 * sc, py); g.stroke(); }
+    else if (trail === 'cyan' || trail === 'neon') { g.lineWidth = 2.8 * sc; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 7 * sc, py); g.lineTo(px + 7 * sc, py); g.stroke(); }
+    else { g.beginPath(); g.arc(px, py, 3.2 * sc, 0, 7); g.fill(); }
+  }
+  g.restore();
+}
+export function foxCanvas(poseName = 'idle', size = 120, face = 'happy', looks = V.looks, heroId = null, opts = {}) {
+  const hero = heroId || V.hero || 'fox';
   const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d'); g.scale(2, 2);
-  g.translate(size / 2, size * 0.95); const s = size / 130; g.scale(s, s); if (rigReady()) drawFox(g, poseOf(poseName), { face, looks });
-  c.className = 'foxcv'; c.style.width = c.style.height = size + 'px'; return c;
+  c.className = 'foxcv'; c.style.width = c.style.height = size + 'px'; c.dataset.hero = hero;
+  const L = looks === undefined ? V.looks : looks;
+  const gear = opts && 'gear' in opts ? opts.gear : V.gear;
+  const emote = (opts && opts.emote) || (poseName === 'dance1' && gear && gear.emote) || 'signature';
+  const anim = (opts && opts.anim) || UI_POSE_ANIM[poseName] || 'idle';
+  const paint = () => {
+    g.save(); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, size, size); g.restore();
+    const st = heroArtState(hero);
+    const sp = st === 'ready' ? heroStrip(hero, anim) : null;
+    if (sp && sp.img && sp.img.naturalWidth) {
+      if (emote === 'squad' && (poseName === 'dance1' || (opts && opts.emote === 'squad'))) {
+        const others = ['fox', 'panda', 'frog', 'owl'].filter((h) => h !== hero);
+        g.save();
+        const cx = size / 2, cy = size * 0.56;
+        g.strokeStyle = 'rgba(55,230,255,0.45)'; g.lineWidth = 2;
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(a) * size * 0.22, cy + Math.sin(a) * size * 0.22); g.lineTo(cx + Math.cos(a) * size * 0.46, cy + Math.sin(a) * size * 0.46); g.stroke(); }
+        g.restore();
+        // v1.1.0-b QA P1-1: four distinct x positions (0.13, 0.38, 0.62, 0.87); the active hero stands at 0.38 in front
+        const slots = [[others[0], 0.13, 0.88, 0.46], [others[1], 0.62, 0.88, 0.46], [others[2], 0.87, 0.88, 0.46]];
+        for (const [oh, fx, fy, fh] of slots) {
+          const osp = heroStrip(oh, 'win') || heroStrip(oh, 'idle');
+          if (!osp || !osp.img || !osp.img.naturalWidth) continue;
+          const dh = size * fh, dw = dh * (osp.fw / osp.fh);
+          g.save(); g.shadowColor = 'rgba(12,18,32,0.35)'; g.shadowBlur = 4;
+          g.drawImage(osp.img, 0, 0, osp.fw, osp.fh, size * fx - dw * osp.ax, size * fy - dh * osp.ay, dw, dh);
+          g.restore();
+        }
+        const drawH = size * 0.56, drawW = drawH * (sp.fw / sp.fh);
+        const x0 = size * 0.38 - drawW * sp.ax, y0 = size * 0.99 - drawH * sp.ay;
+        drawGearBehind(g, hero, x0, y0, drawW, drawH, gear, R.t || 0);
+        g.save(); g.shadowColor = 'rgba(12,18,32,0.45)'; g.shadowBlur = 6;
+        g.drawImage(sp.img, 0, 0, sp.fw, sp.fh, x0, y0, drawW, drawH); g.restore();
+        drawGearFront(g, hero, x0, y0, drawW, drawH, gear, R.t || 0, { badge: true });
+        c.dataset.src = 'webp'; c.dataset.emote = 'squad';
+        return;
+      }
+      const fIdx = reduced() ? 0 : Math.floor(Math.max(0, R.t || 0) * sp.fps) % sp.frames;
+      const drawH = size * 0.76, drawW = drawH * (sp.fw / sp.fh);
+      const x0 = size / 2 - drawW * sp.ax, y0 = size * 0.97 - drawH * sp.ay;
+      if (opts && opts.trailPreview) drawUiTrailPreview(g, opts.trailPreview, size, x0, y0, drawW, drawH);
+      drawGearBehind(g, hero, x0, y0, drawW, drawH, gear, R.t || 0);
+      g.save();
+      if (emote === 'backflip' && (poseName === 'dance1' || (opts && opts.emote === 'backflip'))) {
+        g.translate(size / 2, size * 0.54); g.rotate(-0.28); g.translate(-size / 2, -size * 0.54);
+      }
+      g.translate(x0, y0);
+      g.shadowColor = 'rgba(12,18,32,0.35)'; g.shadowBlur = 5;
+      g.drawImage(sp.img, fIdx * sp.fw, 0, sp.fw, sp.fh, 0, 0, drawW, drawH);
+      g.restore();
+      drawGearFront(g, hero, x0, y0, drawW, drawH, gear, R.t || 0, { badge: true });
+      if (poseName === 'dance1' || (opts && opts.emote)) drawUiEmote(g, emote, size, x0, y0, drawW, drawH);
+      c.dataset.src = 'webp';
+      if (L && L.length) {
+        const top = uiHeadTop(sp, fIdx);
+        uiLook(g, L, x0 + drawW * top[0], y0 + drawH * top[1], Math.max(0.45, drawH / 130 * 1.05));
+      }
+      return;
+    }
+    if (st === 'pending') { c.dataset.src = 'pending'; return; }
+    g.save(); g.translate(size / 2, size * 0.95); const s = size / 130; g.scale(s, s); if (rigReady()) drawFox(g, poseOf(poseName), { face, looks: L }); g.restore();
+    c.dataset.src = 'puppet';
+  };
+  paint();
+  if (emote === 'squad') for (const oh of ['fox', 'panda', 'frog', 'owl']) if (oh !== hero && heroArtState(oh) !== 'ready') { preloadHero(oh); const offS = onHeroArt(() => { if (!c.isConnected) { offS(); return; } paint(); if (['fox', 'panda', 'frog', 'owl'].every((h) => heroArtState(h) === 'ready')) offS(); }); }
+  if (c.dataset.src !== 'webp') {
+    const off = onHeroArt(() => { if (!c.isConnected && c.dataset.seen) { off(); return; } paint(); if (c.dataset.src === 'webp' || c.dataset.src === 'puppet') off(); });
+    preloadHero(hero);
+  }
+  return c;
 }

@@ -13,7 +13,7 @@ export function layoutId(lvl, { movesOk, moves }) {
   const X = (lvl.lifts ? '|' + JSON.stringify(C.LIFT) : '') + (lvl.cannons ? '|' + JSON.stringify(C.CANNON) : '') + (lvl.skis ? '|' + JSON.stringify(C.SKI) : '') + (lvl.cars ? '|' + JSON.stringify(C.CAR) : '') + (lvl.craters ? '|' + JSON.stringify(C.CRATER) : '') + (lvl.snow ? '|' + JSON.stringify(C.SNOW) : '') + (lvl.city ? '|' + JSON.stringify(C.CITY) + (lvl.city.fac ? '|' + JSON.stringify(C.FACTORY) : '') + (lvl.city.cloud ? '|' + JSON.stringify(C.SKY) : '') + (lvl.city.rainbow ? '|' + JSON.stringify(C.RAINBOW) : '') : ''); /* v0.9 W7a: + the factory press / belt numbers */ /* v0.9 W9a: + the Night City gondola line (x9) */ // v0.8 W13: + the Moon crater numbers (x5) // v0.8 W12: + the cable car (x9) // v0.8 W11: + the ski slope (x8) // v0.8 W10: + the coconut cannon (x10) // v0.8 W9: a second move's settings (x7 lift tubes) are part of the layout too (only where it exists, so older ids stay)
   return 'w' + hash(JSON.stringify(lvl) + '|' + JSON.stringify(P) + '|' + JSON.stringify(K) + X) + (moves ? 'm' : 'p');
 }
-export const ghostKey = (levelId, lid) => (lid ? levelId + '#' + lid : levelId);
+export const ghostKey = (levelId, lid, hard = false) => (hard ? levelId + '#' + (lid || 'std') + '#pro' : (lid ? levelId + '#' + lid : levelId));
 const slot = (rec, lid) => (lid ? (rec.lays && rec.lays[lid]) || {} : rec);
 export const bestOf = (rec, lid, hard = false) => (rec ? slot(rec, lid)[hard ? 'bestHard' : 'bestSteps'] ?? null : null);
 export const hardTimeOf = (rec, lid) => !!(rec && slot(rec, lid).hardTime);
@@ -24,7 +24,7 @@ export function setBest(rec, lid, hard, steps) {
 }
 export function setHardTime(rec, lid) { if (!lid) rec.hardTime = true; else { rec.lays = rec.lays || {}; (rec.lays[lid] = rec.lays[lid] || {}).hardTime = true; } }
 // the ghost for this layout, or null: the key AND the stamp must match (an unstamped ghost is a release-layout ghost)
-export function ghostFor(ghosts, levelId, lid) { const g = ghosts && ghosts[ghostKey(levelId, lid)]; return g && g.samples && (g.lay || '') === lid ? g : null; }
+export function ghostFor(ghosts, levelId, lid, hard = false) { const g = ghosts && ghosts[ghostKey(levelId, lid, hard)]; return g && g.samples && (g.lay || '') === lid && !!g.hard === !!hard ? g : null; }
 // the layout a menu screen shows records for: always '' in a build without WORLD_MOVES (every player build so far)
 export const screenLid = (rec) => (C.WORLD_MOVES && rec && rec.lastLid) || '';
 // Save migration (on load, idempotent): every ghost without a stamp is a release-layout ghost -> lay: ''. Level records are not

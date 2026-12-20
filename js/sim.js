@@ -5,20 +5,24 @@ import { CONFIG as C } from './config.js';
 import { moonAcorns } from './trails.js';
 
 const DT = C.STEP_S;
-export const BITS = { left: 1, right: 2, jump: 4, down: 8, pick1: 16, pick2: 32, pick3: 64, zap: 1 << 11 }; // v0.9 S4: zap = Key X / the ZAP button (bit 11; bits 7-10 stay the number pad)
+export const BITS = { left: 1, right: 2, jump: 4, down: 8, pick1: 16, pick2: 32, pick3: 64, zap: 1 << 11, spin: 1 << 12 }; // v0.9 S4: zap = Key X / the ZAP button (bit 11; bits 7-10 stay the number pad)
 // v0.7c (C2): the number pad sends a key code in bits 7-10: digit d = d + 1 (1-10), 11 = delete, 12 = OK. A new code (an edge) = one key press.
 export const PAD = { shift: 7, del: 11, ok: 12, code: (bits) => (bits >> 7) & 15, bits: (code) => code << 7 }; // v0.6: pick1-3 = the Fix-it card buttons (keys 1-3)
 // v0.7a (A2) Fix-it card: 2 buttons, the right answer and ONE wrong number: never a number the child already chose on this bay. If every
 // other number of the question was already chosen (a second miss), a new near miss is made (c +/- the table, c +/- 1 ...). The order of the
 // 2 buttons is fixed by the question and the miss count: (a*7 + b*3 + n) % 2. No RNG, so replays match. `tried` = the numbers chosen so far.
 export function cardOpts(q, n = 0, tried = []) {
-  let wrong = q.choices.find((v) => v > 0 && v !== q.c && !tried.includes(v));
+  const ans = q.ans ?? q.c;
+  const isFactor = q.form === 'div' || q.form === 'mr' || q.form === 'ml';
+  let wrong = q.choices.find((v) => v > 0 && v !== ans && (!isFactor || v !== q.c) && !tried.includes(v));
   if (wrong === undefined) {
-    const cand = [q.c + q.a, q.c - q.a, q.c + q.b, q.c - q.b, q.c + 1, q.c - 1, q.c + 10, q.c - 10, q.c + 2, q.c - 2];
-    wrong = cand.find((v) => v > 0 && v !== q.c && !tried.includes(v) && !q.choices.includes(v)) ?? cand.find((v) => v > 0 && v !== q.c && !tried.includes(v)) ?? q.c + 3;
+    const cand = isFactor
+      ? [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans - 3].filter((v) => v >= 1 && v <= 10 && v !== q.c)
+      : [ans + q.a, ans - q.a, ans + q.b, ans - q.b, ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans - 2];
+    wrong = cand.find((v) => v > 0 && v !== ans && !tried.includes(v) && !q.choices.includes(v)) ?? cand.find((v) => v > 0 && v !== ans && !tried.includes(v)) ?? (isFactor ? (ans === 1 ? 2 : ans - 1) : ans + 3);
   }
-  const opts = (q.a * 7 + q.b * 3 + n) % 2 === 0 ? [q.c, wrong] : [wrong, q.c];
-  return { opts, right: opts.indexOf(q.c) };
+  const opts = (q.a * 7 + q.b * 3 + n) % 2 === 0 ? [ans, wrong] : [wrong, ans];
+  return { opts, right: opts.indexOf(ans) };
 }
 // v0.5 B2: Fox's height (a slide makes Fox low)
 export const foxH = (f) => (f.slide > 0 ? C.SLIDE_H : C.FOX_H);
@@ -41,7 +45,7 @@ export const portalsOn = (lvl, opts = {}) => !!((opts.portals ?? opts.moves) && 
 export const portalLive = (w) => !!(w.portals && w.moves);
 // v0.9 S2 Tech Suit WRIST BLASTER: live exactly when the portals are live (world moves on, Saturn, WORLD_MOVES). It zaps OBJECTS only (Saturn: the warp-rock lid, the lava lip,
 // the ring-wall switch on the sets in C.PORTAL.BLAST.SETS). There is no creature or boss target at all (no code path). Rewards: a shortcut or a cosmetic, never acorns.
-export const blasterLive = (w) => !!(!w.boss && ((w.ptrench && w.pstate && portalLive(w)) || (w.snowZ && w.snowZ.length && (snowLive(w) || cityLive(w))))); // (v0.9 W9a: + the Night City objects, gondola live) // v0.9 W8a: + the Snow Land objects (ski run live)
+export const blasterLive = (w) => !!((w.boss && w.boss.overdrive && w.boss.wallSwitch && !w.boss.wallSwitch.hit) || (!w.boss && ((w.ptrench && w.pstate && portalLive(w)) || (w.snowZ && w.snowZ.length && ((w.snowL && snowLive(w)) || (w.cityL && cityLive(w))))))); // v1.4.0-d: + Boss Overdrive object-only wall switch
 // v0.9 W8a Snow Land downhill ski run (lvl.snow, world-moves layout only; C.SNOW). snowLive: Fox skis (world moves on, not off after 3 pits; Plain moves = on foot, gaps bridged)
 export const snowLive = (w) => !!(w.snowL && w.moves && !w.movesOff);
 // v0.9 W9a Night City gondola line (lvl.city, world-moves layout only; C.CITY). cityLive: the cabins roll and carry Fox (world moves on, not off after 3 pits).
@@ -123,7 +127,14 @@ export const blastSpots = (s, i) => { const B = C.PORTAL.BLAST; if (!B.SETS.incl
   return { lid: { z: [s.ring - B.LID_Z[0], s.ring - B.LID_Z[1]], at: [s.f0 + B.LID_X, B.LID_Y] }, lip: { z: [s.ring + B.FREEZE_AT, s.f0 + 0.3], at: [s.f0 + (B.LIP[0] + B.LIP[1]) / 2, -0.2] }, sw: { z: [s.exit + B.SW_Z[0], s.exit + B.SW_Z[1]], at: [s.exit + B.SW_X, B.SW_Y] } }; };
 export const blastBayBlocked = (w, x) => w.bays.some((b) => x >= b.x0 - C.PORTAL.BLAST.BAY_T && x <= b.curtain + 0.6); // PLAN Bay Rule: in a bay or 8 T before one
 export const blastTarget = (w) => { // the first unzapped object whose zone Fox is in (ahead / in range); null if none
-  if (!w || w.boss) return null; // v0.9 BP1: blaster never aims at or targets a boss
+  if (!w) return null;
+  if (w.boss) {
+    // v1.4.0-d: blaster NEVER aims at or targets a boss/creature — ONLY the optional arena wall switch object during Phase-2 Overdrive
+    const sw = w.boss.overdrive && w.boss.wallSwitch;
+    if (!sw || sw.hit || w.mode !== 'play' || w.boss.phase !== 'ask') return null;
+    const f = w.fox; if (!f || f.warp || f.sink > 0) return null;
+    return { i: 0, kind: 'boss_sw', at: [sw.x, sw.y], wallSwitch: true, targetKind: 'object' };
+  }
   if (!blasterLive(w) || w.mode !== 'play') return null;
   const f = w.fox; if (!f || f.warp || f.sink > 0) return null;
   if (w.snowZ) { for (const z of w.snowZ) if (!z.done && f.x >= z.z[0] && f.x <= z.z[1]) return { i: z.i, kind: z.kind, at: z.at, snow: true }; return null; } // v0.9 W8a
@@ -172,7 +183,7 @@ export function ringLevel(lvl) {
   const ins = sp.insert, sh = (x) => (typeof x === 'number' ? x + ins.reduce((a, [X, D]) => a + (x >= X ? D : 0), 0) : x);
   const pt = (a) => [sh(a[0]), ...a.slice(1)], seg = (a) => [sh(a[0]), sh(a[1]), ...a.slice(2)];
   const out = { ...lvl, ringed: true, ground: lvl.ground.map(seg), solids: (lvl.solids || []).map(seg), oneway: (lvl.oneway || []).map(seg), movers: (lvl.movers || []).map((m) => ({ ...m, x0: sh(m.x0), x1: sh(m.x1) })),
-    mushrooms: (lvl.mushrooms || []).map(pt), acorns: (lvl.acorns || []).map(pt), parts: (lvl.parts || []).map(pt), monsters: (lvl.monsters || []).map((m) => ({ ...m, x: sh(m.x), ...(m.x0 !== undefined ? { x0: sh(m.x0), x1: sh(m.x1) } : {}) })),
+    mushrooms: (lvl.mushrooms || []).map(pt), acorns: (lvl.acorns || []).map(pt), parts: (lvl.parts || []).map(pt), shards: (lvl.shards || []).map(pt), monsters: (lvl.monsters || []).map((m) => ({ ...m, x: sh(m.x), ...(m.x0 !== undefined ? { x0: sh(m.x0), x1: sh(m.x1) } : {}) })),
     bays: (lvl.bays || []).map((b) => ({ ...b, x0: sh(b.x0), sign: sh(b.sign), curtain: sh(b.curtain), plats: b.plats.map(sh) })), trick: (lvl.trick || []).map((q) => ({ ...q, ...(q.x !== undefined ? { x: sh(q.x) } : {}) })),
     zones: lvl.zones ? lvl.zones.flatMap((z) => { const cut = ins.filter(([X]) => X > z.x0 && X < z.x1); if (!cut.length) return [{ ...z, x0: sh(z.x0), x1: sh(z.x1) }]; const pts = [z.x0, ...cut.map(([X]) => X), z.x1]; return pts.slice(1).map((b, i) => ({ ...z, x0: sh(pts[i]), x1: i < cut.length ? sh(b) - cut[i][1] : sh(b) })); }) : lvl.zones, /* v0.8 W11: a zone the insert lands in is cut there (the insert is plain floor) */ leaves: lvl.leaves ? { ...lvl.leaves, piles: (lvl.leaves.piles || []).map(sh), acorns: (lvl.leaves.acorns || []).map(pt) } : lvl.leaves, /* v0.8 W12: the Alps leaf piles move with the insert too */ clouds: lvl.clouds ? { ...lvl.clouds, bounce: (lvl.clouds.bounce || []).map(pt), sky: (lvl.clouds.sky || []).map(seg), acorns: (lvl.clouds.acorns || []).map(pt) } : lvl.clouds, /* v0.9 W3a: shift optional bounce clouds + sky platforms with inserts */ rafts: lvl.rafts ? { ...lvl.rafts, rafts: (lvl.rafts.rafts || []).map(seg), acorns: (lvl.rafts.acorns || []).map(pt) } : lvl.rafts, /* v0.8 W10: the Island rafts move with the insert too */ checkpoint: sh(lvl.checkpoint), finish: sh(lvl.finish), length: sh(lvl.length), expertS: undefined };
   if (lvl.portals) { out.ground = carveTrench(out.ground, lvl.portals.sets || []); out.bays = out.bays.map((b, i) => ((lvl.portals.bays || []).includes(i) ? { ...b, portal: true } : b)); if (lvl.portals.solids) out.solids = [...(out.solids || []), ...lvl.portals.solids]; } // v0.9 S1; S1b: extra solids on the world-moves layout only (release unchanged)
@@ -180,7 +191,7 @@ export function ringLevel(lvl) {
     const S = lvl.snow, inBays = (s) => out.bays.some((b) => s[1] > b.x0 - C.SNOW.PAD && s[0] < b.curtain + 0.6);
     const holes = S.runs.flatMap((r) => [...r.gaps.map((g) => ({ f0: g[0], f1: g[1] })), ...r.kicks.map(([k, land]) => ({ f0: k + 1.5, f1: land - 1.5 }))]);
     out.ground = carveTrench([[0, out.length, 0]], holes); out.solids = (out.solids || []).filter(inBays); out.oneway = (out.oneway || []).filter(inBays); out.movers = [];
-    out.monsters = []; out.mushrooms = []; out.zones = []; out.skis = undefined; out.acorns = S.acorns.map((a) => a.slice()); out.parts = S.parts.map((a) => a.slice());
+    out.monsters = []; out.mushrooms = []; out.zones = []; out.skis = undefined; out.acorns = S.acorns.map((a) => a.slice()); out.parts = S.parts.map((a) => a.slice()); if (S.shards) out.shards = S.shards.map((a) => a.slice());
     out.bays = out.bays.map((b, i) => { const nb = { ...b, signSki: b.x0 - C.SNOW.PAD, /* v0.9 W8a: the ski run's sign stands at the pad (Fox stops first); on foot the normal sign stays, so the trick board fills in time */ ...((S.pbays || []).includes(i) ? { portal: true } : {}) }; delete nb.signLate; return nb; });
     out.trick = out.trick.map((q, i) => ({ ...q, x: S.trick && S.trick[i] !== undefined ? S.trick[i] : q.x }));
   }
@@ -191,6 +202,7 @@ export function ringLevel(lvl) {
     out.acorns = [...out.acorns.filter((_, i) => !drop.has(i)), ...(Y.acorns || []).map((a) => a.slice())];
     out.bays = out.bays.map((b, i) => ((Y.pbays || []).includes(i) ? { ...b, portal: true } : b));
   }
+  if (lvl.shardsRT) out.shards = lvl.shardsRT.map((a) => a.slice()); // v1.1.0-b: Dare Shards placed in world-moves (runtime) coordinates, so they can sit on the inserted set-piece lines
   RINGED.set(lvl, out); return out;
 }
 // v0.9 S1: the trap field of each portal set is a lava trench (a pit, no floor) with flush rock pillars (s.pillars, absolute x) to jump across
@@ -211,11 +223,11 @@ export function newWorld(lvl, opts = {}) {
     lvl, kind: lvl.kind, steps: 0, timer: 0, timerOn: false, started: false, finished: false, frozen: 0,
     mode: 'play', modeT: 0, card: null, events: [], acorns: 0, acornsGot: 0,
     moves: !!(opts.moves && C.WORLD_MOVES && lvl.kind !== 'boss' && C.PHYS[lvl.world]), movesOff: false, ph: { g: 1, gf: 1, v: 1, a: 1, k: 0 }, // v0.8 W1 world moves (opts.moves: the game passes Plain moves / Ready / flag)
-    jumpHelp: !!opts.jumpHelp, autoHelp: opts.autoHelp !== false, pits: 0, reachMiss: 0, slow: opts.calm ? C.CALM_SLOW : 1, hard: !!opts.hard, penalty: 0, rightCount: 0,
+    jumpHelp: !!opts.jumpHelp, autoHelp: opts.autoHelp !== false, pits: 0, reachMiss: 0, slow: opts.calm ? C.CALM_SLOW : 1, hard: !!opts.hard, penalty: 0, rightCount: 0, portalTint: !!opts.inv, noTimer: !!(opts.inv || opts.knack), codebreaker: !!opts.knack, maxBays: opts.maxBays || 0,
     fox: { x: lvl.start, y: 0, vx: 0, vy: 0, ground: true, on: null, coyote: 0, buf: 0, held: false, face: 1, inv: 0, push: 0, sink: 0, wobble: 0,
       safe: { x: lvl.start, y: 0 }, still: 0, bop: 0, land: 0, launch: null, dj: false, glide: false, slide: 0, jy: null, cut: false, wall: false },
     prev: 0, power: null, powerT: 0, powersGot: 0,
-    portals: po ? (lvl.portals.sets || []).map((s, i) => ({ ...s, i, falls: 0, n: 0 })) : null, pbays: po || !!(lvl.snow && lvl.ringed && (opts.snow ?? opts.portals ?? opts.moves) && C.WORLD_MOVES && C.PHYS[lvl.world]) || !!(lvl.city && lvl.ringed && (opts.city ?? opts.portals ?? opts.moves) && C.WORLD_MOVES && C.PHYS[lvl.world]), /* v0.9 W9a: Night City answer portals too */ /* v0.9 W8a: Snow Land answer portals (moves and Plain moves) */ ptrench: lvl.portals && lvl.ringed ? lvl.portals.sets || [] : null, /* v0.9 S1 */ pstate: lvl.portals && lvl.ringed ? (lvl.portals.sets || []).map(() => ({ lid: false, lip: false, sw: false, click: {} })) : null, blast: 0, /* v0.9 S2: blaster charge (0 at each level start) + the zapped objects per set */ clouds: cl, leaves: lv, craters: cz, rings: rg ? (lvl.rings.sets || []).map((pads, i) => ({ i, pads })) : null, carts: ca ? (lvl.carts.rides || []).map(({ x0, x1, rocks }, i) => ({ i, x0, x1, rocks: rocks || [], x: x0, v: 0, v0: 0, t: 0, ck: 0, wob: 0, passed: 0, state: 'park' })) : null, /* v0.8 W8 */ lifts: lf ? (lvl.lifts.tubes || []).map(({ x, p0, p1 }, i) => ({ i, x, p0, p1, n: 0 })) : null, /* v0.8 W9 */ cannons: cn ? (lvl.cannons.guns || []).map(({ x, land }, i) => ({ i, x, land, t: 0, n: 0 })) : null, /* v0.8 W10 */ skis: sk ? (lvl.skis.runs || []).map(({ x0, x1, land, bumps }, i) => ({ i, x0, x1, land, bumps: bumps || [], v: 0, v0: 0, t: 0, sw: 0, passed: 0, state: 'park' })) : null, /* v0.8 W11 */ cars: cr ? (lvl.cars.cars || []).map(({ x, land }, i) => ({ i, x, land, t: 0, cx: x, cy: 0, state: 'wait' })) : null, /* v0.8 W12 */ rafts: rf ? (lvl.rafts.rafts || []).map(([x0, x1], i) => ({ i, x0, x1, d: 0, v: 0, y: C.RAFT.Y, dy: 0 })) : null, pickups: [...(lvl.acorns || []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false })), ...(cl ? lvl.clouds.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true })), /* v0.8 W4b: extra high acorns over the bounce clouds */ ...(lv ? lvl.leaves.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, leaf: true })), /* v0.8 W5: extra high acorns over the leaf piles (after the level's own, so acorn indexes stay) */ ...(rf ? lvl.rafts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, raft: true })), /* v0.8 W6: extra acorns just over the rafts */ ...(rg && opts.moves ? lvl.rings.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, ring: true })), /* v0.8 W7: acorns on the ring flights (with world moves only: up there only a flight reaches them) */ ...(ca && opts.moves ? lvl.carts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, cart: true })), /* v0.8 W8: an acorn over each rock (a jump from the riding cart) */ ...(lf && opts.moves ? lvl.lifts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, lift: true })), /* v0.8 W9: acorns on the high path (only a lift gets Fox up there) */ ...(cn && opts.moves ? lvl.cannons.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, cannon: true })), /* v0.8 W10: acorns on the cannon arc */ ...(sk && opts.moves ? lvl.skis.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, ski: true })), /* v0.8 W11: acorns over the bumps and on the end jump */ ...(cr && opts.moves ? lvl.cars.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, car: true })), /* v0.8 W12: the acorn at the top of the cable */ ...(cz && opts.moves ? lvl.craters.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, crater: true })), /* v0.8 W13: acorns on the high crater ledges (with world moves only) */ ...(lvl.ringed && lvl.portals ? (lvl.portals.acorns || []) : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, portal: true })), /* v0.9 S1b: careful-path acorns on the world-moves layout only */ ...(po ? lvl.portals.sets || [] : []).map((s, i) => ({ kind: 'shard', i, x: s.shard[0], y: s.shard[1], got: false })), /* v0.9 S1: the Dare Shard at the end of each trap field (not an acorn) */ ...(lvl.parts || []).map(([x, y], i) => ({ kind: 'part', i, x, y, got: false, had: (opts.hadParts || []).includes(i) }))],
+    portals: po ? (lvl.portals.sets || []).map((s, i) => ({ ...s, i, falls: 0, n: 0 })) : null, pbays: po || !!(lvl.snow && lvl.ringed && (opts.snow ?? opts.portals ?? opts.moves) && C.WORLD_MOVES && C.PHYS[lvl.world]) || !!(lvl.city && lvl.ringed && (opts.city ?? opts.portals ?? opts.moves) && C.WORLD_MOVES && C.PHYS[lvl.world]), /* v0.9 W9a: Night City answer portals too */ /* v0.9 W8a: Snow Land answer portals (moves and Plain moves) */ ptrench: lvl.portals && lvl.ringed ? lvl.portals.sets || [] : null, /* v0.9 S1 */ pstate: lvl.portals && lvl.ringed ? (lvl.portals.sets || []).map(() => ({ lid: false, lip: false, sw: false, click: {} })) : null, blast: 0, /* v0.9 S2: blaster charge (0 at each level start) + the zapped objects per set */ clouds: cl, leaves: lv, craters: cz, rings: rg ? (lvl.rings.sets || []).map((pads, i) => ({ i, pads })) : null, carts: ca ? (lvl.carts.rides || []).map(({ x0, x1, rocks }, i) => ({ i, x0, x1, rocks: rocks || [], x: x0, v: 0, v0: 0, t: 0, ck: 0, wob: 0, passed: 0, state: 'park' })) : null, /* v0.8 W8 */ lifts: lf ? (lvl.lifts.tubes || []).map(({ x, p0, p1 }, i) => ({ i, x, p0, p1, n: 0 })) : null, /* v0.8 W9 */ cannons: cn ? (lvl.cannons.guns || []).map(({ x, land }, i) => ({ i, x, land, t: 0, n: 0 })) : null, /* v0.8 W10 */ skis: sk ? (lvl.skis.runs || []).map(({ x0, x1, land, bumps }, i) => ({ i, x0, x1, land, bumps: bumps || [], v: 0, v0: 0, t: 0, sw: 0, passed: 0, state: 'park' })) : null, /* v0.8 W11 */ cars: cr ? (lvl.cars.cars || []).map(({ x, land }, i) => ({ i, x, land, t: 0, cx: x, cy: 0, state: 'wait' })) : null, /* v0.8 W12 */ rafts: rf ? (lvl.rafts.rafts || []).map(([x0, x1], i) => ({ i, x0, x1, d: 0, v: 0, y: C.RAFT.Y, dy: 0 })) : null, pickups: [...(lvl.acorns || []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false })), ...(cl ? lvl.clouds.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true })), /* v0.8 W4b: extra high acorns over the bounce clouds */ ...(lv ? lvl.leaves.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, leaf: true })), /* v0.8 W5: extra high acorns over the leaf piles (after the level's own, so acorn indexes stay) */ ...(rf ? lvl.rafts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, raft: true })), /* v0.8 W6: extra acorns just over the rafts */ ...(rg && opts.moves ? lvl.rings.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, ring: true })), /* v0.8 W7: acorns on the ring flights (with world moves only: up there only a flight reaches them) */ ...(ca && opts.moves ? lvl.carts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, cart: true })), /* v0.8 W8: an acorn over each rock (a jump from the riding cart) */ ...(lf && opts.moves ? lvl.lifts.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, lift: true })), /* v0.8 W9: acorns on the high path (only a lift gets Fox up there) */ ...(cn && opts.moves ? lvl.cannons.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, cannon: true })), /* v0.8 W10: acorns on the cannon arc */ ...(sk && opts.moves ? lvl.skis.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, ski: true })), /* v0.8 W11: acorns over the bumps and on the end jump */ ...(cr && opts.moves ? lvl.cars.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, car: true })), /* v0.8 W12: the acorn at the top of the cable */ ...(cz && opts.moves ? lvl.craters.acorns || [] : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, crater: true })), /* v0.8 W13: acorns on the high crater ledges (with world moves only) */ ...(lvl.ringed && lvl.portals ? (lvl.portals.acorns || []) : []).map(([x, y]) => ({ kind: 'acorn', x, y, px: x, py: y, got: false, cloud: true, portal: true })), /* v0.9 S1b: careful-path acorns on the world-moves layout only */ ...(po ? lvl.portals.sets || [] : []).map((s, i) => ({ kind: 'shard', i, x: s.shard[0], y: s.shard[1], got: false, had: (opts.hadShards || []).includes(i) })), ...(lvl.shards || []).map(([x, y], i) => { const idx = (po ? (lvl.portals.sets || []).length : 0) + i; return { kind: 'shard', i: idx, x, y, got: false, had: (opts.hadShards || []).includes(idx) }; }), /* v0.9 S1: the Dare Shard at the end of each trap field (not an acorn) */ ...(lvl.parts || []).map(([x, y], i) => ({ kind: 'part', i, x, y, got: false, had: (opts.hadParts || []).includes(i) }))],
     snowL: lvl.snow && lvl.ringed ? lvl.snow : null, snowZ: lvl.snow && lvl.ringed ? (lvl.snow.zaps || []).map((z, i) => ({ ...z, i, done: false })) : lvl.city && lvl.ringed ? (lvl.city.zaps || []).map((z, i) => ({ ...z, i, done: false })) : null, // v0.9 W8a (W9a: the Night City zap objects use the same list)
     cityL: lvl.city && lvl.ringed ? lvl.city : null, cityS: lvl.city && lvl.ringed ? lvl.city.lines.map((l) => ({ p: 0, v: C.CITY.V, t: 0, pb: l.signs.map(() => C.FACTORY.UP), sl: l.slabs ? l.slabs.map(() => ({ t: null, f: false, d: 0 })) : null, /* v0.9 W4a: the crumbling slabs */ T: null /* v0.9 W7b: the pile clock (from the trigger) */ })) : null, /* v0.9 W7a: t = the press clock, pb = press bottoms */ // v0.9 W9a: per line: the cabin phase (T) and speed
     partsGot: [], // v0.5b2 shuttle parts found in this run
@@ -644,6 +656,7 @@ function blastStep(w, f, zapEdge) {
   if (!(w.blast > 0)) { emit(w, 'zap_empty', { x: f.x }); return; }
   const tgt = blastTarget(w);
   if (!tgt) { emit(w, 'zap_miss', { x: f.x + 2.2 * (f.face || 1), y: f.y + 1.1 }); return; } // short miss beam ahead, charge kept
+  if (tgt.wallSwitch && w.boss && w.boss.wallSwitch) { const sw = w.boss.wallSwitch; sw.hit = true; sw.t = 0; w.blast--; w.zaps = (w.zaps || 0) + 1; for (const ax of [4.2, 5.8, 7.4, 9.0, 10.6, 12.2]) w.pickups.push({ kind: 'acorn', x: ax, y: 1.6, got: false }); emit(w, 'zap', { kind: 'boss_sw', i: 0, x: tgt.at[0], y: tgt.at[1], wallSwitch: true }); return; }
   if (tgt.snow) { const z = w.snowZ[tgt.i]; z.done = true; w.blast--; w.zaps = (w.zaps || 0) + 1; if (z.kind === 'brake') w.cityS[z.line].v = C.CITY.VB; /* v0.9 W9a: the stuck brake lets go: the cabins speed up */ if (z.kind === 'plug' && f.sk) f.skv = Math.min(C.SNOW.VT * C.RUN_SPEED + C.SNOW.BOOST, f.skv + C.SNOW.BOOST); emit(w, 'zap', { kind: z.kind, i: tgt.i, x: tgt.at[0], y: tgt.at[1], snow: true }); return; } // v0.9 W8a: plug -> the ice chute (+ a boost), lift -> the chairlift runs (cosmetic)
   const st = w.pstate[tgt.i]; st[tgt.kind] = true; w.blast--; w.zaps = (w.zaps || 0) + 1; emit(w, 'zap', { kind: tgt.kind, i: tgt.i, x: tgt.at[0], y: tgt.at[1] });
 }
@@ -729,7 +742,7 @@ export function step(w, bits, ctx) {
   if (w.cannons && cannonStep(w, f)) return endStep(w, ctx); // v0.8 W10: the coconut cannon loads / fires Fox
   if (w.lifts && liftStep(w, f)) return endStep(w, ctx); // v0.8 W9: a storm tube lifts Fox (the rise starts next step)
   if (w.portals && portalStep(w, f)) return endStep(w, ctx); // v0.9 S1: a Saturn portal warps Fox to its exit ring
-  if (w.pstate || w.snowZ) blastStep(w, f, zapEdge); // v0.9 S4: only on a ZAP / X press (no auto-fire)
+  if (w.pstate || w.snowZ || (w.boss && w.boss.wallSwitch)) blastStep(w, f, zapEdge); // v0.9 S4: only on a ZAP / X press (no auto-fire)
   if (w.rings && ringStep(w, f)) return endStep(w, ctx); // v0.8 W7: a ring pad fires Fox (the flight starts next step)
   if (w.carts) cartPre(w, f); // v0.8 W8: board / speed up the mine cart
   if (w.skis) skiPre(w, f); // v0.8 W11: skis on / speed up on the ski slope
@@ -792,8 +805,9 @@ export function step(w, bits, ctx) {
   f.vy = Math.max(-30, f.vy - C.GRAVITY * (f.vy > 0 ? ph.g : ph.gf) * DT);
   // ---- v0.5 B2 Tail Spin: hold jump while falling to float down slowly ----
   // v0.8 W5: no Tail Spin while a boost press waits for the bounce cloud (Fox lands where he was going)
-  if (!f.ground && f.vy < -C.GLIDE_V && (bits & 4) && f.push <= 0 && f.wobble <= 0 && !f.bq && !f.capB) { f.vy = -C.GLIDE_V; if (!f.glide) { f.glide = true; emit(w, 'glide'); } }
-  else if (f.glide && (!(bits & 4) || f.ground)) f.glide = false;
+  const spinHeld = !!((bits & 4) || (bits & BITS.spin));
+  if (!f.ground && f.vy < -C.GLIDE_V && spinHeld && f.push <= 0 && f.wobble <= 0 && !f.bq && !f.capB) { f.vy = -C.GLIDE_V; if (!f.glide) { f.glide = true; emit(w, 'glide'); } }
+  else if (f.glide && (!spinHeld || f.ground)) f.glide = false;
   // ride a moving platform
   if (f.ground && f.on && f.on.mover) f.y += f.on.dy;
   else if (f.ground && f.on && f.on.raft) f.y = f.on.raft.y; // v0.8 W6: Fox rides the raft down and up
@@ -893,9 +907,11 @@ function endStep(w, ctx) {
   // ---- signs: the sum shows from the sign until the bay is answered ----
   for (let i = 0; i < w.bays.length; i++) {
     const b = w.bays[i];
-    if (b.state === 'wait' && f.x >= b.sign && !snowHold(w, b)) { w.qi = i; arm(w, b, i, ctx.next ? ctx.next(i, w) : ctx.ask(i, w)); }
+    if (w.maxBays && i >= w.maxBays && b.state === 'wait') { b.state = 'done'; b.open = 1; continue; }
+    if (b.state === 'wait' && f.x >= b.sign && !snowHold(w, b)) { w.qi = i; arm(w, b, i, ctx.next ? ctx.next(i, w) : ctx.ask(i, w), ctx); }
+    if (b.state === 'ask' && b.revealT > 0) { b.revealT = Math.max(0, b.revealT - DT); if (b.revealT <= 0 && b.q) b.q.revealStep = w.steps; }
     // v0.6: after a right answer the same bay can ask one more (an 'Again!' question for an earlier miss) after a short break
-    if (b.state === 'next') { b.nextT -= DT; if (b.nextT <= 0) { const q = b.nextQ; b.nextQ = null; arm(w, b, i, q); } }
+    if (b.state === 'next') { b.nextT -= DT; if (b.nextT <= 0) { const q = b.nextQ; b.nextQ = null; arm(w, b, i, q, ctx); } }
   }
   trickAt(w);
   // ---- curtains ----
@@ -948,14 +964,20 @@ function bump(w, fromX) {
 
 // ---- answer bays ----
 // v0.6: show a question on a bay (also again on the same bay). The assist keeps all 3 platforms; only Calm mode drops one (q.drop).
-function arm(w, b, i, q) {
+function arm(w, b, i, q, ctx = null) {
+  const ct = !!(ctx && ctx.calmThink);
   b.q = q; b.state = 'ask'; b.sunk = []; b.misses = 0; b.plY = [0, 0, 0]; b.glow = -1; b.gone = q && q.drop >= 0 ? [q.drop] : [];
+  b.revealT = ct ? C.CALM_THINK_DELAY_S : 0;
+  if (q) {
+    if (ct) q.assist = true;
+    if (b.revealT <= 0) q.revealStep = w.steps;
+  }
   if (q && q.assist) { q.assistTwo = b.gone.length > 0; emit(w, 'assist', { i, two: q.assistTwo }); }
-  emit(w, 'sign', { i, q });
+  emit(w, 'sign', { i, q, calmThink: ct });
 }
 function platformLanding(w, p, ctx) {
   const holder = p.boss ? w.boss : p.bay;
-  if (!holder || !holder.q || (holder.state && holder.state !== 'ask') || (p.boss && w.boss.phase !== 'ask')) return;
+  if (!holder || !holder.q || (holder.state && holder.state !== 'ask') || (holder.revealT > 0) || (p.boss && w.boss.phase !== 'ask')) return;
   if (p.typed && holder.q.typed) { // v0.7c: Fox stands on the pad stone (over the middle stone) and the pad opens
     w.mode = 'pad'; w.modeT = 0; w.fox.vx = 0; w.fox.x = holder.plats[1]; w.pad = { bay: holder, q: holder.q, txt: '', again: false };
     emit(w, 'pad_open', { again: false, q: holder.q }); return;
@@ -997,7 +1019,7 @@ function padStep(w, code, ctx) {
   if (code >= 1 && code <= 10) { if (P.txt.length < C.TYPED_DIGITS) { P.txt = (P.txt === '0' ? '' : P.txt) + String(code - 1); emit(w, 'pad_key', { txt: P.txt }); } return; }
   if (code === PAD.del) { P.txt = P.txt.slice(0, -1); emit(w, 'pad_key', { txt: P.txt }); return; }
   if (code !== PAD.ok || !P.txt) return;
-  const holder = P.bay, q = P.q, v = +P.txt, right = v === q.c;
+  const holder = P.bay, q = P.q, v = +P.txt, right = v === (q.ans ?? q.c);
   if (!P.again) {
     const first = holder.misses === 0, res = ctx.answer(q, -1, { first, w, misses: holder.misses, typed: v });
     if (right) return typedRight(w, holder, q, first, res, ctx);
@@ -1031,6 +1053,15 @@ function bossStep(w, ctx) {
   const B = w.boss, f = w.fox; B.t += DT;
   if (B.driftOn && B.phase === 'ask') B.drift = C.BOSS_DRIFT_T * 0.5 * tri(B.t * C.BOSS_DRIFT_V / (4 * C.BOSS_DRIFT_T * 0.5), 1);
   if (B.phase === 'intro' && B.t > 1.5) nextBossQ(w, ctx);
+  if (B.phase === 'overdrive') {
+    B.odT = (B.odT || 0) + DT;
+    if (B.odT >= 1.0) {
+      const AT = w.lvl.attacks || C.ATTACKS.map((k) => [k, k]);
+      if (B.bops <= AT.length) { const [kind, look] = AT[B.bops - 1]; B.phase = 'attack'; B.attack = { kind, look, t: 0, live: false, overdrive: true }; emit(w, 'attack_warn', { kind, look, overdrive: true }); }
+      else nextBossQ(w, ctx);
+    }
+  }
+  if (B.wallSwitch && B.wallSwitch.hit) B.wallSwitch.t += DT;
   if (B.phase === 'attack') {
     const A = B.attack; A.t += DT;
     if (!A.live && A.t >= C.ATTACK_WARN_S) {
@@ -1058,7 +1089,13 @@ function bossRight(w, p, ctx) {
     // v0.6: missed facts come back as extra boss questions, so the boss is beaten when nothing is left to ask
     const more = ctx && ctx.left ? ctx.left(BB.n) > 0 : BB.bops < C.BOSS_BOPS;
     if (!more) { BB.phase = 'win'; BB.winT = 0; emit(ww, 'boss_win'); }
-    else { const AT = ww.lvl.attacks || C.ATTACKS.map((k) => [k, k]); if (BB.bops <= AT.length) { const [kind, look] = AT[BB.bops - 1]; BB.phase = 'attack'; BB.attack = { kind, look, t: 0, live: false }; emit(ww, 'attack_warn', { kind, look }); } else nextBossQ(ww, ctx); }
+    else if (BB.bops === 3 && !BB.overdrive) {
+      BB.overdrive = true; BB.phase = 'overdrive'; BB.odT = 0;
+      BB.wallSwitch = { x: 14.1, y: 3.4, hit: false, t: 0 };
+      if (ww.blast < 1) { ww.blast = 1; emit(ww, 'charge', { n: ww.blast, boss: true }); }
+      emit(ww, 'boss_overdrive', { bops: BB.bops, world: ww.lvl.world });
+    }
+    else { const AT = ww.lvl.attacks || C.ATTACKS.map((k) => [k, k]); if (BB.bops <= AT.length) { const [kind, look] = AT[BB.bops - 1]; BB.phase = 'attack'; BB.attack = { kind, look, t: 0, live: false, overdrive: !!BB.overdrive }; emit(ww, 'attack_warn', { kind, look, overdrive: !!BB.overdrive }); } else nextBossQ(ww, ctx); }
   } };
 }
 // The steady state used by digest tests.

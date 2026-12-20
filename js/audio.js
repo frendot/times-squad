@@ -1,7 +1,22 @@
 // Sound: real recordings only (spec 12, 13.2). Web Audio with pre-decoded buffers, one gain for effects and one for music.
 // No oscillators, no generated audio, no text-to-speech. If a file fails to load, that sound simply does not play.
 // The iPhone silent switch is respected: we do not change navigator.audioSession (Chief of Staff call).
-let ctx = null, sfx = null, mus = null, musicSrc = null;
+let ctx = null, sfx = null, mus = null, musDuck = null, musicSrc = null, musicGain = null, odSrc = null, odGain = null;
+let curTrack = 'music', wantTrack = 'music', odActive = false, ducked = false, musSeq = 0;
+const musLoading = new Map();
+const MUS_TRACKS = ['mus_x2', 'mus_x10', 'mus_x5', 'mus_x3', 'mus_x4', 'mus_x9', 'mus_x6', 'mus_x8', 'mus_x7', 'mus_rb', 'mus_boss', 'mus_boss_od'];
+const WORLD_TRACK = { x2: 'mus_x2', x10: 'mus_x10', x5: 'mus_x5', x3: 'mus_x3', x4: 'mus_x4', x9: 'mus_x9', x6: 'mus_x6', x8: 'mus_x8', x7: 'mus_x7', rb: 'mus_rb' };
+let voiceCatalogData = null, voicePopHandler = null, voiceCatalogPromise = null;
+function pickMusicExt() {
+  try {
+    const a = typeof Audio !== 'undefined' ? new Audio() : null;
+    if (a && a.canPlayType && a.canPlayType('audio/ogg; codecs="opus"')) return 'ogg';
+  } catch {}
+  return 'm4a';
+}
+const MUS_EXT = pickMusicExt();
+export const trackForWorld = (wd, boss = false) => (boss ? 'mus_boss' : (WORLD_TRACK[wd] || 'music'));
+export const MUSIC_TRACKS = MUS_TRACKS;
 const buffers = {};
 const stats = { total: 0, loaded: 0, failed: 0, played: 0 };
 self.__tsAudio = stats;
@@ -73,41 +88,126 @@ export const laugh = (rate = 1) => playBuf('laugh', rate, 1);
 export const BOSS_LOOKS = Object.keys(BOSS_SFX);
 const STEP = (n) => Math.pow(2, n / 12);
 const SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19];
+let safariPrimed = false, recoverCount = 0;
+function primeRealBuffer() {
+  if (safariPrimed || !ctx || !buffers.tap) return;
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = buffers.tap;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    src.connect(g); g.connect(ctx.destination);
+    src.start(0);
+    safariPrimed = true;
+  } catch {}
+}
+function onCtxStateChange() {
+  if (!ctx) return;
+  if (ctx.state === 'running') {
+    primeRealBuffer();
+    if (wantMusic && musicOn && !noMusic && !musicSrc) startMusic(wantTrack);
+  }
+}
 export function unlock() {
   try {
     if (!ctx) {
       const AC = self.AudioContext || self.webkitAudioContext; if (!AC) return;
       ctx = new AC();
+      ctx.onstatechange = onCtxStateChange;
       sfx = ctx.createGain(); sfx.gain.value = soundOn ? soft : 0; sfx.connect(ctx.destination);
-      mus = ctx.createGain(); mus.gain.value = musicOn && !noMusic ? 0.35 : 0; mus.connect(ctx.destination);
+      musDuck = ctx.createGain(); musDuck.gain.value = ducked ? 0.5 : 1; musDuck.connect(ctx.destination);
+      mus = ctx.createGain(); mus.gain.value = musicOn && !noMusic ? 0.35 : 0; mus.connect(musDuck);
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') {
+      ctx.resume().then(() => {
+        primeRealBuffer();
+        if (wantMusic && musicOn && !noMusic && !musicSrc) startMusic(wantTrack);
+      }).catch(() => {});
+    } else {
+      primeRealBuffer();
+    }
   } catch { ctx = null; }
   if (!loading) loading = loadAll();
+  ensureVoiceCatalog();
 }
-async function loadOne(id) {
+export function recover() {
+  if (!ctx) return false;
+  const st = ctx.state;
+  if (st === 'suspended' || st === 'interrupted') {
+    recoverCount++;
+    ctx.resume().then(() => {
+      primeRealBuffer();
+      if (ctx && ctx.state === 'running' && wantMusic && musicOn && !noMusic && !musicSrc) startMusic(wantTrack);
+    }).catch(() => {});
+    return true;
+  }
+  if (st === 'running' && wantMusic && musicOn && !noMusic && !musicSrc) startMusic(wantTrack);
+  return false;
+}
+if (typeof addEventListener === 'function') {
+  const gestureUnlock = () => {
+    if (!ctx) unlock();
+    else if (ctx.state !== 'running') recover();
+    else if (!safariPrimed && buffers.tap) primeRealBuffer();
+  };
+  for (const ev of ['pointerdown', 'touchstart', 'touchend', 'keydown']) {
+    addEventListener(ev, gestureUnlock, { capture: true, passive: true });
+  }
+  addEventListener('pageshow', () => recover(), { passive: true });
+  addEventListener('focus', () => recover(), { passive: true });
+}
+async function loadOne(id, ext = 'm4a') {
   try {
-    const r = await fetch(new URL('../audio/' + id + '.m4a', import.meta.url));
+    const r = await fetch(new URL('../audio/' + id + '.' + ext, import.meta.url));
     if (!r.ok) throw new Error('missing');
     const ab = await r.arrayBuffer();
     buffers[id] = await new Promise((ok, bad) => { const p = ctx.decodeAudioData(ab, ok, bad); if (p && p.catch) p.catch(bad); });
     stats.loaded++;
-  } catch { stats.failed++; }
+    return true;
+  } catch { stats.failed++; return false; }
+}
+async function loadMusicTrack(id) {
+  if (!ctx) return false;
+  if (buffers[id]) return true;
+  if (musLoading.has(id)) return musLoading.get(id);
+  const p = (async () => {
+    const ext = id.startsWith('mus_') ? MUS_EXT : 'm4a';
+    let ok = await loadOne(id, ext);
+    if (!ok && ext === 'ogg') ok = await loadOne(id, 'm4a');
+    musLoading.delete(id);
+    return ok;
+  })();
+  musLoading.set(id, p);
+  return p;
 }
 async function loadAll() {
   if (!ctx) return;
   stats.total = FILES.length;
   for (const id of FILES) await loadOne(id); // background, one by one; the game never waits for it
   await loadVoices();
-  if (wantMusic) startMusic();
+  if (wantMusic) startMusic(wantTrack);
 }
-// v0.7f voice hook (T F: v0.7 ships the 'Fixed it!' lines as text only). To add a real recording later, with no code change:
-// put the .m4a in src/audio/ and add an entry to "voices" in src/audio/manifest.json with id, lang, event, file, recordedBy and consent: true
-// (see VOICE.md). Only such entries load. An event or language with no clip plays nothing (no error, no stand-in sound).
+// v0.7f + v1.4.0-d voice pipeline: 54 clip IDs per language in src/audio/voices.json.
+// Any real consented recording plays through Web Audio; missing recordings fail silently and show a crisp non-blocking text-pop callout.
 const VO = {}; // event -> lang -> [buffer ids]
 export const voiceStats = () => JSON.parse(JSON.stringify(VO));
 self.__tsVoices = voiceStats;
+export function ensureVoiceCatalog() {
+  if (voiceCatalogPromise) return voiceCatalogPromise;
+  voiceCatalogPromise = (async () => {
+    try {
+      const r = await fetch(new URL('../audio/voices.json', import.meta.url));
+      if (r.ok) voiceCatalogData = await r.json();
+    } catch { voiceCatalogData = null; }
+    return voiceCatalogData;
+  })();
+  return voiceCatalogPromise;
+}
+export const voiceCatalog = () => voiceCatalogData;
+self.__tsVoiceCatalog = () => voiceCatalogData;
+export function setVoicePopHandler(fn) { voicePopHandler = typeof fn === 'function' ? fn : null; }
 async function loadVoices() {
+  await ensureVoiceCatalog();
   let m = null;
   try { const r = await fetch(new URL('../audio/manifest.json', import.meta.url)); if (r.ok) m = await r.json(); } catch { m = null; }
   for (const v of (m && m.voices) || []) {
@@ -119,6 +219,20 @@ async function loadVoices() {
 export function voice(event, lang, n = 0) {
   const L = VO[event] && VO[event][lang];
   return L && L.length ? playBuf(L[((n % L.length) + L.length) % L.length], 1, 1) : false;
+}
+export function playVoice(id, lang = 'en', opts = {}) {
+  const entry = voiceCatalogData && voiceCatalogData.clips && voiceCatalogData.clips[id];
+  const text = entry ? (lang === 'de' ? entry.subtitle_de : entry.subtitle_en) : '';
+  const played = voice(id, lang, 0);
+  if (played) {
+    duckMusic(true);
+    setTimeout(() => duckMusic(false), 1800);
+  }
+  if (!played && text && !opts.silentPop) {
+    const fn = opts.onPop || voicePopHandler;
+    if (fn) fn({ id, text, category: entry ? entry.category : 'system', speaker: entry ? entry.speaker : 'A' });
+  }
+  return { id, played, text };
 }
 function playBuf(id, rate = 1, gain = 1, when = 0) {
   if (!ctx || !soundOn || !buffers[id]) return false;
@@ -135,15 +249,116 @@ export function play(event, opts = {}) {
 // Rising notes on the same glockenspiel recording (power meter).
 export const step = (event, n) => play(event, { rate: STEP(SCALE[Math.max(0, Math.min(SCALE.length - 1, n))]) });
 export function setSound(on) { soundOn = on; if (sfx) sfx.gain.value = on ? soft : 0; }
-export function setCalm({ soft: sf = false, music: nm = false } = {}) { soft = sf ? 0.55 : 1; noMusic = !!nm; if (sfx) sfx.gain.value = soundOn ? soft : 0; if (mus) mus.gain.value = musicOn && !noMusic ? 0.35 : 0; if (noMusic) stopMusic(); }
-export function setMusic(on) { musicOn = on; if (mus) mus.gain.value = on ? 0.35 : 0; if (on) startMusic(); else stopMusic(); }
-export function startMusic() {
-  wantMusic = true;
-  if (!ctx || !musicOn || noMusic || musicSrc || !buffers.music) return;
-  try { musicSrc = ctx.createBufferSource(); musicSrc.buffer = buffers.music; musicSrc.loop = true; musicSrc.connect(mus); musicSrc.start(); stats.played++; } catch { musicSrc = null; }
+export function setCalm({ soft: sf = false, music: nm = false } = {}) {
+  soft = sf ? 0.55 : 1; noMusic = !!nm;
+  if (sfx) sfx.gain.value = soundOn ? soft : 0;
+  if (mus && ctx) {
+    const now = ctx.currentTime;
+    mus.gain.cancelScheduledValues(now);
+    mus.gain.setTargetAtTime(musicOn && !noMusic ? 0.35 : 0, now, 0.08);
+  }
+  if (noMusic) stopMusic();
 }
-export function stopMusic() { wantMusic = musicOn && wantMusic; if (musicSrc) { try { musicSrc.stop(); } catch { /* already stopped */ } musicSrc = null; } }
+export function duckMusic(on) {
+  ducked = !!on;
+  if (musDuck && ctx) {
+    const now = ctx.currentTime;
+    musDuck.gain.cancelScheduledValues(now);
+    musDuck.gain.setTargetAtTime(ducked ? 0.5 : 1.0, now, 0.12);
+  }
+}
+export function setMusic(on) {
+  musicOn = !!on;
+  if (mus && ctx) {
+    const now = ctx.currentTime;
+    mus.gain.cancelScheduledValues(now);
+    mus.gain.setTargetAtTime(musicOn && !noMusic ? 0.35 : 0, now, 0.08);
+  }
+  if (musicOn && !noMusic) startMusic(wantTrack || curTrack || 'music');
+  else stopMusic();
+}
+function stopNodeFade(srcNode, gainNode, fadeS = 0.25) {
+  if (!srcNode) return;
+  try {
+    if (gainNode && ctx) {
+      const now = ctx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(0, now + fadeS);
+      setTimeout(() => { try { srcNode.stop(); } catch {} }, Math.ceil(fadeS * 1000) + 40);
+    } else srcNode.stop();
+  } catch {}
+}
+export function setTrack(trackId) {
+  const next = trackId || 'music';
+  wantTrack = next;
+  if (next !== 'mus_boss') setOverdrive(false);
+  else if (ctx) loadMusicTrack('mus_boss_od');
+  if (musicOn && !noMusic) startMusic(next);
+}
+export async function startMusic(trackId) {
+  if (trackId) wantTrack = trackId;
+  wantMusic = true;
+  const target = wantTrack || 'music';
+  if (!ctx || !musicOn || noMusic) return;
+  if (musicSrc && curTrack === target) return;
+  const seq = ++musSeq;
+  if (target === 'mus_boss') loadMusicTrack('mus_boss_od');
+  const ok = await loadMusicTrack(target);
+  if (seq !== musSeq || !musicOn || noMusic || !wantMusic) return;
+  const id = ok && buffers[target] ? target : (buffers.music ? 'music' : null);
+  if (!id) return;
+  stopNodeFade(musicSrc, musicGain, 0.35);
+  musicSrc = null; musicGain = null;
+  try {
+    const g = ctx.createGain();
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(1.0, now + 0.4);
+    g.connect(mus);
+    const s = ctx.createBufferSource();
+    s.buffer = buffers[id]; s.loop = true; s.connect(g); s.start(now);
+    musicSrc = s; musicGain = g; curTrack = id; stats.played++;
+    if (odActive && id === 'mus_boss') startOverdriveLayer();
+  } catch { musicSrc = null; musicGain = null; }
+}
+async function startOverdriveLayer() {
+  if (!ctx || !musicOn || noMusic || odSrc) return;
+  const ok = await loadMusicTrack('mus_boss_od');
+  if (!ok || !odActive || !musicOn || noMusic || odSrc || !buffers.mus_boss_od) return;
+  try {
+    const g = ctx.createGain();
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.65, now + 0.55);
+    g.connect(mus);
+    const s = ctx.createBufferSource();
+    s.buffer = buffers.mus_boss_od; s.loop = true; s.connect(g); s.start(now);
+    odSrc = s; odGain = g; stats.played++;
+  } catch { odSrc = null; odGain = null; }
+}
+export function setOverdrive(on) {
+  odActive = !!on;
+  if (odActive) {
+    if (musicOn && !noMusic && ctx) startOverdriveLayer();
+  } else if (odSrc) {
+    stopNodeFade(odSrc, odGain, 0.3);
+    odSrc = null; odGain = null;
+  }
+}
+export function stopMusic() {
+  wantMusic = false;
+  odActive = false;
+  musSeq++;
+  stopNodeFade(musicSrc, musicGain, 0.25);
+  musicSrc = null; musicGain = null;
+  stopNodeFade(odSrc, odGain, 0.2);
+  odSrc = null; odGain = null;
+}
+export const musicState = () => ({ track: curTrack, wantTrack, playing: !!musicSrc, overdrive: odActive, overdrivePlaying: !!odSrc, odPreloaded: !!buffers.mus_boss_od, musicOn, noMusic, ducked, format: MUS_EXT, ctxState: ctx ? ctx.state : 'uninitialized', recoverCount, safariPrimed });
+self.__tsMusic = musicState;
+self.__tsAudioRecover = recover;
 export function suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }
-export function resume() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+export function resume() { recover(); }
 export const ready = () => loading || Promise.resolve();
 export const SOUND_FILES = FILES;

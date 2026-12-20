@@ -53,3 +53,8 @@ export const BOSSES = {
 };
 export const bossAttacks = (wd, worldMoves = false) => { const B = BOSSES[wd] || BOSSES.x2; return worldMoves && B.attacksW ? B.attacksW : B.attacks; };
 export const BOSS_WORLD_ORDER = WORLD_IDS; // the friend parade order
+
+// v1.4.0-d: 4 structural level pacing archetypes across all 21 standard levels
+export const ARCHETYPES = ['sprint', 'vertical', 'ride', 'gauntlet'];
+export const LEVEL_ARCHETYPES = {"x2-L1":"sprint","x2-L2":"gauntlet","x10-L1":"sprint","x10-L2":"gauntlet","x5-L1":"vertical","x5-L2":"vertical","x3-L1":"vertical","x3-L2":"vertical","x4-L1":"ride","x4-L2":"ride","x9-L1":"ride","x9-L2":"ride","x6-L1":"vertical","x6-L2":"vertical","x8-L1":"ride","x8-L2":"ride","x7-L1":"sprint","x7-L2":"gauntlet","rb-L1":"gauntlet","rb-L2":"gauntlet","rb-L3":"gauntlet"};
+export const archetypeOf = (id) => LEVEL_ARCHETYPES[id] || null;

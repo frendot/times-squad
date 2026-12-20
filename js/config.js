@@ -1,7 +1,7 @@
 import { EXPERT_S, EXPERT_S_W } from './experts.js';
 // All tunable numbers for Times Squad v0.4 (the side-scroller). 1 T = 1 tile. Change these after playtests.
 export const CONFIG = {
-  VERSION: '0.9.0',
+  VERSION: '1.5.0',
   // TESTER SWITCH (T F, until testing is done): true = every level and boss on the map can be played, and the map shows
   // 'Test build: all open'. Real progress (medals, unlocks, missed facts, ghosts) still saves underneath; a level played
   // only because of this switch never opens the next one and never counts as earned. Set to false for the normal chain.
@@ -157,7 +157,12 @@ export const CONFIG = {
   // ---- v0.7c typed answers (C1-C2) ----
   HARD_TYPED: ['x10', 'x6', 'x4'], // v0.8 W7 (T F): x10 Island (asked); x6 Saturn added because its Hard guesser gold was 0.5 % (1 of 200) with rings; v0.8 W8: x4 Red Canyon the same (0.5 % with carts). Hard mode in these worlds always has one typed question (bay 5), so luck alone never gives Hard gold
   TYPED_MAX: 2, TYPED_MAX_READY: 3, TYPED_MAX_CALM: 1, TYPED_FROM_BOX: 3, TYPED_DIGITS: 3, PAD_SHAKE_S: 0.5,
-  GHOST_HZ: 10, GHOST_ALPHA: 0.4,
+  // ---- v1.2.0-c Milestone C: Pedagogy & Learning Modes ----
+  INV_BRIDGE_COUNT: 4, MF_LEFT_AFTER: 2, MF_PER_L2: 2,
+  KNACK_MIN_POOL: 2, KNACK_DAY_CAP: 3, KNACK_SESSION_QS: 4, KNACK_GRAD_DAYS: 2,
+  CALM_THINK_MISSES: 2, CALM_THINK_FIRST_N: 3, CALM_THINK_FAST_MS: 1000, CALM_THINK_DELAY_S: 1.2,
+  DAYS_PLAYED_KEEP: 400,
+  GHOST_HZ: 10, GHOST_ALPHA: 0.35, GHOST_BAY_ALPHA: 0.10,
   // ---- boss (spec 7) ----
   BOSS_BOPS: 5, BOSS_DRIFT_V: 0.8, BOSS_DRIFT_T: 2, BOSS_SHRINK: 0.08, ATTACK_WARN_S: 1.2, ATTACK_S: 2,
   ATTACKS: ['spin', 'stomp', 'sneeze', 'spin'], WIND_V: 2,

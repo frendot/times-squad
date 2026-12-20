@@ -4,30 +4,26 @@ import { S, t, tp, show, el, $, $$, tapOnce, dots, today, Stop, esc, fx, lang, l
 import { warmupDue, warmupForm, keepForm, addWarmup, thenVsNow, reportCsv, WU_N } from './warmup.js';
 import * as A from './audio.js';
 import * as store from './store.js';
-import { ANIMALS, ICON, broccoli } from './art.js';
-import { art } from './artpack.js';
-// Painted portrait if the sprite pack has one, else the drawn animal.
-const face = (p) => { const a = art([p, 'portrait']); return a ? `<img class="por" src="${a.img.src}" alt="">` : ANIMALS[p]; };
+import { ICON } from './art.js';
+import { art, heroPortraitUrl, preloadHero } from './artpack.js';
+// v1.0 illustrated Tech Suit hero portrait (WebP in art/chars/)
+const face = (p) => { const u = heroPortraitUrl(p); return u ? `<img class="por" src="${u}" alt="">` : `<span class="por-fallback">${esc(t(p))}</span>`; };
 import { factId, parseFact, groupOf } from './facts.js';
 import { QUESTIONS, readyToday, readyLayout } from './questions.js';
 import { addDays, daysBetween } from './learn.js';
 import { playLevel, loadLevel, fmtTime, fmtTarget, fuelNode } from './game.js';
-import { LEVEL_IDS, CHAIN, WORLD_IDS, WORLDS, isBoss, tableOf, worldOf, levelNo } from './levels.js';
+import {LEVEL_IDS, CHAIN, WORLD_IDS, WORLDS, isBoss, tableOf, worldOf, levelNo, archetypeOf } from './levels.js';
 import { iconCanvas, foxCanvas, setView } from './render.js';
 import { LOOKS, fuelBar, opened, toggleWear, wearing, total as fuelTotal } from './fuel.js';
+import { GEAR_TABS, TRAILS, VISORS, TINTS, EMOTES, PRO_FLEX, totalShards, proGolds, isUnlocked, equippedGear, equipGear, ghostEnabled, setGhostEnabled } from './gear.js';
 import { setCalm, calmOf, testAll, canPlay, plainMoves } from './player.js';
 import { bestOf, hardTimeOf, ghostFor, screenLid } from './layout.js';
 import { partsFound, partsMax, worldGold, worldBeaten, PART_WORLDS, shareDoor, addSticker, SHARE_TABLES } from './b2.js';
+import { invUnlocked, invTableOf, invTierForFamily, dailyOps, swapDailySlot, openKnacks, knackAvailable, knackPlan } from './pedagogy.js';
+import { rngOn, seedFrom } from './rng.js';
 
 const tapSound = () => A.play('ui_tap');
-const bigBoltSvg = (pose = 'idle', cls = 'bimg') => {
-  const happy = pose === 'friendly';
-  const eyes = happy
-    ? '<path d="M40 44 q6 -7 12 0 M68 44 q6 -7 12 0" fill="none" stroke="#ffe066" stroke-width="4" stroke-linecap="round"/>'
-    : '<circle cx="46" cy="42" r="5" fill="#37e6ff"/><circle cx="74" cy="42" r="5" fill="#37e6ff"/>';
-  return `<svg class="${cls} bigbolt-svg" viewBox="0 0 120 120" aria-hidden="true"><rect x="46" y="8" width="28" height="12" rx="3" fill="#f5c23b" stroke="#1e2736" stroke-width="3"/><rect x="28" y="20" width="64" height="36" rx="10" fill="#3da8b8" stroke="#1e2736" stroke-width="3.5"/><rect x="34" y="28" width="52" height="22" rx="6" fill="#121c29" stroke="#37e6ff" stroke-width="2"/>${eyes}<rect x="20" y="56" width="80" height="44" rx="12" fill="#2f8f9d" stroke="#1e2736" stroke-width="3.5"/><rect x="34" y="64" width="52" height="22" rx="6" fill="#182433" stroke="#37e6ff" stroke-width="2"/><rect x="24" y="90" width="72" height="8" fill="#f5c23b"/><rect x="28" y="100" width="24" height="14" rx="4" fill="#3c4a5e" stroke="#1e2736" stroke-width="3"/><rect x="68" y="100" width="24" height="14" rx="4" fill="#3c4a5e" stroke="#1e2736" stroke-width="3"/></svg>`;
-};
-export const bossImg = (wd = 'x2', pose = 'idle', cls = 'bimg') => { if (CONFIG.WORLD_MOVES && wd === 'x7') return bigBoltSvg(pose, cls); const a = art(['boss', wd, pose]); return a ? `<img class="${cls}" src="${a.img.src}" alt="">` : broccoli(pose === 'friendly' ? 'laugh' : 'grumpy'); };
+export const bossImg = (wd = 'x2', pose = 'idle', cls = 'bimg') => { const a = art(['boss', wd, pose]) || art(['boss', wd, 'idle']); return a ? `<img class="${cls}" src="${a.img.src}" alt="">` : ''; };
 const safe = (p) => p.catch((e) => { if (!(e instanceof Stop)) throw e; });
 let installPrompt = null;
 self.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
@@ -39,7 +35,7 @@ export function start() {
     <p class="tap">${ICON.play} ${t('start')}</p></div><button class="icon grownup corner" aria-label="${tp('grown_ups')}">${ICON.grownup}</button>
     <button class="btn alt langb" lang="${lang() === 'de' ? 'en' : 'de'}" aria-label="${t('lang')}: ${t('lang_other')}">${t('lang_other')}</button>`);
   $('.langb', scr).addEventListener('click', async (e) => { e.stopPropagation(); removeEventListener('keydown', key); A.unlock(); tapSound(); await setLang(lang() === 'de' ? 'en' : 'de'); start(); });
-  $('.hfox', scr).appendChild(foxCanvas('dance1', 170, 'joy'));
+  $('.hfox', scr).appendChild(foxCanvas('dance1', 170, 'joy', undefined, (S.settings && S.settings.lastPlayer) || S.pid || 'fox'));
   $('.grownup', scr).addEventListener('click', (e) => { e.stopPropagation(); A.unlock(); parentGate(() => start()); });
   const go = () => { removeEventListener('keydown', key); A.unlock(); A.play('start_jingle'); afterStart(); };
   const key = (e) => { if (S.screen === 'start' && ['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
@@ -53,7 +49,7 @@ export function start() {
     $('.title', scr).appendChild(b);
     b.addEventListener('click', async (e) => {
       e.stopPropagation(); removeEventListener('keydown', key); A.unlock(); tapSound();
-      S.pid = lp; S.pd = await store.loadPlayer(lp); store.pruneAttempts(lp); A.setCalm(calmOf(S.pd.progress.scroller)); setView({ looks: wearing(S.pd) });
+      S.pid = lp; S.pd = await store.loadPlayer(lp); store.pruneAttempts(lp); A.setCalm(calmOf(S.pd.progress.scroller)); await preloadHero(lp); setView({ looks: wearing(S.pd), hero: lp, gear: equippedGear(S.pd) });
       if (!S.pd.progress.howToSeen) return self.__tsNoFirst ? howTo() : firstHow();
       A.stopMusic(); run(nextOf(S.pd));
     });
@@ -87,7 +83,7 @@ export async function picker() {
   const sums = await store.playerSummaries();
   const cards = CONFIG.PLAYERS.map((p) => {
     const s = sums[p]; const best = s && s.scroller && s.scroller.acornsTotal ? `<i class="ac"></i>${s.scroller.acornsTotal}` : '';
-    return `<button class="pick" data-p="${p}" aria-label="${t(p)}">${face(p)}<span class="pbest">${best}</span></button>`;
+    return `<button class="pick" data-p="${p}" aria-label="${t(p)}">${face(p)}<span class="pname">${t(p)}</span><span class="pbest">${best}</span></button>`;
   }).join('');
   const scr = show('picker', `<h1>${t('who')}</h1><div class="picks">${cards}</div>`);
   const b = await safe(tapOnce($$('.pick', scr)));
@@ -99,7 +95,7 @@ export async function choosePlayer(pid) {
   S.pid = pid; S.pd = await store.loadPlayer(pid);
   store.pruneAttempts(pid);
   S.settings.lastPlayer = pid; store.saveSettings(S.settings);
-  A.setCalm(calmOf(S.pd.progress.scroller)); setView({ looks: wearing(S.pd) });
+  A.setCalm(calmOf(S.pd.progress.scroller)); await preloadHero(pid); setView({ looks: wearing(S.pd), hero: pid, gear: equippedGear(S.pd) }); A.playVoice('vo_' + ({ fox: 'fox', panda: 'pan', frog: 'frg', owl: 'owl' }[pid] || 'fox') + '_sel', (S.settings && S.settings.lang) || 'en');
   if (!S.pd.progress.howToSeen) return self.__tsNoFirst ? howTo() : firstHow(); // __tsNoFirst: test-only switch (older browser tests start on the map)
   goHome();
 }
@@ -108,7 +104,7 @@ export async function choosePlayer(pid) {
 export async function firstHow() {
   const scr = show('first', `<div class="card big first"><h2>${t('first_title')}</h2><div class="howfox"></div><div class="baydemo"><span>12</span><span class="ok">14</span><span>16</span></div>
     <p class="small">${t('first_keys')}</p><p class="small">${t('first_touch')}</p><button class="btn go huge firstgo">${ICON.play} ${t('first_go')}</button></div>`);
-  $('.howfox', scr).appendChild(foxCanvas('jump', innerHeight < 520 ? 80 : 110));
+  $('.howfox', scr).appendChild(foxCanvas('jump', innerHeight < 520 ? 80 : 110, 'happy', undefined, (S.pid || (S.settings && S.settings.lastPlayer) || 'fox')));
   const k = (e) => { if (S.screen !== 'first') return removeEventListener('keydown', k); if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); $('.firstgo', scr).click(); } };
   addEventListener('keydown', k);
   const b = await safe(tapOnce($('.firstgo', scr))); removeEventListener('keydown', k);
@@ -131,7 +127,7 @@ export async function howTo(back) {
   for (let i = 0; i < cards.length; i++) {
     const scr = show('howto', `<div class="card big">${cards[i]()}<div class="dotsnav">${cards.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
       <div class="row"><button class="btn go next">${t('next')} ${ICON.next}</button><button class="btn alt skip">${t('skip')}</button></div></div>`);
-    if (i === 0) $('.howfox', scr).appendChild(foxCanvas('jump', 110));
+    if (i === 0) $('.howfox', scr).appendChild(foxCanvas('jump', 110, 'happy', undefined, (S.pid || (S.settings && S.settings.lastPlayer) || 'fox')));
     if (i === 3) { const box = $('.powdemo', scr); const pc = art(['bad', 'bee', 'move1']) || art(['monster', 'pinecone']); if (pc) box.appendChild(el(`<img class="mini-mon" src="${pc.img.src}" alt="">`)); for (const k of CONFIG.POWERS) box.appendChild(iconCanvas(k)); }
     const k = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); $('.next', scr).click(); } };
     addEventListener('keydown', k);
@@ -169,21 +165,42 @@ export function goHome(autoLevel) {
     const tb = tableOf(ids[0]);
     // v0.5a simpler map: only the world with the next level is shown big; the others are small (finished or still closed)
     const nextHere = ids.includes(nextId), simple = !nextHere && !(wd === cur && !nextId);
+    const invId = wd + '-inv', invOpen = invUnlocked(pd, invId), invR = pd.levels[invId] || {};
+    const invNode = `<button class="node n-${invId} ninv ${invOpen ? 'open' : 'locked'} ${invR.medal ? 'done' : ''}" data-inv="${invId}" data-wd="${wd}" ${invOpen ? '' : 'aria-disabled="true"'}><span class="nm">${t('flip_portal')}</span><span class="sub">:</span>${invR.medal ? `<i class="md m${invR.medal}"></i>` : ''}${invOpen ? '' : '<i class="lock"></i>'}</button>`;
     return `<div class="world w-${wd} ${open ? 'open' : 'locked'} ${wd === cur ? 'cur' : ''} ${simple ? 'mini' : 'focus'} ${open && ids.every((id) => pd.levels[id] && pd.levels[id].medal) ? 'alldone' : ''}" data-w="${wd}">${far ? `<img class="wbg" src="${far.img.src}" alt="">` : ''}
-      <h2><span class="wn">${i + 1}</span>${t('world_' + wd)} <small>${tb ? t('times_t', { t: tb }) : t('times_all')}</small></h2><div class="path">${ids.map(node).join('')}</div>${!simple && (open || realOpen) ? partsLine(pd, wd) : ''}${realOpen || TA || !i ? '' : `<p class="whint">${t('beat_to_open', { w: t('world_' + WORLD_IDS[i - 1]) })}</p>`}</div>`;
+      <h2><span class="wn">${i + 1}</span>${t('world_' + wd)} <small>${tb ? t('times_t', { t: tb }) : t('times_all')}</small></h2><div class="path">${ids.map(node).join('')}${invNode}</div>${!simple && (open || realOpen) ? partsLine(pd, wd) : ''}${realOpen || TA || !i ? '' : `<p class="whint">${t('beat_to_open', { w: t('world_' + WORLD_IDS[i - 1]) })}</p>`}</div>`;
   };
-  const rt = readyToday(pd, today()); // v0.7b (B2): the Ready Today stone (only with 3 or more due facts, and not after today's run)
-  const scr = show('home', `<div class="topbar"><button class="icon me" aria-label="${t(S.pid)}">${ANIMALS[S.pid]}</button><h1>${t('map_title')}</h1>${TA ? `<span class="testbadge">${t('test_all')}</span>` : ''}<span class="sp"></span>
+  const rt = readyToday(pd, today());
+  const dOps = dailyOps(pd, today()), dDone = dOps.done.filter(Boolean).length;
+  const knOpen = openKnacks(pd, today()), knOk = knackAvailable(pd, today());
+  const scr = show('home', `<div class="topbar"><button class="icon me" aria-label="${t(S.pid)}">${face(S.pid)}</button><h1>${t('map_title')}</h1>${TA ? `<span class="testbadge">${t('test_all')}</span>` : ''}<span class="sp"></span>
       <button class="fuelb" aria-label="${t('fuel')}"><span class="acorns"><i class="ac"></i>${sc.acornsTotal || 0}</span><span class="fbar mini"><i></i></span></button><button class="icon howbtn" aria-label="${t('help')}">${ICON.help}</button><button class="icon shipbtn" aria-label="${t('shuttle')}">${shipIcon()}</button><button class="icon mapbtn" aria-label="${t('map')}">${ICON.map}</button><button class="icon grownup" aria-label="${tp('grown_ups')}">${ICON.grownup}</button></div>
-    ${rt ? `<button class="readyb" aria-label="${esc(t('ready_btn', { n: rt.ids.length }))}"><i class="rstone"></i><span>${t('ready_btn', { n: rt.ids.length })}</span></button>` : ''}
+    <div class="opsbar">
+      <button class="dailyb ${dDone >= 3 ? 'alldone' : ''}" aria-label="${esc(t('daily_ops'))}"><span class="db-ico">★</span><span>${t('daily_ops')}</span><small>${dDone}/3</small></button>
+      ${knOk ? `<button class="knackb" aria-label="${esc(t('codebreaker'))}"><span>${t('codebreaker')}</span><span class="klocks">${'<i class="klock"></i>'.repeat(Math.min(3, knOpen.length))}</span></button>` : ''}
+      ${rt ? `<button class="readyb" aria-label="${esc(t('ready_btn', { n: rt.ids.length }))}"><i class="rstone"></i><span>${t('ready_btn', { n: rt.ids.length })}</span></button>` : ''}
+    </div><div class="layer"></div>
     <div class="worlds">${WORLD_IDS.map(card).join('')}</div>
     <button class="btn go huge playnext" aria-label="${t('play_next')}">${ICON.play} ${t('play_next')} <small>${t('lv_' + playId)}</small></button>`);
   // hotfix: a mouse wheel scrolls the world row sideways (desktop players could not reach the later worlds with a wheel)
   const wr0 = $('.worlds', scr); wr0.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { wr0.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   $('.playnext', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); A.stopMusic(); run(playId); }); // straight into play
   const curEl = $('.world.focus', scr) || $('.world.cur', scr); if (curEl) requestAnimationFrame(() => { const wr = $('.worlds', scr); wr.scrollLeft = Math.max(0, curEl.offsetLeft - 12); });
-  for (const b of $$('.node.open', scr)) b.addEventListener('click', () => { tapSound(); levelStart(b.dataset.l); });
-  for (const b of $$('.node.locked', scr)) b.addEventListener('click', () => { A.play('squeak'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); });
+  for (const b of $$('.node.open[data-l]', scr)) b.addEventListener('click', () => { tapSound(); levelStart(b.dataset.l); });
+  for (const b of $$('.node.open[data-inv]', scr)) b.addEventListener('click', () => { tapSound(); flipStart(b.dataset.inv); });
+  for (const b of $$('.node.locked[data-inv]', scr)) b.addEventListener('click', () => {
+    A.play('squeak'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
+    const wd = b.dataset.wd, l2 = wd + '-L2', layer = $('.layer', scr);
+    if (!layer) return;
+    const canL2 = canPlay(sc, l2);
+    const box = el(`<div class="mp invlock"><h2>${t('flip_portal')}</h2><p>${esc(t('flip_locked_msg'))}</p><div class="row"><button class="btn alt cl">${t('back')}</button>${canL2 ? `<button class="btn go gol2">${t('flip_locked_go')}</button>` : ''}</div></div>`);
+    layer.innerHTML = ''; layer.appendChild(box); layer.classList.add('show');
+    $('.cl', box).addEventListener('click', () => { tapSound(); layer.classList.remove('show'); layer.innerHTML = ''; });
+    const g2 = $('.gol2', box); if (g2) g2.addEventListener('click', () => { tapSound(); layer.classList.remove('show'); playLevel(l2, { mf: true, exit: () => goHome(), again: () => play(l2) }); });
+  });
+  for (const b of $$('.node.locked[data-l]', scr)) b.addEventListener('click', () => { A.play('squeak'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); });
+  const db = $('.dailyb', scr); if (db) db.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); dailyOpsScreen(); });
+  const kb = $('.knackb', scr); if (kb) kb.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); codebreakerScreen(); });
   const key = (e) => { if (S.screen !== 'home') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); removeEventListener('keydown', key); levelStart(nextOf(pd)); } };
   addEventListener('keydown', key);
   $('.mapbtn', scr).addEventListener('click', () => { tapSound(); timesMap(goHome); });
@@ -216,16 +233,68 @@ export function shuttleScreen(back) {
 // v0.5b2 Share Door (division bonus after a table boss): "? x 8 = 56", then "56 : 8 = ?" with the dots splitting into groups, then the
 // fact family. No points, no medal, no timer, outside the unlock chain, never a remainder. The reward is a shuttle sticker.
 // v0.6b (B8) Squad fuel: the bar, and the 5 fixed looks (open ones can be put on or taken off; closed ones show the acorns needed)
-export function fuelScreen(back) {
-  const pd = S.pd, n = fuelTotal(pd), open = opened(n, pd);
-  const scr = show('fuel', `<div class="card fuelscr"><h1>${t('fuel')}</h1><div class="fslot"></div><p class="small">${t('fuel_hint')}</p>
-    <div class="looks">${LOOKS.map((L) => `<button class="look ${open.includes(L.id) ? 'open' : 'locked'} ${wearing(pd).includes(L.id) ? 'on' : ''}" data-l="${L.id}" ${open.includes(L.id) ? '' : 'aria-disabled="true"'}>
-      <span class="lfox"></span><b>${t('look_' + L.id)}</b><small>${open.includes(L.id) ? (wearing(pd).includes(L.id) ? t('wearing') : t('wear')) : t('fuel_need', { n: L.at })}</small></button>`).join('')}</div>
+const GEAR_CATS = { trails: TRAILS, visors: VISORS, tints: TINTS, emotes: EMOTES, proflex: PRO_FLEX };
+function gearNeedText(item) {
+  const r = item && item.rule;
+  if (!r || r.kind === 'starter') return '';
+  if (r.kind === 'shards') return t('need_shards', { n: r.n });
+  if (r.kind === 'proGolds') return t('need_pro', { n: r.n });
+  if (r.kind === 'proGoldsOrRb') return t('need_pro_or_rb', { n: r.n });
+  if (r.kind === 'brainStars') return t('need_brain', { n: r.n });
+  if (r.kind === 'shardsOrRainbow') return t('need_shards_or_rb', { n: r.n });
+  if (r.kind === 'rainbow') return t('need_rainbow');
+  return '';
+}
+export function fuelScreen(back, tab = 'acorns') {
+  const pd = S.pd, n = fuelTotal(pd), open = opened(n, pd), sh = totalShards(pd), pg = proGolds(pd);
+  const hero = S.pid || (S.settings && S.settings.lastPlayer) || 'fox';
+  const curGear = equippedGear(pd);
+  const tabsHtml = GEAR_TABS.map((k) => `<button class="gtab ${tab === k ? 'on' : ''}" data-tab="${k}">${t('gtab_' + k)}</button>`).join('');
+  let gridHtml = '';
+  if (tab === 'acorns') {
+    gridHtml = LOOKS.map((L) => `<button class="look ${open.includes(L.id) ? 'open' : 'locked'} ${wearing(pd).includes(L.id) ? 'on' : ''}" data-l="${L.id}" ${open.includes(L.id) ? '' : 'aria-disabled="true"'}>
+      <span class="lfox"></span><b>${t('look_' + L.id)}</b><small>${open.includes(L.id) ? (wearing(pd).includes(L.id) ? t('wearing') : t('wear')) : t('fuel_need', { n: L.at })}</small></button>`).join('');
+  } else {
+    const items = GEAR_CATS[tab] || TRAILS;
+    gridHtml = items.map((item) => {
+      const ok = isUnlocked(pd, item);
+      const on = curGear[item.slot] === item.id;
+      const isPro = tab === 'proflex';
+      return `<button class="look gitem ${ok ? 'open' : 'locked'} ${on ? 'on' : ''} ${isPro ? 'pro' : ''}" data-id="${item.id}" data-slot="${item.slot}" ${ok ? '' : 'aria-disabled="true"'}>
+        <span class="lfox"></span><b>${t('gear_' + item.id)}</b><small>${ok ? (on ? t('wearing') : t('wear')) : gearNeedText(item)}</small></button>`;
+    }).join('');
+  }
+  const scr = show('fuel', `<div class="card fuelscr locker">
+    <div class="lhead"><h1>${t('gear_locker')}</h1><div class="lstats"><span class="lpill sh"><i class="shg"></i><b>${sh}</b> ${t('shards')}</span>${pg ? `<span class="lpill pg"><i class="bolt"></i><b>${pg}</b> ${t('pro_golds')}</span>` : ''}</div></div>
+    <div class="ltop"><div class="lprev"></div><div class="linfo"><div class="fslot"></div><p class="small">${t(tab === 'acorns' ? 'fuel_hint' : 'gear_hint')}</p></div></div>
+    <div class="gtabs" role="tablist">${tabsHtml}</div>
+    <div class="looks">${gridHtml}</div>
     <button class="btn go backb">${t('back')}</button></div>`);
-  $('.fslot', scr).appendChild(fuelNode(n, n, [], { big: true }));
-  for (const b of $$('.look', scr)) $('.lfox', b).appendChild(foxCanvas('idle', innerHeight < 520 ? 56 : 80, 'happy', [b.dataset.l]));
-  for (const b of $$('.look.open', scr)) b.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); toggleWear(pd, b.dataset.l); store.saveProgress(pd); setView({ looks: wearing(pd) }); fuelScreen(back); });
+  $('.fslot', scr).appendChild(fuelNode(n, n, [], { big: false }));
+  const prevPose = tab === 'emotes' ? 'dance1' : 'idle';
+  $('.lprev', scr).appendChild(foxCanvas(prevPose, innerHeight < 520 ? 84 : 114, 'happy', wearing(pd), hero, { gear: curGear, trailPreview: curGear.trail }));
+  if (tab === 'acorns') {
+    for (const b of $$('.look', scr)) $('.lfox', b).appendChild(foxCanvas('idle', innerHeight < 520 ? 52 : 70, 'happy', [b.dataset.l], hero, { gear: curGear }));
+    for (const b of $$('.look.open', scr)) b.addEventListener('click', () => { removeEventListener('keydown', key); A.play('pop'); toggleWear(pd, b.dataset.l); store.saveProgress(pd); setView({ looks: wearing(pd) }); fuelScreen(back, tab); });
+  } else {
+    const items = GEAR_CATS[tab] || TRAILS;
+    for (const b of $$('.gitem', scr)) {
+      const item = items.find((x) => x.id === b.dataset.id);
+      const pvGear = { ...curGear, [item.slot]: item.id };
+      const pose = item.slot === 'emote' ? 'dance1' : 'idle';
+      $('.lfox', b).appendChild(foxCanvas(pose, innerHeight < 520 ? 52 : 70, 'happy', [], hero, { gear: pvGear, emote: item.slot === 'emote' ? item.id : undefined, trailPreview: item.slot === 'trail' ? item.id : undefined }));
+    }
+    for (const b of $$('.gitem.open', scr)) b.addEventListener('click', () => {
+      removeEventListener('keydown', key);
+      A.play('pop');
+      equipGear(pd, b.dataset.slot, b.dataset.id);
+      store.saveProgress(pd);
+      setView({ gear: equippedGear(pd) });
+      fuelScreen(back, tab);
+    });
+  }
   for (const b of $$('.look.locked', scr)) b.addEventListener('click', () => { A.play('squeak'); });
+  for (const b of $$('.gtab', scr)) b.addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); fuelScreen(back, b.dataset.tab); });
   const key = (e) => { if (S.screen !== 'fuel') return removeEventListener('keydown', key); if (['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); removeEventListener('keydown', key); back(); } };
   addEventListener('keydown', key);
   $('.backb', scr).addEventListener('click', () => { removeEventListener('keydown', key); tapSound(); back(); });
@@ -264,12 +333,20 @@ export function shareDoorScreen(wd, back) {
 // ---- S6 Level start ----
 export async function levelStart(id) {
   const pd = S.pd, r = pd.levels[id] || {}, sl = screenLid(r); // v0.8 W8: records of the layout this build plays ('' in every release)
-  await loadLevel(id);
-  const boss = isBoss(id), wd = worldOf(id), tb = tableOf(id);
+  const lvl = await loadLevel(id);
+  const boss = isBoss(id), wd = worldOf(id), tb = tableOf(id), hard = !!(pd.progress.scroller && pd.progress.scroller.hardMode);
+  const hasGhost = !boss && !!ghostFor(pd.ghosts, id, sl, hard);
+  const shGot = ((pd.progress.shards || {})[id] || []).length;
+  const shMax = (lvl.shards && lvl.shards.length) || (lvl.portals && lvl.portals.sets ? lvl.portals.sets.filter((s) => s.shard).length : 0);
   const scr = show('lstart', `<div class="card lst"><p class="small">${t('world_' + wd)} – ${tb ? t('times_t', { t: tb }) : t('times_all')}</p><h1>${boss ? t('boss_name') : t('level_n', { n: levelNo(id) })}</h1><h2>${t('lv_' + id)}</h2>
     ${boss ? `<p>${t('boss_hint')}</p>` : ''}
-    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_spark', { n: QUESTIONS[id] - CONFIG.GOLD_MISS_OK })}<span class="md m2"></span>${t('silver_spark', { n: QUESTIONS[id] - CONFIG.SILVER_MISS_OK })}</div><p class="small">${t('best')}: ${bestOf(r, sl) ? fmtTime(bestOf(r, sl)) : '-'}${bestOf(r, sl, true) ? ` · ${t('best_hard')}: ${fmtTime(bestOf(r, sl, true))}` : ''}${hardTimeOf(r, sl) ? ` <i class="bolt" aria-label="${t('hard_time')}"></i>` : ''}</p>${ghostFor(pd.ghosts, id, sl) ? `<p class="small">${t('ghost_hint')}</p>` : ''}` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
+    ${!boss && r.plays ? `<div class="targets"><span class="md m3"></span>${t('gold_spark', { n: QUESTIONS[id] - CONFIG.GOLD_MISS_OK })}<span class="md m2"></span>${t('silver_spark', { n: QUESTIONS[id] - CONFIG.SILVER_MISS_OK })}</div><p class="small">${t('best')}: ${bestOf(r, sl) ? fmtTime(bestOf(r, sl)) : '-'}${bestOf(r, sl, true) ? ` · ${t('best_hard')}: ${fmtTime(bestOf(r, sl, true))}` : ''}${hardTimeOf(r, sl) ? ` <i class="bolt" aria-label="${t('hard_time')}"></i>` : ''}</p>` : !boss ? `<p class="small">${t('first_play')}</p>` : ''}
+    ${!boss && archetypeOf(id) ? `<p class="small archline" data-arch="${archetypeOf(id)}"><b>${t('arch_' + archetypeOf(id))}</b></p>` : ''}
+    ${!boss && shMax ? `<p class="small shline"><i class="shg"></i>${t('shards')}: <b>${shGot}/${shMax}</b></p>` : ''}
+    ${hasGhost ? `<div class="ghrow"><button class="btn alt tog ghbtn">${t('ghost')} <b>${ghostEnabled(pd, r) ? t('on') : t('off')}</b></button></div>` : ''}
     <div class="row"><button class="btn alt backb">${t('back')}</button><button class="btn go huge play">${ICON.play} ${t('play')}</button></div></div>`);
+  const ghb = $('.ghbtn', scr);
+  if (ghb) ghb.addEventListener('click', () => { tapSound(); const on = !ghostEnabled(pd, r); setGhostEnabled(pd, on); if (pd.levels[id]) pd.levels[id].ghostOn = on; store.saveProgress(pd); $('b', ghb).textContent = on ? t('on') : t('off'); });
   const go = () => { removeEventListener('keydown', key); tapSound(); run(id); };
   const key = (e) => { if (S.screen !== 'lstart') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
   addEventListener('keydown', key);
@@ -284,6 +361,88 @@ export function playReady() {
   pd.progress.readyPlan = rt; store.saveProgress(pd); A.stopMusic();
   playLevel(readyLayout(pd, d), { ready: rt, exit: () => afterResult(() => home()), again: () => playReady() });
 }
+
+// ---- v1.2.0-c Milestone C: Flip Portal (Umkehr-Portal), Daily Ops (Tages-Mission), Codebreaker (Code-Knacker) ----
+export function flipStart(invId, { missionSlot = null, back = goHome } = {}) {
+  const pd = S.pd, r = pd.levels[invId] || {}, wd = invId.split('-')[0], tb = invTableOf(invId);
+  const scr = show('lstart', `<div class="card lst invcard"><p class="small">${t('world_' + wd)} – ${tb ? t('times_t', { t: tb }) : t('times_all')}</p>
+    <h1>${t('flip_portal')}</h1><h2>:</h2>
+    <div class="targets"><span class="md m3"></span>${t('gold_spark', { n: 5 })}<span class="md m2"></span>${t('silver_spark', { n: 4 })}</div>
+    <div class="row"><button class="btn alt backb">${t('back')}</button><button class="btn go huge play">${ICON.play} ${t('play')}</button></div></div>`);
+  const go = () => { tapSound(); A.stopMusic(); playLevel(invId, { inv: true, missionSlot, exit: () => (missionSlot !== null ? dailyOpsScreen() : goHome()), again: () => flipStart(invId, { missionSlot, back }) }); };
+  $('.play', scr).addEventListener('click', go, { once: true });
+  $('.backb', scr).addEventListener('click', () => { tapSound(); back(); });
+}
+
+function slotLabel(slot) {
+  if (!slot) return '';
+  if (slot.kind === 'ready') return t('ready_short');
+  if (slot.kind === 'knack') return t('codebreaker');
+  if (slot.kind === 'inv') { const wd = slot.id.split('-')[0]; return `${t('world_' + wd)} – ${t('flip_portal')}`; }
+  if (slot.kind === 'mf') { const wd = slot.id.split('-')[0]; return `${t('world_' + wd)} – ${t('mf_replay')}`; }
+  return t('lv_' + slot.id);
+}
+
+export function dailyOpsScreen() {
+  const pd = S.pd, d = today(), m = dailyOps(pd, d);
+  store.saveProgress(pd);
+  const allDone = m.done.every(Boolean);
+  const days = (pd.progress.daysPlayed || []).length;
+  const tile = (slot, i) => {
+    const done = !!m.done[i], swapped = !!m.swaps[i];
+    return `<div class="dtile ${done ? 'done' : ''}" data-slot="${i}">
+      <div class="dnum">${done ? '✓' : i + 1}</div>
+      <div class="dinfo"><b class="dkind">${t('daily_slot_' + (i + 1))}</b><span class="dlv">${esc(slotLabel(slot))}</span></div>
+      <div class="dact">${done ? `<span class="ddone">${t('daily_done_tile')}</span>` : `<button class="btn go dplay" data-slot="${i}">${ICON.play} ${t('play')}</button>${!swapped ? `<button class="btn alt dswap" data-slot="${i}">${t('daily_swap')}</button>` : ''}`}</div>
+    </div>`;
+  };
+  const scr = show('daily', `<div class="card dailycard ${allDone ? 'complete' : ''}">
+    <div class="dhead"><h1>${t(allDone ? 'daily_end_title' : 'daily_ops')}</h1>
+      <p class="ddays">${esc(t('daily_days_total', { n: days }))}</p></div>
+    <p class="dintro">${esc(t(allDone ? 'daily_end_sub' : 'daily_intro'))}</p>
+    <div class="dtiles">${m.slots.map(tile).join('')}</div>
+    ${allDone ? `<p class="dstick">★ ${esc(t('daily_sticker'))}</p><div class="row"><button class="btn alt tomap">${t('daily_to_map')}</button><button class="btn go donebtn">${t('daily_done_today')}</button></div>`
+      : `<div class="row"><button class="btn alt tomap">${t('daily_to_map')}</button></div>`}
+  </div>`);
+  const launchSlot = (i) => {
+    const slot = m.slots[i]; if (!slot) return;
+    A.stopMusic();
+    if (slot.kind === 'ready') {
+      const rt = readyToday(pd, d);
+      if (rt) { pd.progress.readyPlan = rt; store.saveProgress(pd); return playLevel(readyLayout(pd, d), { ready: rt, missionSlot: i, exit: () => dailyOpsScreen(), again: () => launchSlot(i) }); }
+      return playLevel('x2-L1', { missionSlot: i, exit: () => dailyOpsScreen(), again: () => launchSlot(i) });
+    }
+    if (slot.kind === 'knack') return codebreakerScreen({ missionSlot: i, back: dailyOpsScreen });
+    if (slot.kind === 'inv') return flipStart(slot.id, { missionSlot: i, back: dailyOpsScreen });
+    if (slot.kind === 'mf') return playLevel(slot.id, { mf: true, missionSlot: i, exit: () => dailyOpsScreen(), again: () => launchSlot(i) });
+    return playLevel(slot.id, { missionSlot: i, exit: () => dailyOpsScreen(), again: () => launchSlot(i) });
+  };
+  if (allDone) A.playVoice('vo_daily_win', (S.settings && S.settings.lang) || 'en');
+  for (const b of $$('.dplay', scr)) b.addEventListener('click', () => { tapSound(); launchSlot(+b.dataset.slot); });
+  for (const b of $$('.dswap', scr)) b.addEventListener('click', () => { tapSound(); if (swapDailySlot(pd, d, +b.dataset.slot)) { store.saveProgress(pd); dailyOpsScreen(); } });
+  $('.tomap', scr).addEventListener('click', () => { tapSound(); goHome(); });
+  const db = $('.donebtn', scr); if (db) db.addEventListener('click', () => { tapSound(); goHome(); });
+}
+
+export function codebreakerScreen({ missionSlot = null, back = goHome } = {}) {
+  const pd = S.pd, d = today();
+  const plan = knackPlan(pd, d, rngOn({ rng: seedFrom(pd.progress.knackPlays || 1) }));
+  const scr = show('codebreaker', `<div class="card cbcard">
+    <h1>${t('codebreaker')}</h1>
+    <div class="cbfox"></div>
+    <p class="cbintro">${esc(t(plan ? 'code_intro' : 'code_empty'))}</p>
+    ${plan ? `<p class="cbnote">${esc(t('code_no_medal'))}</p>` : ''}
+    <div class="row"><button class="btn alt backb">${t('back')}</button>${plan ? `<button class="btn go huge cbplay">${ICON.play} ${t('play')}</button>` : ''}</div>
+  </div>`);
+  $('.cbfox', scr).appendChild(foxCanvas('idle', 130, 'joy', undefined, S.pid || 'fox', { gear: equippedGear(pd) }));
+  $('.backb', scr).addEventListener('click', () => { tapSound(); back(); });
+  const pb = $('.cbplay', scr);
+  if (pb && plan) pb.addEventListener('click', () => {
+    tapSound(); A.stopMusic();
+    playLevel(readyLayout(pd, d), { knack: plan, missionSlot, exit: () => (missionSlot !== null ? dailyOpsScreen() : goHome()), again: () => codebreakerScreen({ missionSlot, back }) });
+  }, { once: true });
+}
+
 // v0.5a: "Next level" on the results goes straight into play (no level card in between)
 function run(id) { const k = S.pd && warmupDue(S.pd, today()); if (k) return warmup(k, () => play(id)); play(id); }
 function play(id) { playLevel(id, { exit: (nx, o = {}) => afterResult(() => (nx ? run(nx) : home(!!o.boss, !!o.finale))), again: () => play(id) }); }
@@ -293,7 +452,7 @@ function home(afterBoss = false, afterFinale = false) { if (CONFIG.WORLD_MOVES &
 function hooray(next) {
   A.play('cheer');
   const scr = show('hooray', `<div class="card hooray"><h1>${t('hooray')}</h1><div class="hfox"></div><p>${t('hooray_line')}</p></div>`);
-  $('.hfox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 90 : 150, 'joy'));
+  $('.hfox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 90 : 150, 'joy', undefined, (S.pid || (S.settings && S.settings.lastPlayer) || 'fox')));
   let done = false; const go = () => { if (done || S.screen !== 'hooray') return; done = true; removeEventListener('keydown', key); next(); };
   const key = (e) => { e.preventDefault(); go(); };
   setTimeout(() => { scr.addEventListener('click', go); addEventListener('keydown', key); }, 500);
@@ -309,8 +468,9 @@ export function mapGrid(pd, { readOnly = false } = {}) {
       const id = factId(r, c), f = pd.facts[id];
       const tier = f ? f.tier : 'grey';
       const icon = tier === 'gold' ? ICON.star : tier === 'silver' ? '<b></b><b></b>' : tier === 'bronze' ? '<b></b>' : '';
-      const w1 = r === 2 || c === 2;
-      h += `<${readOnly ? 'span' : 'button'} class="cell t-${tier} ${w1 ? 'w1' : 'w0'}" data-r="${r}" data-c="${c}" aria-label="${fx(r, c)}">${icon}</${readOnly ? 'span' : 'button'}>`;
+      const w1 = r === 2 || c === 2, dTier = invTierForFamily(pd, id);
+      const dMark = dTier ? `<i class="divtier dt-${dTier}" aria-label=":">:</i>` : '';
+      h += `<${readOnly ? 'span' : 'button'} class="cell t-${tier} ${w1 ? 'w1' : 'w0'}" data-r="${r}" data-c="${c}" aria-label="${fx(r, c)}">${icon}${dMark}</${readOnly ? 'span' : 'button'}>`;
     }
   }
   return h + '</div>';
@@ -350,7 +510,7 @@ export function warmup(kind, next) {
   A.stopMusic();
   const scr = show('warmup', `<div class="card wu"><h1>${t('wu_title')}</h1><div class="wufox"></div><p>${t('wu_intro')}</p><p class="small">${t('wu_intro_2')}</p>
     <div class="row"><button class="btn alt huge later">${t('wu_later')}</button><button class="btn go huge wstart">${ICON.play} ${t('wu_start')}</button></div></div>`);
-  $('.wufox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 80 : 120, 'joy'));
+  $('.wufox', scr).appendChild(foxCanvas('dance1', innerHeight < 520 ? 80 : 120, 'joy', undefined, (S.pid || (S.settings && S.settings.lastPlayer) || 'fox')));
   const key = (e) => { if (S.screen !== 'warmup') return removeEventListener('keydown', key); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); begin(); } };
   addEventListener('keydown', key);
   const skip = () => { removeEventListener('keydown', key); tapSound(); addWarmup(pd, { kind, day: d, at: Date.now(), skipped: true, items: [] }); store.saveProgress(pd); next(); };
@@ -378,7 +538,7 @@ function warmupRun(kind, next) {
     if (stopped) return next();
     A.play('leg');
     const s2 = show('warmup', `<div class="card wu wuend"><h1>${t('wu_thanks')}</h1><div class="wufox"></div><button class="btn go huge wgo">${ICON.play} ${t('wu_go')}</button></div>`);
-    $('.wufox', s2).appendChild(foxCanvas('dance1', innerHeight < 520 ? 90 : 140, 'joy'));
+    $('.wufox', s2).appendChild(foxCanvas('dance1', innerHeight < 520 ? 90 : 140, 'joy', undefined, (S.pid || (S.settings && S.settings.lastPlayer) || 'fox')));
     const k2 = (e) => { if (S.screen !== 'warmup') return removeEventListener('keydown', k2); if (['Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(); } };
     const go = () => { removeEventListener('keydown', k2); tapSound(); next(); };
     setTimeout(() => addEventListener('keydown', k2), 300);
@@ -446,8 +606,7 @@ export function parentGate(back) {
 function trickiest(pd, d) {
   const since = addDays(d, -14);
   const per = {};
-  for (const a of pd.attempts) {
-    if (a.day < since || a.kind === 'learn') continue;
+  for (const a of pd.attempts) {    if (a.day < since || a.kind === 'learn') continue;
     const x = (per[a.factId] ||= { misses: 0, slow: 0, wrong: {}, rec: {} });
     if (a.firstTry && !a.right) { x.misses++; x.wrong[a.chosen] = (x.wrong[a.chosen] || 0) + 1; x.rec[a.chosen] = a; }
     if (a.firstTry && a.right && a.timeMs > 6000) x.slow++;
@@ -497,7 +656,7 @@ export async function parentPage(pid, back) {
   const tricky = trickiest(pd, d);
   let idea = tricky.length ? ideaFor(tricky[0].id) : null;
   if (!idea) { const learn = pd.attempts.slice().reverse().find((a) => pd.facts[a.factId] && pd.facts[a.factId].box <= 2); idea = learn ? ideaFor(learn.factId) : [tp('no_idea')]; }
-  const tabs = CONFIG.PLAYERS.map((p) => `<button class="tab ${p === pid ? 'on' : ''}" data-p="${p}" aria-label="${t(p)}">${ANIMALS[p]}</button>`).join('');
+  const tabs = CONFIG.PLAYERS.map((p) => `<button class="tab ${p === pid ? 'on' : ''}" data-p="${p}" aria-label="${t(p)}">${face(p)}</button>`).join('');
   const scr = show('parent', `<div class="topbar"><button class="icon backb" aria-label="${tp('back')}">${ICON.back}</button><h1>${tp('parent_page')}</h1></div>
     <div class="ptext"><div class="tabs"><span>${tp('player')}</span>${tabs}</div>
     ${where ? `<p>${esc(where)}</p>` : ''}<h3>${tp('levels')}</h3>${lvRows ? `<ul>${lvRows}</ul>` : `<p>${tp('no_levels')}</p>`}${Object.values(sc.l1Missed || {}).flat().length ? `<p>${esc(tp('missed_list', { list: Object.values(sc.l1Missed).flat().map((id) => { const [a, b] = parseFact(id); return fx(a, b); }).join(', ') }))}</p>` : ''}<p>${tp('week', { n: Math.round(secs / 60) })}</p>
@@ -538,7 +697,7 @@ export async function parentPage(pid, back) {
 function resetConfirm(scr, kind, pid, back) {
   tapSound();
   const layer = $('.layer', scr);
-  const node = el(`<div class="mp reset"><h2>${tp(kind === 'all' ? 'reset_q_all' : 'reset_q_player')}</h2>${kind === 'player' ? `<div class="who">${ANIMALS[pid]}</div>` : ''}<p>${tp('reset_text')}</p>
+  const node = el(`<div class="mp reset"><h2>${tp(kind === 'all' ? 'reset_q_all' : 'reset_q_player')}</h2>${kind === 'player' ? `<div class="who">${face(pid)}</div>` : ''}<p>${tp('reset_text')}</p>
     <div class="row"><button class="btn alt cancel">${tp('cancel')}</button><button class="btn warn hold"><i class="fill"></i><span>${tp('hold')}</span></button></div></div>`);
   layer.innerHTML = ''; layer.appendChild(node); layer.classList.add('show');
   $('.cancel', node).addEventListener('click', () => { tapSound(); layer.classList.remove('show'); layer.innerHTML = ''; });

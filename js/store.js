@@ -6,9 +6,9 @@ import { undoFastStart, dayOf } from './learn.js';
 import { migrateLayouts } from './layout.js';
 export { migrate };
 
-const DB = 'times-squad', VER = 2; // v0.3: IDB version 2 adds 'levels' and 'ghosts' (spec 12.2); nothing is removed
+const DB = 'times-squad', VER = 3; // v1.2.0-c: IDB version 3 adds 'cards' store for pd.cards; all v0.9-v1.1 stores untouched
 let db = null, mem = {};
-const STORES = ['settings', 'progress', 'facts', 'attempts', 'run', 'history', 'playtime', 'levels', 'ghosts'];
+const STORES = ['settings', 'progress', 'facts', 'cards', 'attempts', 'run', 'history', 'playtime', 'levels', 'ghosts'];
 export const defaultSettings = (today) => ({ schemaVersion: 3, sound: true, music: false, installTipDismissed: false, installTipLastShownOn: null,
   createdOn: today, lastSeenDay: today, lastPlayer: null });
 
@@ -19,7 +19,7 @@ export async function open() {
     const r = indexedDB.open(DB, VER);
     r.onupgradeneeded = () => {
       const d = r.result;
-      for (const s of ['settings', 'progress', 'facts', 'run', 'playtime', 'levels', 'ghosts']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
+      for (const s of ['settings', 'progress', 'facts', 'cards', 'run', 'playtime', 'levels', 'ghosts']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
       for (const s of ['attempts', 'history']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { autoIncrement: true }).createIndex('pid', 'pid');
     };
     db = await req(r);
@@ -43,7 +43,13 @@ export function mergeProgress(stored, mine) {
   if (!stored || !stored.scroller) return mine;
   const a = stored.scroller.unlocked || [], b = mine.scroller.unlocked || [];
   const all = [...new Set(['x2-L1', 'x3-L1', ...b, ...a])]; // v0.9.0 safe migration: x2 & x3 unlocked from start
-  const out = { ...mine, scroller: { ...mine.scroller, unlocked: [...CHAIN.filter((id) => all.includes(id)), ...all.filter((id) => !CHAIN.includes(id))],
+  const sh = { ...(stored.shards || {}), ...(mine.shards || {}) };
+  for (const k of Object.keys(sh)) sh[k] = [...new Set([...((stored.shards || {})[k] || []), ...((mine.shards || {})[k] || [])])].sort((x, y) => x - y);
+  const dp = [...new Set([...(stored.daysPlayed || []), ...(mine.daysPlayed || [])])].sort().slice(-CONFIG.DAYS_PLAYED_KEEP);
+  const kn = { ...(stored.knack || {}), ...(mine.knack || {}) };
+  const ia = [...new Set([...(stored.invAnnounced || []), ...(mine.invAnnounced || [])])];
+  const ie = { ...(stored.invExampleSeen || {}), ...(mine.invExampleSeen || {}) };
+  const out = { ...mine, shards: sh, daysPlayed: dp, knack: kn, invAnnounced: ia, invExampleSeen: ie, scroller: { ...mine.scroller, unlocked: [...CHAIN.filter((id) => all.includes(id)), ...all.filter((id) => !CHAIN.includes(id))],
     acornsTotal: Math.max(mine.scroller.acornsTotal || 0, stored.scroller.acornsTotal || 0) }, howToSeen: !!(mine.howToSeen || stored.howToSeen) };
   return out;
 }
@@ -74,11 +80,13 @@ export async function loadPlayer(pid) {
   if (!db) await ensure();
   if (!db) return mem['p:' + pid] || (mem['p:' + pid] = pd);
   try {
-    const t = tx(['progress', 'facts', 'run', 'playtime', 'levels', 'ghosts']);
+    const hasCards = db.objectStoreNames.contains('cards');
+    const t = tx(hasCards ? ['progress', 'facts', 'cards', 'run', 'playtime', 'levels', 'ghosts'] : ['progress', 'facts', 'run', 'playtime', 'levels', 'ghosts']);
     const range = IDBKeyRange.bound(pid + ':', pid + ':\uffff');
-    const [prog, facts, run, play, lv, lvKeys, gh, ghKeys] = await Promise.all([
+    const [prog, facts, cards, run, play, lv, lvKeys, gh, ghKeys] = await Promise.all([
       req(t.objectStore('progress').get(pid)),
       req(t.objectStore('facts').getAll(IDBKeyRange.bound(pid + ':', pid + ':\uffff'))),
+      hasCards ? req(t.objectStore('cards').getAll(IDBKeyRange.bound(pid + ':', pid + ':\uffff'))) : Promise.resolve([]),
       req(t.objectStore('run').get(pid)),
       req(t.objectStore('playtime').getAll(IDBKeyRange.bound(pid + ':', pid + ':\uffff'))),
       req(t.objectStore('levels').getAll(range)), req(t.objectStore('levels').getAllKeys(range)),
@@ -114,6 +122,8 @@ export async function loadPlayer(pid) {
     }
     if (prog || mir.length) mirror(pd);
     for (const f of facts || []) { const { pid: _p, ...rest } = f; pd.facts[f.factId] = rest; }
+    pd.cards = pd.cards || {};
+    for (const c of cards || []) { const { pid: _p, ...rest } = c; if (c.cardId) pd.cards[c.cardId] = rest; }
     // v0.7a: take back the v0.6b fast start (a new fact in box 2 after one quick right answer); the flag is removed, so this runs once
     const undone = undoFastStart(pd.facts, dayOf(new Date()));
     if (undone.length) { try { const w3 = tx(['facts'], 'readwrite'); for (const id of undone) w3.objectStore('facts').put({ ...pd.facts[id], pid }, pid + ':' + id); await done(w3); } catch { /* kept in memory */ } }
@@ -126,20 +136,22 @@ export async function loadPlayer(pid) {
   return pd;
 }
 // One transaction after every gate: facts, attempts, run and progress (spec 11 rules).
-export async function saveGate(pd, { factIds = [], attempts = [], history = null, keepRun = false } = {}) {
+export async function saveGate(pd, { factIds = [], cardIds = [], attempts = [], history = null, keepRun = false } = {}) {
   if (!db && !('indexedDB' in self)) return;
   mirror(pd);
   await write(async () => {
-    const t = tx(['progress', 'facts', 'attempts', 'run', 'history'], 'readwrite');
+    const hasCards = db.objectStoreNames.contains('cards');
+    const t = tx(hasCards ? ['progress', 'facts', 'cards', 'attempts', 'run', 'history'] : ['progress', 'facts', 'attempts', 'run', 'history'], 'readwrite');
     putProgress(t, pd);
     for (const id of factIds) if (pd.facts[id]) t.objectStore('facts').put({ ...pd.facts[id], pid: pd.pid }, pd.pid + ':' + id);
+    if (hasCards && pd.cards) for (const id of cardIds) if (pd.cards[id]) t.objectStore('cards').put({ ...pd.cards[id], pid: pd.pid }, pd.pid + ':' + id);
     for (const a of attempts) t.objectStore('attempts').add({ ...a, pid: pd.pid });
     if (history) t.objectStore('history').add({ ...history, pid: pd.pid });
     if (!keepRun) { if (pd.run) t.objectStore('run').put(pd.run, pd.pid); else t.objectStore('run').delete(pd.pid); }
     await done(t);
   }); // the game keeps running from memory; the next gate writes again
 }
-export async function saveAll(pd) { await saveGate(pd, { factIds: Object.keys(pd.facts) }); }
+export async function saveAll(pd) { await saveGate(pd, { factIds: Object.keys(pd.facts || {}), cardIds: Object.keys(pd.cards || {}) }); }
 export async function addPlaytime(pid, day, secs) {
   if (!db) return;
   try {
@@ -166,7 +178,7 @@ export async function resetPlayer(pid) {
   try {
     const t = tx(STORES.filter((s) => s !== 'settings'), 'readwrite');
     t.objectStore('progress').delete(pid); t.objectStore('run').delete(pid);
-    for (const s of ['facts', 'levels', 'ghosts']) t.objectStore(s).delete(IDBKeyRange.bound(pid + ':', pid + ':\uffff'));
+    for (const s of ['facts', 'cards', 'levels', 'ghosts']) if (db.objectStoreNames.contains(s)) t.objectStore(s).delete(IDBKeyRange.bound(pid + ':', pid + ':\uffff'));
     t.objectStore('playtime').delete(IDBKeyRange.bound(pid + ':', pid + ':\uffff'));
     for (const s of ['attempts', 'history']) {
       const keys = await req(t.objectStore(s).index('pid').getAllKeys(IDBKeyRange.only(pid)));

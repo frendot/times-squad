@@ -16,7 +16,7 @@ export const plainMoves = (sc) => (sc.calmNoWorld === true || sc.calmNoWorld ===
 export function setCalm(sc, on) { sc.calm = !!on; for (const k of CALM_KEYS) sc[k] = !!on; if (!on) sc.calmNoWorld = null; } // v0.8 W1: Calm off gives Plain moves back to the device setting // v0.7a: Calm mode no longer hides the timer (a grown-up can still switch it off on the parent page)
 export const calmOf = (sc) => ({ shake: !sc.calmNoShake, fewFx: !!sc.calmFewFx, soft: !!sc.calmSoft, music: !!sc.calmNoMusic, slow: !!sc.calmSlow, world: !plainMoves(sc) });
 export function newPlayerData(pid) {
-  return { pid, progress: { schemaVersion: 11, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [] }, facts: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
+  return { pid, progress: { schemaVersion: 12, howToSeen: false, scroller: defaultScroller(), warmups: [], parts: {}, stickers: [], friends: [], restarts: {}, tips: {}, wear: [], fuelGot: [], mission: null, daysPlayed: [], knack: {}, invAnnounced: [], invExampleSeen: {}, knackDay: { day: '', ids: [] } }, facts: {}, cards: {}, run: null, attempts: [], history: [], playtime: {}, levels: {}, ghosts: {} };
 }
 // v0.1 / v0.2 / v0.3 / v0.4 / v0.5a / v0.5b1 progress -> v0.6 progress (schema 10). Idempotent: running it twice changes nothing. Returns [progress, changed].
 export function migrate(progress) {
@@ -82,6 +82,22 @@ export function migrate(progress) {
     if (sc.calmNoWorld !== true && sc.calmNoWorld !== false) sc.calmNoWorld = sc.calm ? true : null;
     p.schemaVersion = 11; changed = true;
   }
+  if ((p.schemaVersion || 1) < 12) {
+    // v1.2.0-c Milestone C: Daily Ops (mission, daysPlayed), Codebreaker (knack, knackDay), Flip Portal flags.
+    // Preserves all v0.9.0, v1.0.0-a, and v1.1.0-b fields (shards, gear, ghostOn, medals, unlocks, facts).
+    if (!p.mission || typeof p.mission !== 'object') p.mission = null;
+    if (!Array.isArray(p.daysPlayed)) p.daysPlayed = [];
+    if (!p.knack || typeof p.knack !== 'object' || Array.isArray(p.knack)) p.knack = {};
+    if (!Array.isArray(p.invAnnounced)) p.invAnnounced = [];
+    if (!p.invExampleSeen || typeof p.invExampleSeen !== 'object' || Array.isArray(p.invExampleSeen)) p.invExampleSeen = {};
+    if (!p.knackDay || typeof p.knackDay !== 'object') p.knackDay = { day: '', ids: [] };
+    p.schemaVersion = 12; changed = true;
+  }
+  if (!Array.isArray(p.daysPlayed)) { p.daysPlayed = []; changed = true; }
+  if (!p.knack || typeof p.knack !== 'object' || Array.isArray(p.knack)) { p.knack = {}; changed = true; }
+  if (!Array.isArray(p.invAnnounced)) { p.invAnnounced = []; changed = true; }
+  if (!p.invExampleSeen || typeof p.invExampleSeen !== 'object' || Array.isArray(p.invExampleSeen)) { p.invExampleSeen = {}; changed = true; }
+  if (!p.knackDay || typeof p.knackDay !== 'object') { p.knackDay = { day: '', ids: [] }; changed = true; }
   if (!p.tips || typeof p.tips !== 'object' || Array.isArray(p.tips)) { p.tips = {}; changed = true; }
   if (!Array.isArray(p.wear)) { p.wear = []; changed = true; }
   if (!Array.isArray(p.fuelGot)) { p.fuelGot = []; changed = true; }

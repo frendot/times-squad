@@ -4,7 +4,8 @@ import { CONFIG } from './config.js';
 import { factId, parseFact } from './facts.js';
 import { candidates } from './gen.js';
 import { rngOn, seedFrom, weighted } from './rng.js';
-import { newFact, introduce, firstTry, daysBetween, isDue, addDays } from './learn.js';
+import { newFact, newCard, parseCardId, introduce, firstTry, firstTryCard, onMulMissFamily, daysBetween, isDue, addDays } from './learn.js';
+import { mfOpenForTable, mfLeftUnlocked, isInv, invTableOf, recordKnackMiss, recordKnackCrack, markKnackDayUsed } from './pedagogy.js';
 import { ORDER, tableOf, isBoss, levelIndex, levelNo } from './levels.js';
 
 // v0.4: each table x2..x10 has its own facts (t x 1 .. t x 10); the Rainbow stage mixes all of them.
@@ -229,75 +230,156 @@ export const strategyFor = (t, id) => { const [a, b] = parseFact(id); const k = 
 // opts.calm: Calm mode (A3: only Calm mode takes a platform away for the assist).
 export function makeCtx(pd, levelId, today, playCount, opts = {}) {
   const restarts = opts.restarts || 0, calm = !!opts.calm, boss = isBoss(levelId), ready = !!opts.ready;
-  // v0.7b (B1): Ready Today plays on a Level 1 layout with its own plan (opts.plan) and its own seed (day, run count, restarts)
-  const run = { rng: ready ? seedFrom(hashStr((pd.pid || 'p') + '|ready|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d)) : runSeed(pd.pid || 'p', levelId, playCount, restarts) };
+  const inv = !!(opts.inv || isInv(levelId)), knack = !!opts.knack;
+  const tLvl = inv ? invTableOf(levelId) : tableOf(levelId);
+  const mfActive = !boss && !ready && !inv && !knack && !!tLvl && levelNo(levelId) === 2 && mfOpenForTable(pd, tLvl) && (playCount >= 1 || !!opts.mf);
+  const run = { rng: ready ? seedFrom(hashStr((pd.pid || 'p') + '|ready|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d))
+    : knack ? seedFrom(hashStr((pd.pid || 'p') + '|knack|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d))
+    : runSeed(pd.pid || 'p', levelId, playCount, restarts) };
   const rng = rngOn(run);
-  const plan = ready ? opts.plan.slice() : makePlan(pd, levelId, today, rng);
-  const nQ = ready ? plan.length : QUESTIONS[levelId];
-  // v0.7c (C1): typed questions go on planned facts in box >= 3 (at plan time): bays 2 and 5 first, then any bay but bay 1 (the sure start).
-  // Never in a boss, never in a restarted run, never on an 'Again!' question. Max 2 (Ready Today 3, Calm 1). No RNG is used.
-  const typedIds = new Set();
-  if (!boss && !restarts) {
+
+  // Build planSpec: array of { form: 'mul'|'mr'|'ml'|'div', cardId, family, dividend?, divisor?, answer?, isKnack?, familyCheck? }
+  let planSpec;
+  if (inv) {
+    planSpec = makeInvPlan(pd, levelId, today, playCount, rng);
+  } else if (knack && Array.isArray(opts.knackItems)) {
+    planSpec = opts.knackItems.map((it) => {
+      const parsed = parseCardId(it.cardId);
+      if (parsed && parsed.kind === 'div') return { form: 'div', cardId: it.cardId, family: parsed.family, dividend: parsed.dividend, divisor: parsed.divisor, answer: parsed.answer, isKnack: !!it.isKnack };
+      if (parsed && (parsed.kind === 'mr' || parsed.kind === 'ml')) return { form: parsed.kind, cardId: it.cardId, family: parsed.family, isKnack: !!it.isKnack };
+      return { form: 'mul', cardId: it.cardId, family: (parsed && parsed.family) || it.cardId, isKnack: !!it.isKnack };
+    });
+  } else {
+    const rawPlan = ready ? opts.plan.slice() : makePlan(pd, levelId, today, rng);
+    planSpec = rawPlan.map((id) => ({ form: 'mul', cardId: id, family: id }));
+    // Missing-Factor Sums in L2 replays after table boss (PEDAGOGY.md §2.2-2.3): 4 mul + 2 missing-factor (never Q1).
+    if (mfActive && planSpec.length >= 6) {
+      const leftOk = mfLeftUnlocked(pd, tLvl);
+      const mfSlots = [2, 4]; // Bay 3 and Bay 5 (Q1 stays sure-start multiplication)
+      // Ensure Bay 5 (slot 4) is typed-safe (non-·1, non-square) if we may type it
+      const ensureTableSafe = (idx) => {
+        const fam = planSpec[idx].family;
+        const [a, b] = parseFact(fam);
+        if ((a === tLvl || b === tLvl) && isTypedSafeFactor(a, b)) return;
+        const alt = tableFacts(tLvl).find((fid) => {
+          const [x, y] = parseFact(fid);
+          return isTypedSafeFactor(x, y) && !planSpec.some((s, j) => j !== idx && s.family === fid);
+        });
+        if (alt) planSpec[idx] = { form: 'mul', cardId: alt, family: alt };
+      };
+      ensureTableSafe(mfSlots[0]);
+      ensureTableSafe(mfSlots[1]);
+      const form0 = 'mr';
+      const form1 = leftOk ? 'ml' : 'mr';
+      planSpec[mfSlots[0]] = { form: form0, cardId: `${form0}:${planSpec[mfSlots[0]].family}`, family: planSpec[mfSlots[0]].family };
+      planSpec[mfSlots[1]] = { form: form1, cardId: `${form1}:${planSpec[mfSlots[1]].family}`, family: planSpec[mfSlots[1]].family };
+    }
+  }
+  const plan = planSpec.map((s) => s.cardId);
+  const nQ = ready || knack ? planSpec.length : inv ? 6 : QUESTIONS[levelId];
+
+  // Typed bay selection (v0.7c + Locked Decision F3)
+  const typedBays = new Set();
+  if (!boss && !restarts && !inv && !knack && !mfActive) {
+    // Standard v0.9.0 levels: unchanged (Locked Decision F3)
     const max = calm ? CONFIG.TYPED_MAX_CALM : ready ? CONFIG.TYPED_MAX_READY : CONFIG.TYPED_MAX;
     const order = [1, 4, ...plan.map((_, i) => i).filter((i) => i !== 1 && i !== 4 && i !== 0)].filter((i) => i < plan.length);
-    for (const i of order) { if (typedIds.size >= max) break; if (fact(pd, plan[i]).box >= CONFIG.TYPED_FROM_BOX) typedIds.add(plan[i]); }
+    for (const i of order) { if (typedBays.size >= max) break; if (fact(pd, plan[i]).box >= CONFIG.TYPED_FROM_BOX) typedBays.add(i); }
   }
-  // v0.8 W7 (T F): Hard mode in the worlds of CONFIG.HARD_TYPED (x10 Tropical Island, the 10s: type the number with a 0 on the end; x6 Saturn since W7 rings, x4 Red Canyon since W8 carts) always has one typed
-  // question, bay 5, also in a restarted run, so a pure guesser cannot get Hard gold by luck (3 stones x 6 = 1 in 729; a typed one is about 1 in 100 more)
-  const hardTyped = !!(opts.hard && !boss && !ready && (CONFIG.HARD_TYPED || []).includes(levelId.split('-')[0]) && plan.length > 4);
-  if (hardTyped) typedIds.add(plan[4]);
+  // Hard mode in HARD_TYPED worlds: Bay 5 typed (unchanged)
+  const hardTyped = !!(opts.hard && !boss && !ready && !inv && !knack && (CONFIG.HARD_TYPED || []).includes(levelId.split('-')[0]) && plan.length > 4);
+  if (hardTyped) typedBays.add(4);
+  // Locked Decision F3: Flip Portal (from 2nd play on) & Missing-Factor L2 replays enforce 1 typed question on Bay 5 (index 4), never ·1 or square!
+  const f3Typed = !boss && ((inv && playCount >= 1) || (mfActive && (playCount >= 2 || !!opts.mfTyped || mfLeftUnlocked(pd, tLvl)))) && planSpec.length > 4;
+  if (f3Typed) {
+    const s4 = planSpec[4];
+    const [a4, b4] = s4.form === 'div' ? [s4.divisor, s4.answer] : parseFact(s4.family);
+    if (isTypedSafeFactor(a4, b4)) typedBays.add(4);
+  }
+  // Legacy compatibility: typedIds set of cardIds on typedBays
+  const typedIds = new Set([...typedBays].map((i) => plan[i]));
   const typedUsed = new Set();
-  const bag = positionBag(rng, levelId, nQ);
+  const bag = positionBag(rng, inv ? levelId.replace('-inv', '-L1') : levelId, nQ);
   const balance = {};
   const missedHere = new Set();
+  const touchedCards = new Set();
+  const cracks = [];
   const powers = [];
   let prev = null;
-  const seen = {}; // meetings this play (display order rule)
-  // v0.6 (A2): every miss comes back in the same level as an extra 'Again!' question, 2 or 3 questions later
-  // (the boss: 2 later). Misses near the end come back on the last bay (or at the end of the boss fight).
+  const seen = {};
   const again = [], backs = {}; const ownAsked = new Set(); let bossOwn = 0, againAsked = 0;
-  const build = (id, i, w, { again: ag = null } = {}) => {
-    const f = fact(pd, id);
+
+  // Calm-Think guess detector (PEDAGOGY.md §5.2.10): 2 fast (< 1.0 s) first-try misses in first 3 planned questions -> 1.2 s reveal for rest of level.
+  const firstThree = [];
+  let calmThink = false;
+
+  const buildSpec = (spec, i, w, { again: ag = null } = {}) => {
+    const form = spec.form || 'mul';
+    const id = spec.family || spec.cardId;
+    const cardId = spec.cardId || id;
+    const f = form === 'mul' ? fact(pd, id) : cardOf(pd, cardId);
     const [x, y] = parseFact(id);
-    const tt = ready ? cardTable('', id) : tableFor(levelId, id), other = x === tt ? y : x;
-    const met = Math.max(f.attempts || 0, seen[id] || 0);
-    seen[id] = (seen[id] || 0) + 1;
-    const tFirst = met < 2 || rng() < 0.5; // the table number first for the first 2 meetings
-    const a = tFirst ? tt : other, b = tFirst ? other : tt;
-    const c = a * b;
-    const recentWrong = ag ? [] : (pd.attempts || []).filter((t) => t.factId === id && !t.right && typeof t.chosen === 'number').slice(-3).map((t) => t.chosen);
-    let ds = makeChoices(a, b, { rng, prev, recentWrong, balance });
-    // an Again question: different wrong numbers from last time (a few seeded tries)
-    for (let k = 0; ag && k < 8 && ds.some((d) => ag.vals.includes(d.value)); k++) ds = makeChoices(a, b, { rng, prev: null, recentWrong: [], balance });
-    for (let k = 0; ag && k < 24 && ds.every((d) => ag.vals.includes(d.value)); k++) ds = makeChoices(a, b, { rng, prev: null, recentWrong: [], balance }); // small facts: at least one new wrong number
-    let pos = boss ? Math.floor(rng() * 3) : bag[i % bag.length];
-    if (boss && !ag && run.lastPos && run.lastPos[0] === run.lastPos[1] && pos === run.lastPos[0]) pos = (pos + 1 + Math.floor(rng() * 2)) % 3;
-    if (ag) pos = (ag.pos + 1 + Math.floor(rng() * 2)) % 3; // and on a different platform
-    run.lastPos = [pos, ...(run.lastPos || [])].slice(0, 2);
-    const choices = [null, null, null]; choices[pos] = c;
-    const rest = [0, 1, 2].filter((p) => p !== pos); choices[rest[0]] = ds[0].value; choices[rest[1]] = ds[1].value;
-    prev = c;
-    // assist after repeated misses (helper mode, or a fact missed here that was missed before): the sign shows split dots and
-    // a one-line strategy. v0.6: all 3 platforms stay; only in Calm mode the closer lure goes away (2 platforms).
-    const assist = !!(f.helper || (missedHere.has(id) && (f.misses || 0) >= 2));
-    const drop = assist && calm ? rest.slice().sort((p, q) => Math.abs(choices[p] - c) - Math.abs(choices[q] - c) || p - q)[0] : -1;
-    const review = !ready && !!(tableOf(levelId) && !boss && !tableFacts(tableOf(levelId)).includes(id));
-    const typed = !ag && typedIds.has(id) && !typedUsed.has(id); if (typed) typedUsed.add(id);
-    return { factId: id, a, b, c, choices, correctIndex: pos, distractors: ds.map((d) => ({ value: d.value, type: d.type })),
-      dots: f.box === 0 || assist, assist, drop: typed ? -1 : drop, review, ...(typed ? { typed: true } : {}), askStep: w ? w.steps : 0, i, ...(ag ? { again: true } : {}) };
+    const tt = ready || knack ? cardTable('', id) : (tLvl && (x === tLvl || y === tLvl) ? tLvl : tableFor(inv ? levelId.replace('-inv', '-L1') : levelId, id));
+    const other = x === tt ? y : x;
+    const met = Math.max(f.attempts || 0, seen[cardId] || 0);
+    seen[cardId] = (seen[cardId] || 0) + 1;
+    let a, b, c, ans, dividend, divisor, shownA, shownB, ds;
+    if (form === 'div') {
+      dividend = spec.dividend; divisor = spec.divisor; ans = spec.answer;
+      if (!Number.isInteger(divisor) || divisor < 1 || dividend % divisor !== 0) throw new Error(`Invalid division ${dividend}:${divisor}`);
+      a = divisor; b = ans; c = dividend;
+      ds = makeDivisionChoices(dividend, divisor, ans, rng);
+    } else if (form === 'mr' || form === 'ml') {
+      a = tt; b = other; c = a * b; ans = other;
+      shownA = form === 'mr' ? tt : null;
+      shownB = form === 'ml' ? tt : null;
+      ds = makeMissingFactorChoices(tt, other, rng);
+    } else {
+      const tFirst = met < 2 || rng() < 0.5;
+      a = tFirst ? tt : other; b = tFirst ? other : tt; c = a * b; ans = c;
+      const recentWrong = ag ? [] : (pd.attempts || []).filter((t) => t.factId === id && !t.right && typeof t.chosen === 'number').slice(-3).map((t) => t.chosen);
+      ds = makeChoices(a, b, { rng, prev, recentWrong, balance });
+      if (ag && ag.vals) for (let tries = 0; tries < 6; tries++) {
+        if (!ds.some((d) => ag.vals.includes(d.value))) break;
+        ds = makeChoices(a, b, { rng, prev, recentWrong: [], balance });
+      }
+    }
+    const basePos = bag[Math.min(i, bag.length - 1)];
+    const pos = ag ? [0, 1, 2].filter((p) => p !== ag.pos)[Math.floor(rng() * 2)] : basePos;
+    const choices = [0, 0, 0]; choices[pos] = ans;
+    const rest = [0, 1, 2].filter((p) => p !== pos);
+    choices[rest[0]] = ds[0].value; choices[rest[1]] = ds[1].value;
+    prev = ans;
+    const assist = !!(calmThink || f.helper || (missedHere.has(cardId) && (f.misses || 0) >= 2));
+    const drop = assist && calm ? rest.slice().sort((p, q) => Math.abs(choices[p] - ans) - Math.abs(choices[q] - ans) || p - q)[0] : -1;
+    const review = !ready && !inv && !knack && !!(tLvl && !boss && !tableFacts(tLvl).includes(id));
+    const typed = !ag && typedBays.has(i) && !typedUsed.has(i);
+    if (typed) typedUsed.add(i);
+    return {
+      factId: id, cardId, form, a, b, c, ans, prod: c,
+      ...(form === 'div' ? { dividend, divisor } : {}),
+      ...(form === 'mr' || form === 'ml' ? { shownA, shownB, missingTable: tt, missingFactor: other } : {}),
+      ...(spec.isKnack ? { isKnack: true } : {}),
+      ...(spec.familyCheck ? { familyCheck: true } : {}),
+      choices, correctIndex: pos, distractors: ds.map((d) => ({ value: d.value, type: d.type })),
+      dots: f.box === 0 || assist, assist, drop: typed ? -1 : drop, review,
+      ...(typed ? { typed: true } : {}),
+      askStep: w ? w.steps : 0, i, ...(ag ? { again: true } : {}),
+    };
   };
-  const askAgain = (item, i, w) => { againAsked++; return build(item.id, i, w, { again: item }); };
+  const askAgain = (item, i, w) => { againAsked++; return buildSpec(item.spec, i, w, { again: item }); };
   const ctx = {
-    plan, missedHere, run, again, restarts, ready, nQ, typedIds, hardTyped,
-    // the planned question i (the bay's own question; the boss: the i-th planned question)
+    plan, planSpec, missedHere, touchedCards, cracks, run, again, restarts, ready, inv, knack, mfActive, nQ, typedIds, hardTyped, f3Typed,
+    get calmThink() { return calmThink; },
     ask(i, w) {
-      if (i >= plan.length) plan.push(plan[i % Math.max(1, plan.length)]);
-      let id = plan[i];
-      if (id === prev && plan.length > i + 1) { [plan[i], plan[i + 1]] = [plan[i + 1], plan[i]]; id = plan[i]; }
-      return build(id, i, w);
+      if (i >= planSpec.length) planSpec.push(planSpec[i % Math.max(1, planSpec.length)]);
+      let spec = planSpec[i];
+      if (spec.form === 'mul' && spec.cardId === prev && planSpec.length > i + 1) {
+        [planSpec[i], planSpec[i + 1]] = [planSpec[i + 1], planSpec[i]];
+        spec = planSpec[i];
+      }
+      return buildSpec(spec, i, w);
     },
-    // v0.6: what bay i (or boss question number i) asks next: a due Again question first, then the bay's own question,
-    // then (last bay / end of the boss) anything still waiting. null = nothing more here.
     next(i, w) {
       const d = again.findIndex((x) => x.due <= i);
       if (d >= 0) return askAgain(again.splice(d, 1)[0], i, w);
@@ -308,36 +390,66 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
     },
     left: () => again.length + (boss ? nQ - bossOwn : 0),
     total: () => nQ + againAsked + again.length,
-    // v0.7c (C2): a typed answer passes { typed: number }; right = the number is the product
-    answer(q, idx, { first, w, misses, typed: tv = null }) {
-      const right = tv !== null ? tv === q.c : idx === q.correctIndex;
-      const f = pd.facts[q.factId] || (pd.facts[q.factId] = newFact(q.factId));
-      const repeat = !right && (missedHere.has(q.factId) || misses > 0 || recentMisses(pd, q.factId, today, 14) > 0);
+    answer(q, idx, { first, w, misses, typed: tv = null, responseMs = null }) {
+      const target = q.ans ?? q.c;
+      const right = tv !== null ? tv === target : idx === q.correctIndex;
+      const form = q.form || 'mul';
+      const cid = q.cardId || q.factId;
+      const f = form === 'mul' ? (pd.facts[q.factId] || (pd.facts[q.factId] = newFact(q.factId))) : ((pd.cards = pd.cards || {}), pd.cards[cid] || (pd.cards[cid] = newCard(cid, q.factId)));
+      const repeat = !right && (missedHere.has(cid) || misses > 0 || recentMisses(pd, cid, today, 14) > 0);
+      let crackState = null;
       if (first) {
-        // a first try moves the box and the tier, except an Again question (the miss is already counted) and a restarted run (B7)
-        // v0.7b (B1): in Ready Today a restart (or a second start after leaving) still counts, but only once per fact per day
-        const counts = ready ? !q.again && !(pd.attempts || []).some((x) => x.day === today && x.factId === q.factId && x.firstTry) : !q.again && !restarts;
+        const counts = ready ? !q.again && !(pd.attempts || []).some((x) => x.day === today && (x.cardId || x.factId) === cid && x.firstTry) : !q.again && !restarts;
         const isNew = counts && f.box === 0;
-        const key = ready ? `${today}|ready|${playCount}|${restarts}` : `${today}|${levelId}|${playCount}`;
+        const key = ready ? `${today}|ready|${playCount}|${restarts}` : knack ? `${today}|knack|${playCount}|${restarts}` : `${today}|${levelId}|${playCount}`;
+        const boxBefore = f.box;
         if (isNew) introduce(f, today, key);
         const lead = boss ? 0 : 5000;
+        const rawMs = responseMs !== null ? responseMs : (w ? Math.max(0, ((w.steps - (q.revealStep ?? q.askStep)) / 60) * 1000) : 3000);
         const timeMs = w ? Math.max(500, ((w.steps - q.askStep) / 60) * 1000 - lead) : 3000;
-        if (counts) firstTry(f, { right, timeMs, k: 3, today, key, typed: tv !== null });
-        // v0.7a (A3): no fast start. A new fact starts at box 1 and reaches box 2 only with a SECOND right answer from another level
-        // play (same day or later), however quick the first one was. (v0.6b had a 'right within 3 s starts at box 2' rule; it rewarded lucky guesses.)
-        pd.attempts = [...(pd.attempts || []), { day: today, factId: q.factId, shown: `${q.a} x ${q.b}`, chosen: tv !== null ? tv : q.choices[idx], right, firstTry: counts, ...(tv !== null ? { typed: true } : {}),
-          timeMs: Math.round(timeMs), distractors: q.distractors, kind: boss ? 'boss' : 'scroller', ...(ready ? { ready: true } : {}), ...(q.again ? { again: true } : {}), ...(restarts ? { restarted: true } : {}) }].slice(-CONFIG.ATTEMPTS_KEEP);
+        // Calm-Think detector (PEDAGOGY.md §5.2.10): check first 3 planned questions only; never penalises fast correct answers!
+        if (!q.again && !boss && firstThree.length < CONFIG.CALM_THINK_FIRST_N) {
+          firstThree.push({ right, fast: rawMs < CONFIG.CALM_THINK_FAST_MS });
+          if (firstThree.filter((x) => !x.right && x.fast).length >= CONFIG.CALM_THINK_MISSES) calmThink = true;
+        }
+        if (counts) {
+          if (form === 'mul') {
+            firstTry(f, { right, timeMs, k: 3, today, key, typed: tv !== null });
+            if (!right) {
+              for (const tc of onMulMissFamily(pd, q.factId, boxBefore, today)) touchedCards.add(tc);
+            }
+          } else {
+            firstTryCard(pd, cid, q.factId, { right, timeMs, k: 3, today, key, typed: tv !== null });
+            touchedCards.add(cid);
+          }
+          // Codebreaker pool entry / crack / graduation
+          if (!right) {
+            recordKnackMiss(pd, cid, f.box, today);
+          } else {
+            crackState = recordKnackCrack(pd, cid, today);
+            if (crackState) cracks.push({ cardId: cid, state: crackState });
+          }
+          if (q.isKnack) markKnackDayUsed(pd, cid, today);
+        }
+        const shownStr = form === 'div' ? `${q.dividend} : ${q.divisor}` : form === 'mr' ? `${q.shownA} · ? = ${q.prod}` : form === 'ml' ? `? · ${q.shownB} = ${q.prod}` : `${q.a} x ${q.b}`;
+        pd.attempts = [...(pd.attempts || []), {
+          day: today, factId: q.factId, cardId: cid, form, shown: shownStr, chosen: tv !== null ? tv : q.choices[idx], right, firstTry: counts,
+          ...(tv !== null ? { typed: true } : {}), timeMs: Math.round(timeMs), distractors: q.distractors,
+          kind: boss ? 'boss' : inv ? 'inv' : knack ? 'knack' : 'scroller',
+          ...(ready ? { ready: true } : {}), ...(q.again ? { again: true } : {}), ...(restarts ? { restarted: true } : {}),
+        }].slice(-CONFIG.ATTEMPTS_KEEP);
         if (!right) {
-          missedHere.add(q.factId);
-          // v0.6: every miss (also a missed Again question) comes back later in this level
-          // (at most AGAIN_MAX times per fact per level, so a level always ends; later misses still count in the learning data)
+          missedHere.add(cid);
           const due = q.i + (boss ? 2 : rng() < 0.5 ? 2 : 3);
-          backs[q.factId] = (backs[q.factId] || 0) + 1;
-          if (backs[q.factId] <= CONFIG.AGAIN_MAX) again.push({ id: q.factId, due, pos: q.correctIndex, vals: tv !== null ? [tv] : q.choices.slice() });
+          backs[cid] = (backs[cid] || 0) + 1;
+          if (backs[cid] <= CONFIG.AGAIN_MAX) {
+            const spec = { form, cardId: cid, family: q.factId, ...(form === 'div' ? { dividend: q.dividend, divisor: q.divisor, answer: q.ans } : {}), ...(q.isKnack ? { isKnack: true } : {}) };
+            again.push({ id: cid, spec, due, pos: q.correctIndex, vals: tv !== null ? [tv] : q.choices.slice() });
+          }
         }
       }
-      const s = strategyFor(ready ? cardTable('', q.factId) : tableFor(levelId, q.factId), q.factId);
-      return { right, repeat, strategy: s };
+      const s = strategyFor(ready || knack ? cardTable('', q.factId) : (tLvl || tableFor(levelId, q.factId)), q.factId);
+      return { right, repeat, strategy: s, crackState, calmThink };
     },
     powerFor(i) {
       if (!CONFIG.POWER_ON_Q.includes(i + 1)) return null;
@@ -417,4 +529,112 @@ export function readyToday(pd, today) {
   if (p.readyPlan && p.readyPlan.day === today) return p.readyPlan;
   const r = readyPlan(pd, today, rngOn({ rng: seedFrom(hashStr((pd.pid || 'p') + '|readyplan|' + today)) }));
   return r ? { day: today, ...r } : null;
+}
+
+
+// ---- v1.2.0-c Milestone C: Missing-Factor, Division (Flip Portal), Codebreaker & Calm-Think ----
+export const isTypedSafeFactor = (a, b) => Number.isInteger(a) && Number.isInteger(b) && a > 1 && b > 1 && a !== b;
+
+// Missing-factor distractors (PEDAGOGY.md §2.4): whole numbers 1-10, no 0, no duplicates, NEVER c = t*k, NEVER c-t or c+t.
+export function makeMissingFactorChoices(t, k, rng) {
+  const c = t * k;
+  const forbid = new Set([0, k, c, c - t, c + t]);
+  const near = [k - 1, k + 1, k - 2, k + 2].filter((v) => v >= 1 && v <= 10 && !forbid.has(v));
+  const pool = [...new Set(near)];
+  if (t >= 1 && t <= 10 && Math.abs(t - k) <= 2 && !forbid.has(t) && !pool.includes(t)) pool.push(t);
+  // Fallback neighbours in 1..10 if near pool has fewer than 2 (e.g. k=1 or k=10 with forbidden values)
+  for (let d = 1; pool.length < 2 && d <= 10; d++) {
+    for (const v of [k + d, k - d]) if (v >= 1 && v <= 10 && !forbid.has(v) && !pool.includes(v)) pool.push(v);
+  }
+  const sh = shuffle(rng, pool);
+  return [{ value: sh[0], type: 'MF_ADJ' }, { value: sh[1], type: 'MF_ADJ' }];
+}
+
+// Inverse division distractors (PEDAGOGY.md §1.5): hard guard divisor >= 1 & 0 remainders, choices 1-10, NEVER c, NEVER 0.
+export function makeDivisionChoices(c, b, k, rng) {
+  if (!Number.isInteger(b) || b < 1 || !Number.isInteger(c) || c < 1 || c % b !== 0 || c / b !== k) {
+    throw new Error(`Invalid division fact ${c} : ${b} = ${k}`);
+  }
+  const forbid = new Set([0, k, c]);
+  const near = [k - 1, k + 1, k - 2, k + 2].filter((v) => v >= 1 && v <= 10 && !forbid.has(v) && (v !== b || Math.abs(b - k) <= 2));
+  const pool = [...new Set(near)];
+  for (let d = 1; pool.length < 2 && d <= 10; d++) {
+    for (const v of [k + d, k - d]) if (v >= 1 && v <= 10 && !forbid.has(v) && (v !== b || Math.abs(b - k) <= 2) && !pool.includes(v)) pool.push(v);
+  }
+  for (let v = 1; pool.length < 2 && v <= 10; v++) if (!forbid.has(v) && !pool.includes(v)) pool.push(v);
+  const sh = shuffle(rng, pool);
+  return [{ value: sh[0], type: 'DIV_ADJ' }, { value: sh[1], type: 'DIV_ADJ' }];
+}
+
+const cardOf = (pd, cid) => (pd.cards && pd.cards[cid]) || newCard(cid);
+function makeInvPlan(pd, invId, today, playCount, rng) {
+  const t = invTableOf(invId);
+  const fams = t ? tableFacts(t) : RAINBOW_FACTS;
+  const divCards = [];
+  for (const fam of fams) {
+    const [a, b] = parseFact(fam);
+    const c = a * b;
+    const baseDiv = t ? t : Math.max(a, b);
+    const altDiv = a === baseDiv ? b : a;
+    if (baseDiv >= 1) divCards.push({ cardId: `d:${c}:${baseDiv}`, family: fam, dividend: c, divisor: baseDiv, answer: c / baseDiv, swap: false });
+    if (playCount >= 1 && altDiv >= 1 && altDiv !== baseDiv) {
+      divCards.push({ cardId: `d:${c}:${altDiv}`, family: fam, dividend: c, divisor: altDiv, answer: c / altDiv, swap: true });
+    }
+  }
+  // Q1: sure start — strongest known division card or t*10 : t on first play
+  const known = divCards.filter((d) => !d.swap && cardOf(pd, d.cardId).box > 0);
+  let q1;
+  if (known.length) {
+    const top = Math.max(...known.map((d) => cardOf(pd, d.cardId).box));
+    const best = known.filter((d) => cardOf(pd, d.cardId).box === top);
+    q1 = best[Math.floor(rng() * best.length)];
+  } else {
+    const defT = t || 2;
+    const defC = defT * 10;
+    q1 = divCards.find((d) => d.dividend === defC && d.divisor === defT) || divCards[0];
+  }
+  // Q2-Q5: weak first, max 2 new division facts per play, ~2 swap (c : k) from 2nd play on
+  const tie = new Map(divCards.map((d) => [d.cardId, rng()]));
+  const weak = divCards.filter((d) => d.cardId !== q1.cardId).sort((p, q) =>
+    cardOf(pd, p.cardId).box - cardOf(pd, q.cardId).box ||
+    recentMisses(pd, q.cardId, today) - recentMisses(pd, p.cardId, today) ||
+    tie.get(p.cardId) - tie.get(q.cardId)
+  );
+  const picked = [q1];
+  const usedFams = new Set([q1.family]);
+  let newCount = cardOf(pd, q1.cardId).box === 0 ? 1 : 0;
+  let swapCount = 0;
+  const pickFrom = (pred) => {
+    for (const d of weak) {
+      if (picked.length >= 5) break;
+      if (picked.some((x) => x.cardId === d.cardId)) continue;
+      if (usedFams.has(d.family) && fams.length > 5) continue;
+      const isNew = cardOf(pd, d.cardId).box === 0;
+      if (isNew && newCount >= 2 && known.length >= 3) continue;
+      if (d.swap && swapCount >= 2) continue;
+      if (!pred(d)) continue;
+      picked.push(d); usedFams.add(d.family);
+      if (isNew) newCount++;
+      if (d.swap) swapCount++;
+    }
+  };
+  if (playCount >= 1) pickFrom((d) => d.swap);
+  pickFrom(() => true);
+  // Ensure bay 5 (index 4) is typed-safe (never ·1 and never square) when playCount >= 1
+  if (playCount >= 1 && picked.length >= 5 && !isTypedSafeFactor(picked[4].divisor, picked[4].answer)) {
+    const safeIdx = picked.findIndex((d, idx) => idx >= 1 && isTypedSafeFactor(d.divisor, d.answer));
+    if (safeIdx > 0) {
+      [picked[4], picked[safeIdx]] = [picked[safeIdx], picked[4]];
+    } else {
+      const ext = weak.find((d) => !picked.some((x) => x.cardId === d.cardId) && isTypedSafeFactor(d.divisor, d.answer));
+      if (ext) picked[4] = ext;
+    }
+  }
+  while (picked.length < 5) picked.push(weak[picked.length % weak.length] || q1);
+  // Q6: linked multiplication family check of an earlier division fact in this play
+  const q6Src = picked[1 + Math.floor(rng() * Math.min(4, picked.length - 1))] || picked[0];
+  return [
+    ...picked.slice(0, 5).map((d) => ({ form: 'div', cardId: d.cardId, family: d.family, dividend: d.dividend, divisor: d.divisor, answer: d.answer })),
+    { form: 'mul', cardId: q6Src.family, family: q6Src.family, familyCheck: true },
+  ];
 }

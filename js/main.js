@@ -1,6 +1,6 @@
 // Start-up: strings, storage, sound settings, service worker, pause on background, play-time counting.
 import { CONFIG } from './config.js';
-import { S, loadStrings, today, autoLang } from './ui.js';
+import { S, loadStrings, today, autoLang, showVoicePop } from './ui.js';
 import * as store from './store.js';
 import * as A from './audio.js';
 import { loadArt, artFile } from './artpack.js';
@@ -18,7 +18,7 @@ async function boot() {
   S.settings = await store.loadSettings(`${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`);
   today(); store.saveSettings(S.settings);
   await loadStrings(S.settings.lang || autoLang()); // v0.5b1: English or German (a device setting; first start follows the browser language)
-  A.setSound(S.settings.sound); A.setMusic(S.settings.music);
+  A.setVoicePopHandler(showVoicePop); A.ensureVoiceCatalog(); A.setSound(S.settings.sound); A.setMusic(S.settings.music);
   for (const n of document.querySelectorAll('[data-s]')) n.textContent = S.strings.kid[n.dataset.s];
   self.__tsBooted = true;
   document.getElementById('unsupported').hidden = true;
@@ -31,7 +31,7 @@ document.addEventListener('visibilitychange', () => {
     if (isRunning()) pauseGame();
     A.suspend();
   } else {
-    A.resume();
+    A.recover();
     if (S.parentOpen) { S.parentOpen = false; if (S.pd) goHome(); else start(); }
   }
 });
