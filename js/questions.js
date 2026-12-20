@@ -232,7 +232,8 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
   const restarts = opts.restarts || 0, calm = !!opts.calm, boss = isBoss(levelId), ready = !!opts.ready;
   const inv = !!(opts.inv || isInv(levelId)), knack = !!opts.knack;
   const tLvl = inv ? invTableOf(levelId) : tableOf(levelId);
-  const mfActive = !boss && !ready && !inv && !knack && !!tLvl && levelNo(levelId) === 2 && mfOpenForTable(pd, tLvl) && (playCount >= 1 || !!opts.mf);
+  const mfActive = !boss && !ready && !inv && !knack && !!tLvl && levelNo(levelId) === 2 && mfOpenForTable(pd, tLvl) && !!opts.mf;
+  const divL2 = !boss && !ready && !inv && !knack && !mfActive && !!tLvl && levelNo(levelId) === 2;
   const run = { rng: ready ? seedFrom(hashStr((pd.pid || 'p') + '|ready|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d))
     : knack ? seedFrom(hashStr((pd.pid || 'p') + '|knack|' + today) ^ Math.imul(playCount + 1, 0x9e37) ^ Math.imul(restarts, 0x2c1b3c6d))
     : runSeed(pd.pid || 'p', levelId, playCount, restarts) };
@@ -240,8 +241,8 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
 
   // Build planSpec: array of { form: 'mul'|'mr'|'ml'|'div', cardId, family, dividend?, divisor?, answer?, isKnack?, familyCheck? }
   let planSpec;
-  if (inv) {
-    planSpec = makeInvPlan(pd, levelId, today, playCount, rng);
+  if (inv || divL2) {
+    planSpec = makeInvPlan(pd, inv ? levelId : 'x' + tLvl + '-inv', today, playCount, rng, divL2);
   } else if (knack && Array.isArray(opts.knackItems)) {
     planSpec = opts.knackItems.map((it) => {
       const parsed = parseCardId(it.cardId);
@@ -251,7 +252,18 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
     });
   } else {
     const rawPlan = ready ? opts.plan.slice() : makePlan(pd, levelId, today, rng);
-    planSpec = rawPlan.map((id) => ({ form: 'mul', cardId: id, family: id }));
+    planSpec = rawPlan.map((id, idx) => {
+      if (boss && !ready && !knack && tLvl && (idx === 1 || idx === 3)) {
+        const [a, b] = parseFact(id);
+        const divisor = tLvl;
+        const answer = a === tLvl ? b : a;
+        const dividend = divisor * answer;
+        if (divisor >= 1 && answer >= 1 && dividend % divisor === 0) {
+          return { form: 'div', cardId: `d:${dividend}:${divisor}`, family: id, dividend, divisor, answer };
+        }
+      }
+      return { form: 'mul', cardId: id, family: id };
+    });
     // Missing-Factor Sums in L2 replays after table boss (PEDAGOGY.md §2.2-2.3): 4 mul + 2 missing-factor (never Q1).
     if (mfActive && planSpec.length >= 6) {
       const leftOk = mfLeftUnlocked(pd, tLvl);
@@ -328,7 +340,7 @@ export function makeCtx(pd, levelId, today, playCount, opts = {}) {
       dividend = spec.dividend; divisor = spec.divisor; ans = spec.answer;
       if (!Number.isInteger(divisor) || divisor < 1 || dividend % divisor !== 0) throw new Error(`Invalid division ${dividend}:${divisor}`);
       a = divisor; b = ans; c = dividend;
-      ds = makeDivisionChoices(dividend, divisor, ans, rng);
+      ds = makeDivisionChoices(dividend, divisor, ans, rng, prev);
     } else if (form === 'mr' || form === 'ml') {
       a = tt; b = other; c = a * b; ans = other;
       shownA = form === 'mr' ? tt : null;
@@ -551,11 +563,11 @@ export function makeMissingFactorChoices(t, k, rng) {
 }
 
 // Inverse division distractors (PEDAGOGY.md §1.5): hard guard divisor >= 1 & 0 remainders, choices 1-10, NEVER c, NEVER 0.
-export function makeDivisionChoices(c, b, k, rng) {
+export function makeDivisionChoices(c, b, k, rng, prev = null) {
   if (!Number.isInteger(b) || b < 1 || !Number.isInteger(c) || c < 1 || c % b !== 0 || c / b !== k) {
     throw new Error(`Invalid division fact ${c} : ${b} = ${k}`);
   }
-  const forbid = new Set([0, k, c]);
+  const forbid = new Set([0, k, c, ...(prev != null ? [prev] : [])]);
   const near = [k - 1, k + 1, k - 2, k + 2].filter((v) => v >= 1 && v <= 10 && !forbid.has(v) && (v !== b || Math.abs(b - k) <= 2));
   const pool = [...new Set(near)];
   for (let d = 1; pool.length < 2 && d <= 10; d++) {
@@ -567,7 +579,7 @@ export function makeDivisionChoices(c, b, k, rng) {
 }
 
 const cardOf = (pd, cid) => (pd.cards && pd.cards[cid]) || newCard(cid);
-function makeInvPlan(pd, invId, today, playCount, rng) {
+function makeInvPlan(pd, invId, today, playCount, rng, allDiv = false) {
   const t = invTableOf(invId);
   const fams = t ? tableFacts(t) : RAINBOW_FACTS;
   const divCards = [];
@@ -606,7 +618,7 @@ function makeInvPlan(pd, invId, today, playCount, rng) {
   let swapCount = 0;
   const pickFrom = (pred) => {
     for (const d of weak) {
-      if (picked.length >= 5) break;
+      if (picked.length >= (allDiv ? 6 : 5)) break;
       if (picked.some((x) => x.cardId === d.cardId)) continue;
       if (usedFams.has(d.family) && fams.length > 5) continue;
       const isNew = cardOf(pd, d.cardId).box === 0;
@@ -630,9 +642,15 @@ function makeInvPlan(pd, invId, today, playCount, rng) {
       if (ext) picked[4] = ext;
     }
   }
-  while (picked.length < 5) picked.push(weak[picked.length % weak.length] || q1);
-  // Q6: linked multiplication family check of an earlier division fact in this play
-  const q6Src = picked[1 + Math.floor(rng() * Math.min(4, picked.length - 1))] || picked[0];
+  const need = allDiv ? 6 : 5;
+  for (const d of weak) { if (picked.length >= need) break; if (!picked.some((x) => x.family === d.family)) picked.push(d); }
+  while (picked.length < need) picked.push(weak[picked.length % weak.length] || q1);
+  if (allDiv) {
+    return picked.slice(0, 6).map((d) => ({ form: 'div', cardId: d.cardId, family: d.family, dividend: d.dividend, divisor: d.divisor, answer: d.answer }));
+  }
+  // Q6: linked multiplication family check of an earlier division fact (never repeating Q5!)
+  const q6Pool = picked.slice(1, Math.min(4, picked.length - 1));
+  const q6Src = q6Pool[Math.floor(rng() * q6Pool.length)] || picked[0];
   return [
     ...picked.slice(0, 5).map((d) => ({ form: 'div', cardId: d.cardId, family: d.family, dividend: d.dividend, divisor: d.divisor, answer: d.answer })),
     { form: 'mul', cardId: q6Src.family, family: q6Src.family, familyCheck: true },

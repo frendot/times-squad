@@ -1,7 +1,7 @@
 import { EXPERT_S, EXPERT_S_W } from './experts.js';
 // All tunable numbers for Times Squad v0.4 (the side-scroller). 1 T = 1 tile. Change these after playtests.
 export const CONFIG = {
-  VERSION: '1.5.0',
+  VERSION: '1.6.0',
   // TESTER SWITCH (T F, until testing is done): true = every level and boss on the map can be played, and the map shows
   // 'Test build: all open'. Real progress (medals, unlocks, missed facts, ghosts) still saves underneath; a level played
   // only because of this switch never opens the next one and never counts as earned. Set to false for the normal chain.

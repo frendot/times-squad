@@ -12,7 +12,7 @@ import { equippedGear, ghostEnabled, setGhostEnabled } from './gear.js';
 import { makeCtx, QUESTIONS, recordLevel, tableFor, strategyFor, strategyCard, cardTable, countSeq } from './questions.js';
 import { trickCardLines } from './tricks.js';
 import { calmOf, setCalm as setCalmAll, plainMoves } from './player.js';
-import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, bossAttacks, BOSS_IDS, levelNo, CHAIN } from './levels.js';
+import { nextLevel, isBoss, fileOf, worldOf, WORLDS, BOSSES, bossAttacks, BOSS_IDS, levelNo, CHAIN , tableOf } from './levels.js';
 import { fuelBar, newLooks, wearing, total as fuelTotal } from './fuel.js';
 import { bossImg, shareDoorScreen } from './screens.js';
 import { art, preloadHero } from './artpack.js';
@@ -77,10 +77,10 @@ export async function playLevel(levelId, { exit, again, ready = null, inv = fals
   A.setOverdrive(false); A.setTrack(A.trackForWorld(lvl.world, !!w.boss));
   if (isKnackRun) setTimeout(() => vo('vo_code_start'), 350);
   const scr = show('play', `<div class="stage"><canvas class="cv"></canvas>
-    <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hshard hidden" aria-label="${t('shards')}"><i class="shg"></i><b>0/0</b></span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hblast hidden" role="img"><i></i><i></i><i></i></span><span class="hpow"></span><span class="hbops"></span>
+    <div class="hud"><div class="hleft"><div class="hsum" aria-live="polite"></div><div class="hqd" aria-hidden="true"></div><div class="hhint hidden"></div></div><div class="hright"><span class="hmode hidden"></span><span class="hok" aria-label="${t('sparks')}"><i class="spk"></i><b>0</b></span><span class="htime"></span><span class="hbest"></span><span class="hhard hidden">${t('hard')}</span><span class="hshard hidden" aria-label="${t('shards')}"><i class="shg"></i><b>0/0</b></span><span class="hacorn hidden"><i class="ac"></i><b>0</b></span><span class="hblast hidden" role="img"><i></i><i></i><i></i></span><span class="hpow"></span><span class="hbops"></span>
     <button class="icon pauseb" aria-label="${t('pause')}">${ICON.pause}</button></div></div>
-    <div class="pad"><button class="tb tl" data-btn="left" aria-label="${t('left')}">${ICON.left}</button><button class="tb tr" data-btn="right" aria-label="${t('right_btn')}">${ICON.right}</button>
-    <button class="tb ts" data-btn="spin" aria-label="${t('tail_spin')}">${ICON.spin}</button><button class="tb tj" data-btn="jump" aria-label="${t('jump')}">${ICON.jump}</button></div>
+    <div class="pad"><div class="rocker-zone" data-rocker role="group" aria-label="${t('left')} / ${t('right_btn')}"><div class="rocker"><span class="rk-l">${ICON.left}</span><span class="rk-thumb" aria-hidden="true"></span><span class="rk-r">${ICON.right}</span></div></div>
+    <button class="tb tj" data-btn="jump" aria-label="${t('jump')}">${ICON.jump}</button></div>
     <button type="button" class="zapb hidden" data-btn="zap" aria-label="ZAP">ZAP</button>
     <button class="icon restartb" aria-label="${t('restart')}"><i class="rfill"></i>${ICON.restart}</button>
     <div class="cardlayer"></div><div class="padlayer"></div><div class="toast"></div><div class="htip" aria-live="polite"></div><div class="menu"></div></div>`);
@@ -183,7 +183,9 @@ function ghostAt() {
 }
 function tick() {
   const w = G.w;
-  SIM.step(w, input.bits(), G.ctx);
+  let b = input.bits();
+  if (S.settings.autoRun && w.mode === 'play' && (!w.boss || w.boss.phase !== 'intro') && !(b & 1)) b |= 2;
+  SIM.step(w, b, G.ctx);
   if (w.timerOn && w.mode === 'play' && w.timer % 6 === 0 && G.samples.length * 6 <= w.timer) {
     const f = w.fox; G.samples.push([Math.round(f.x * 100) / 100, Math.round(f.y * 100) / 100, (f.face < 0 ? 1 : 0) | (f.ground ? 0 : 2) | (Math.abs(f.vx) > 0.3 ? 4 : 0)]);
   }
@@ -199,7 +201,7 @@ function onEvents(evs) {
     if (e.type === 'cloud_bounce') { A.play('cloudboing'); A.play('cloudspring'); } // v0.8 W4b: a bounce cloud (real ukulele-string boing + real spring release)
     if (e.type === 'leaf_bounce') { A.play('cloudboing'); if (!e.n) A.play('cloudspring'); } /* v0.9 W9a: x9 is Night City, the piles are bounce cushions: no leaf rustle */ // v0.8 W5: a leaf pile (real dry-leaf rustle + a soft real boing on the first bounce)
     if (e.type === 'city_assist') A.play('cloudboost'); if (e.type === 'sign_up') A.play('carend'); if (e.type === 'zap' && w.cityL && w.cityL.mead) A.play(e.kind === 'brake' ? 'pulley' : 'beebuzz'); else if (e.type === 'zap' && e.kind === 'brake' && !(w.cityL && (w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow))) A.play('cargo'); /* v0.9 W2a: the zip pulley (wood) / the beehive (real buzz) */ if (e.type === 'press_slam') A.play('bigthud'); if (e.type === 'hook_grab') A.play('ringland'); if (!(w.cityL && (w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow))) { if (e.type === 'zip_grab') { A.play('zipgrab'); A.play('ziprun'); } if (e.type === 'zip_off') A.play('zipoff'); if (e.type === 'cap_bounce') { if (e.boost) A.play('capboost'); else { A.play('capboing'); A.play('capspring'); } } } /* v0.9 W2a meadow */ if (e.type === 'hook_jump') { A.play('ringlaunch'); A.play('ringwhoosh'); } if (e.type === 'crate_warn') A.play('again'); if (e.type === 'crate_land') A.play('cartbump'); if (e.type === 'crate_bump') A.play('cartbump'); /* v0.9 W7b: rings + falling pile (existing real recordings re-used; see SOUNDS.md) */ if (e.type === 'zap' && (e.kind === 'walk' || e.kind === 'gate') && worldOf(levelIdOf()) === 'x7') A.play('carend'); /* v0.9 W7a Robot Factory: a press slams (real stomp), a belt switch / jammed gate lets go (real recordings; 'To record later') */ // v0.9 W9a Night City: grace hop, a sign swings up, the gondola brake lets go (real recordings; 'To record later')
-    if (e.type === 'portal_in') { A.play('portalin'); A.play('portalhum'); } if (e.type === 'portal_out') A.play('portalout'); if (e.type === 'zap') { A.play('zap'); A.play('zapcrack'); } if (e.type === 'charge') { A.play('blastcharge'); G.blastPop = true; blastTip(); } if (e.type === 'zap_empty' || e.type === 'zap_fizzle') A.play('blastempty'); if (e.type === 'zap' || e.type === 'zap_empty' || e.type === 'zap_fizzle' || e.type === 'zap_miss') { const zb = $('.zapb', G.scr); if (zb) { zb.classList.remove('fired'); void zb.offsetWidth; zb.classList.add('fired'); } } // v0.9 S4: ZAP button press ring; miss plays nothing // v0.9 S2 wrist blaster // v0.9 S1: a Saturn warp (real recordings; 'To record later')
+    if (e.type === 'portal_in') { A.play('portalin'); A.play('portalhum'); } if (e.type === 'portal_out') A.play('portalout'); if (e.type === 'zap') { A.play('zap'); A.play('zapcrack'); if (e.mon) toast(t('poof')); } if (e.type === 'pike_bounce') { A.play('capboing'); A.play('riversplash'); } if (e.type === 'charge') { A.play('blastcharge'); G.blastPop = true; blastTip(); } if (e.type === 'zap_empty' || e.type === 'zap_fizzle') A.play('blastempty'); if (e.type === 'zap' || e.type === 'zap_empty' || e.type === 'zap_fizzle' || e.type === 'zap_miss') { const zb = $('.zapb', G.scr); if (zb) { zb.classList.remove('fired'); void zb.offsetWidth; zb.classList.add('fired'); } } // v0.9 S4: ZAP button press ring; miss plays nothing // v0.9 S2 wrist blaster // v0.9 S1: a Saturn warp (real recordings; 'To record later')
     if (e.type === 'pit' && e.city && w.cityL && w.cityL.mead) A.play(SIM.lineK(w.cityL.lines[e.line]) === 'zip' ? 'riversplash' : 'bramble'); // v0.9 W2a: into the river (a splash) / the brambles (a rustle)
     if (w.cityL && w.cityL.canyon) { const cy = (n) => A.play(n); /* v0.9 W4a Red Canyon: cart, crumbling rock, geysers, lever + mine gate, the drop / the mud (real recordings re-used; see SOUNDS.md) */
       if (e.type === 'zip_grab' && e.cart) { cy('cartgo'); cy('cartrun'); } if (e.type === 'cart_hop') cy('carthop'); if (e.type === 'cart_jump') { cy('carthop'); cy('cartclack'); } if (e.type === 'cart_land') cy('railclang'); if (e.type === 'zip_off' && e.cart) cy('cartstop');
@@ -471,7 +473,8 @@ function hud() {
     }
   }
   { const hz = $('.hblast', scr), bn = SIM.blasterLive(w) ? String(w.blast || 0) : ''; if (hz && hz.dataset.n !== bn) { hz.dataset.n = bn; hz.classList.toggle('hidden', !bn); [...hz.children].forEach((e, i) => e.classList.toggle('on', i < +bn)); hz.classList.toggle('full', +bn >= C.PORTAL.BLAST.MAX); hz.setAttribute('aria-label', `${t('blaster')} ${bn || 0}/${C.PORTAL.BLAST.MAX}`); } if (hz && G.blastPop) { G.blastPop = false; hz.classList.remove('pop'); void hz.offsetWidth; hz.classList.add('pop'); } } // v0.9 S2: the blaster charge (3 teal pips)
-  { const zb = $('.zapb', scr); if (zb) { const live = SIM.blasterLive(w); zb.classList.toggle('hidden', !live); if (live) { zb.classList.toggle('glow', SIM.blastGlow(w)); zb.classList.toggle('dim', SIM.blastDim(w)); zb.classList.toggle('on', !!(input.bits() & SIM.BITS.zap)); } } } // v0.9 S4: ZAP button (world moves only): glow = charge + target in range; dim = 0 charges or bay rule
+  { const zb = $('.zapb', scr); if (zb) { const live = SIM.blasterLive(w); zb.classList.toggle('hidden', !live); if (live) { const canGlow = (w.blast > 0 && !SIM.blastBayBlocked(w, w.fox.x)) || SIM.blastGlow(w); zb.classList.toggle('glow', canGlow); zb.classList.toggle('dim', SIM.blastDim(w)); zb.classList.toggle('on', !!(input.bits() & SIM.BITS.zap)); } } }
+  { const hm = $('.hmode', scr); if (hm) { const isDivL2 = !G.ready && !G.knack && !w.boss && !!tableOf(G.levelId) && levelNo(G.levelId) === 2 && !G.ctx.mfActive; const isMixBoss = !G.ready && !G.knack && !!w.boss && !!tableOf(G.levelId); const txt = isDivL2 ? ': ' + t('div_badge') : isMixBoss ? '· / :' : ''; if (hm.dataset.k !== txt) { hm.dataset.k = txt; hm.textContent = txt; hm.classList.toggle('hidden', !txt); hm.classList.toggle('mix', isMixBoss); } } } // v0.9 S4: ZAP button (world moves only): glow = charge + target in range; dim = 0 charges or bay rule
   const hp = $('.hpow', scr);
   if (w.power) { if (hp.dataset.p !== w.power) { hp.dataset.p = w.power; hp.innerHTML = ''; hp.appendChild(iconCanvas(w.power, 34)); } hp.style.setProperty('--k', String(Math.max(0, w.powerT / C.POWER_S))); hp.classList.add('show'); }
   else if (hp.dataset.p) { hp.dataset.p = ''; hp.innerHTML = ''; hp.classList.remove('show'); }
@@ -615,7 +618,7 @@ function openPause() {
   const ghostOk = !G.ready && !!ghostFor(S.pd.ghosts, G.levelId, G.lid, !!G.w.hard);
   m.innerHTML = `<div class="pmenu"><h2>${t('paused')}</h2><button class="btn go goon">${t('go_on')}</button><button class="btn alt again">${t('start_again')}</button>${G.w.checkpoint && !G.w.boss && S.pd.run && S.pd.run.levelId === G.levelId ? `<button class="btn alt fromflag">${t('from_flag')}</button>` : ''}
     ${ghostOk ? `<button class="btn alt tog gh">${t('ghost')} <b>${ghostEnabled(S.pd, rec) ? t('on') : t('off')}</b></button>` : ''}
-    <button class="btn alt tog snd">${t('sound')} <b>${S.settings.sound ? t('on') : t('off')}</b></button><button class="btn alt tog mus">${t('music')} <b>${S.settings.music ? t('on') : t('off')}</b></button>
+    <button class="btn alt tog snd">${t('sound')} <b>${S.settings.sound ? t('on') : t('off')}</b></button><button class="btn alt tog mus">${t('music')} <b>${S.settings.music ? t('on') : t('off')}</b></button><button class="btn alt tog arun">${t('auto_run')} <b>${S.settings.autoRun ? t('on') : t('off')}</b></button>
     <button class="btn alt tog calmb">${t('calm')} <b>${sc.calm ? t('on') : t('off')}</b></button>${G.movesOk ? `<button class="btn alt tog plainb">${t('plain_moves')} <b>${plainMoves(sc) ? t('on') : t('off')}</b></button>` : ''}
     <button class="btn alt tomap">${t('to_map')}</button><p class="small">${t('hold_r')}</p></div>`;
   m.classList.add('show');
@@ -629,6 +632,7 @@ function openPause() {
   const gh = $('.gh', m); if (gh) gh.addEventListener('click', () => { tap(); const on = !ghostEnabled(S.pd, rec); setGhostEnabled(S.pd, on); rec.ghostOn = on; G.ghostData = on ? ghostFor(S.pd.ghosts, G.levelId, G.lid, !!G.w.hard) : null; store.saveProgress(S.pd); store.saveLevel(S.pd, G.levelId); openPause(); });
   $('.snd', m).addEventListener('click', () => { S.settings.sound = !S.settings.sound; A.setSound(S.settings.sound); store.saveSettings(S.settings); tap(); openPause(); });
   $('.mus', m).addEventListener('click', () => { S.settings.music = !S.settings.music; A.setMusic(S.settings.music); store.saveSettings(S.settings); tap(); openPause(); });
+  const ar = $('.arun', m); if (ar) ar.addEventListener('click', () => { tap(); S.settings.autoRun = !S.settings.autoRun; store.saveSettings(S.settings); openPause(); });
   $('.calmb', m).addEventListener('click', () => {
     tap(); setCalmAll(sc, !sc.calm); store.saveProgress(S.pd);
     const c = calmOf(sc); G.calm = c; setView({ shake: c.shake, fewFx: c.fewFx }); A.setCalm(c); G.w.slow = c.slow ? C.CALM_SLOW : 1; G.w.moves = G.movesOk && c.world;

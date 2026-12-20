@@ -20,7 +20,8 @@ export const MUSIC_TRACKS = MUS_TRACKS;
 const buffers = {};
 const stats = { total: 0, loaded: 0, failed: 0, played: 0 };
 self.__tsAudio = stats;
-let soundOn = true, musicOn = false, wantMusic = false, loading = null, soft = 1, noMusic = false; // v0.5a Calm: softer sounds, music off
+const MUSIC_GAIN = 0.18; // v1.6.0: softer background mix (ducked 0.5x = 0.09)
+let soundOn = true, musicOn = true, wantMusic = false, loading = null, soft = 1, noMusic = false; // v0.5a Calm: softer sounds, music off
 const FILES = ['tap', 'pop', 'feet', 'glock', 'chimes', 'cheer', 'woo', 'boing', 'shuffle', 'clap', 'squeak', 'splat', 'splosh', 'giggle',
   'laugh', 'munch', 'stomp', 'swish', 'fabric', 'uke', 'fanfare', 'ting', 'hmph', 'music', 'leafstep', 'rustle', 'sneeze', 'wind', 'spring',
   'toybop', 'duck', 'moo', 'goat', 'cowbell', 'hiccup', 'rain', 'snowstep', 'bubbles', 'blow', 'hey', 'roar', // v0.4.1 boss sounds
@@ -116,7 +117,7 @@ export function unlock() {
       ctx.onstatechange = onCtxStateChange;
       sfx = ctx.createGain(); sfx.gain.value = soundOn ? soft : 0; sfx.connect(ctx.destination);
       musDuck = ctx.createGain(); musDuck.gain.value = ducked ? 0.5 : 1; musDuck.connect(ctx.destination);
-      mus = ctx.createGain(); mus.gain.value = musicOn && !noMusic ? 0.35 : 0; mus.connect(musDuck);
+      mus = ctx.createGain(); mus.gain.value = musicOn && !noMusic ? MUSIC_GAIN : 0; mus.connect(musDuck);
     }
     if (ctx.state !== 'running') {
       ctx.resume().then(() => {
@@ -255,7 +256,7 @@ export function setCalm({ soft: sf = false, music: nm = false } = {}) {
   if (mus && ctx) {
     const now = ctx.currentTime;
     mus.gain.cancelScheduledValues(now);
-    mus.gain.setTargetAtTime(musicOn && !noMusic ? 0.35 : 0, now, 0.08);
+    mus.gain.setTargetAtTime(musicOn && !noMusic ? MUSIC_GAIN : 0, now, 0.08);
   }
   if (noMusic) stopMusic();
 }
@@ -272,7 +273,7 @@ export function setMusic(on) {
   if (mus && ctx) {
     const now = ctx.currentTime;
     mus.gain.cancelScheduledValues(now);
-    mus.gain.setTargetAtTime(musicOn && !noMusic ? 0.35 : 0, now, 0.08);
+    mus.gain.setTargetAtTime(musicOn && !noMusic ? MUSIC_GAIN : 0, now, 0.08);
   }
   if (musicOn && !noMusic) startMusic(wantTrack || curTrack || 'music');
   else stopMusic();

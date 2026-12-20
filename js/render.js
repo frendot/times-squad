@@ -3,7 +3,7 @@ import { CONFIG as C } from './config.js';
 import { art, heroStrip, heroArtState, onHeroArt, preloadHero } from './artpack.js';
 import { tintPalette, DEFAULT_GEAR } from './gear.js';
 import { drawFox, runPose, poseOf, blend, rigReady, rigKeys } from './puppet.js';
-import { lineK, hookXY, hookAim, zipHandle, zipCableY, cartRailY, slabsOf, pileCrates, facOn, beltV, pressBot, cityLive, cityCabins, onewaysAt, bossPlats, gustNow, bounceOn, raftLive, ringLive, portalLive, portalBay, blasterLive, blastSpots, cartLive, liftLive, cannonLive, cannonArc, skiLive, skiArc, carLive, carArc, physK, snowLive, snowDrop, snowSlope, plugOpen, blastTarget, blastBayBlocked } from './sim.js';
+import { lineK, hookXY, hookAim, zipHandle, zipCableY, cartRailY, slabsOf, pileCrates, facOn, beltV, pressBot, cityLive, cityCabins, onewaysAt, bossPlats, gustNow, bounceOn, raftLive, ringLive, portalLive, portalBay, blasterLive, blastSpots, cartLive, liftLive, cannonLive, cannonArc, skiLive, skiArc, carLive, carArc, physK, snowLive, snowDrop, snowSlope, plugOpen, blastTarget, blastBayBlocked , pikeState } from './sim.js';
 import { WORLDS, BOSSES } from './levels.js';
 import { fx, t, qPromptShort } from './ui.js';
 import { trickFor, BOSS_SCALE, BOSS_LIFT } from './tricks.js';
@@ -72,6 +72,80 @@ function earth(g, x0, x1, top, bot) {
   g.fillStyle = P.dot; for (let x = a + 14; x < b - 10; x += 34) for (let yy = y + 30; yy < Math.min(yb - 8, VH); yy += 30) { g.beginPath(); g.arc(x + ((yy / 30) % 2) * 12, yy, 4, 0, 7); g.fill(); }
   rr(g, a - 3, y - 4, b - a + 6, 16, 8); outlineFill(g, P.grass);
   g.fillStyle = P.grass2; g.fillRect(a + 4, y - 1, b - a - 8, 4);
+}
+// v1.6.0: sculptural continuous terrain — joins touching L.ground segments of varied heights with beveled slopes, layered earth/rock strata, and continuous grass/surface cap down to the bottom of the screen.
+function sculptTerrain(g, gr) {
+  if (!gr.length) return;
+  // Group touching ground segments (gap <= 0.05 T) into continuous landscape runs
+  const runs = [];
+  for (const s of gr) {
+    const last = runs[runs.length - 1];
+    if (last && Math.abs(s[0] - last[last.length - 1][1]) <= 0.05) last.push(s);
+    else runs.push([s]);
+  }
+  for (const run of runs) {
+    // Single flat segment or special tech/city/factory worlds: keep world-native earth() for flat runs, or sculpt stepped runs
+    const varied = run.length > 1 && run.some((s) => Math.abs((s[2] ?? 0) - (run[0][2] ?? 0)) > 0.02);
+    if (!varied || WLOOK === 'tech' || WLOOK === 'city' || WLOOK === 'factory') {
+      for (const s of run) earth(g, s[0], s[1], s[2] ?? 0, -40);
+      continue;
+    }
+    const xStart = run[0][0], xEnd = run[run.length - 1][1];
+    const a0 = sx(xStart), b0 = sx(xEnd);
+    if (b0 < -60 || a0 > VW + 60) continue;
+    // Build top contour points with gentle beveled slopes (0.45 T bevel) at height transitions
+    const pts = [];
+    for (let i = 0; i < run.length; i++) {
+      const s = run[i], x0 = s[0], x1 = s[1], y = s[2] ?? 0;
+      const prevY = i > 0 ? (run[i - 1][2] ?? 0) : y;
+      const nextY = i < run.length - 1 ? (run[i + 1][2] ?? 0) : y;
+      const bevL = i > 0 && Math.abs(y - prevY) > 0.02 ? Math.min(0.45, (x1 - x0) * 0.25) : 0;
+      const bevR = i < run.length - 1 && Math.abs(y - nextY) > 0.02 ? Math.min(0.45, (x1 - x0) * 0.25) : 0;
+      if (i === 0) pts.push([sx(x0), sy(y)]);
+      else if (bevL > 0) pts.push([sx(x0 + bevL), sy(y)]);
+      else pts.push([sx(x0), sy(y)]);
+      if (i === run.length - 1) pts.push([sx(x1), sy(y)]);
+      else if (bevR > 0) pts.push([sx(x1 - bevR), sy(y)]);
+    }
+    // 1. Full earth/rock fill all the way down to bottom of screen
+    g.save();
+    g.beginPath();
+    g.moveTo(pts[0][0], VH + 14);
+    for (const [px, py] of pts) g.lineTo(px, py);
+    g.lineTo(pts[pts.length - 1][0], VH + 14);
+    g.closePath();
+    outlineFill(g, P.dirt);
+    // Clip to earth interior for rock strata & pebble dots
+    g.clip();
+    g.fillStyle = 'rgba(0,0,0,0.08)';
+    g.beginPath();
+    g.moveTo(pts[0][0], VH + 14);
+    for (const [px, py] of pts) g.lineTo(px, py + 44);
+    g.lineTo(pts[pts.length - 1][0], VH + 14);
+    g.closePath();
+    g.fill();
+    g.fillStyle = P.dot;
+    const minY = Math.min(...pts.map((p) => p[1]));
+    for (let x = Math.max(-20, a0 + 14); x < Math.min(VW + 20, b0 - 10); x += 34) {
+      for (let yy = minY + 30; yy < VH + 6; yy += 30) {
+        g.beginPath(); g.arc(x + ((Math.floor(yy / 30)) % 2) * 12, yy, 4, 0, 7); g.fill();
+      }
+    }
+    g.restore();
+    // 2. Continuous grass / surface cap following the sculpted contour
+    g.save();
+    g.beginPath();
+    g.moveTo(pts[0][0] - 3, pts[0][1] - 4);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + (i === pts.length - 1 ? 3 : 0), pts[i][1] - 4);
+    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0] + (i === pts.length - 1 ? 3 : i === 0 ? -3 : 0), pts[i][1] + 12);
+    g.closePath();
+    outlineFill(g, P.grass);
+    g.strokeStyle = P.grass2; g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath();
+    for (let i = 0; i < pts.length; i++) { if (!i) g.moveTo(pts[i][0] + 2, pts[i][1]); else g.lineTo(pts[i][0] - (i === pts.length - 1 ? 2 : 0), pts[i][1]); }
+    g.stroke();
+    g.restore();
+  }
 }
 // v0.8 W4b Cloud Land clouds (Mario-style): puffy white tops on the ground, floating cloud platforms, and springy bounce clouds (a spring under them,
 // up arrows on them, a squash when Fox bounces). Drawn when lvl.clouds is in play (w.clouds); a bounce cloud looks like a plain cloud when it does not bounce.
@@ -1045,7 +1119,7 @@ function shardGem(g, x, y, had = false) { const X = sx(x), Y = sy(y) + (reduced(
 // v1.0 Milestone A: Illustrated Tech Suit WebP sprite-strip renderer for all 4 heroes (identical hitbox/physics, puppet.js fallback).
 function heroAnimFor(w) {
   const f = w.fox;
-  if (w.blast > 0) return 'zap';
+  if (R.zap && R.zap.t < 0.35) return 'zap';
   if (f.sink > 0 || (f.inv > 0.7 && !w.power)) return 'hurt';
   if (w.mode === 'win' || w.mode === 'parade') return 'win';
   if (f.slide > 0) return 'slide';
@@ -1302,7 +1376,8 @@ export function effects(w, evs) {
     if (e.type === 'pit' && e.city) { R.flashT = 0.12; for (let i = 0; i < 14; i += few) R.parts.push({ x: w.fox.x + (i % 5 - 2) * 0.35, y: -1.2, vx: (i % 5 - 2) * 1.1, vy: 3 + (i % 3) * 1.1, t: 0.8, c: CITYC[i % 4] }); } // v0.9 W9a: a glowing drop: a neon puff from the street below
     if (e.type === 'sign_up' || e.type === 'city_assist') for (let i = 0; i < 8; i += few) R.parts.push({ x: (e.x ?? w.fox.x) + 0.5, y: e.type === 'sign_up' ? 1.2 : 0.3, vx: Math.cos(i * 0.8) * 2.5, vy: 1.5 + Math.sin(i * 0.8) * 2, t: 0.5, c: CITYC[i % 4] }); // v0.9 W9a: the grace (a sign swings up / the auto-hop)
     if (e.type === 'pit' && e.lava) for (let i = 0; i < 12; i += few) R.parts.push({ x: w.fox.x + (i % 4 - 1.5) * 0.3, y: -0.6, vx: (i % 4 - 1.5) * 1.2, vy: 2.5 + (i % 3) * 0.8, t: 0.7, c: i % 3 ? '#3a3a42' : '#ff7a2e' }); // v0.9 S1: a soot puff from the lava
-    if (e.type === 'zap') { R.zap = { t: 0, x: e.x, y: e.y, fox: w.fox }; const pal = e.kind === 'lip' ? ['#ffffff', '#bfe6ff', '#9bffea'] : e.kind === 'sw' ? ['#ffd23f', '#ffffff', '#ff9b2e'] : ['#76708c', '#37e6ff', '#5c5672']; for (let i = 0; i < 18; i += few) R.parts.push({ x: e.x + (i % 6 - 2.5) * 0.25, y: e.y + 0.3, vx: (i % 6 - 2.5) * 1.6, vy: 2 + (i % 4) * 1.1, t: 0.7, c: pal[i % 3] }); } // v0.9 S2: rock dust / frost / a star burst
+    if (e.type === 'zap') { R.zap = { t: 0, x: e.x, y: e.y, fox: w.fox }; const pal = e.kind === 'mon' ? ['#ffffff', '#ffd23f', '#37e6ff', '#ff9be0'] : e.kind === 'lip' ? ['#ffffff', '#bfe6ff', '#9bffea'] : e.kind === 'sw' ? ['#ffd23f', '#ffffff', '#ff9b2e'] : ['#76708c', '#37e6ff', '#5c5672']; const nP = e.kind === 'mon' ? 22 : 18; for (let i = 0; i < nP; i += few) R.parts.push({ x: e.x + (i % 6 - 2.5) * 0.25, y: e.y + 0.3, vx: (i % 6 - 2.5) * 1.8, vy: 2.2 + (i % 4) * 1.2, t: 0.75, c: pal[i % pal.length], shape: e.kind === 'mon' && i % 3 === 0 ? 'star' : 'dot' }); } // v1.6.0: playful cartoon poof + sparkles on baddie ZAP
+    if (e.type === 'pike_bounce') { for (let i = 0; i < 16; i += few) R.parts.push({ x: e.x + (i % 5 - 2) * 0.28, y: e.y + 0.2, vx: (i % 5 - 2) * 1.6, vy: 2.6 + (i % 4) * 1.1, t: 0.65, c: i % 3 === 0 ? '#ffd23f' : i % 2 ? '#ffffff' : '#7fd3ff' }); }
     if (e.type === 'zap_miss') R.zap = { t: 0, x: e.x, y: e.y, fox: w.fox, miss: true }; // v0.9 S4: short miss beam, no burst, charge kept
     if (e.type === 'shard') for (let i = 0; i < 12; i += few) R.parts.push({ x: e.x, y: e.y, vx: Math.cos(i * 0.52) * 3.5, vy: Math.sin(i * 0.52) * 3.5 + 1, t: 0.6, c: i % 2 ? '#6ad7ff' : '#b07cff' });
     if (e.type === 'cannon_land') for (let i = 0; i < 8; i += few) R.parts.push({ x: e.x + (i % 4 - 1.5) * 0.3, y: 0.2, vx: (i % 4 - 1.5) * 1.5, vy: 1.6 + (i % 3) * 0.5, t: 0.4, c: '#f2d9a0' }); // sand
@@ -1621,17 +1696,46 @@ function meadRiver(g, l, w) { // the river in the gap with two cartoon pike: rip
   g.fillStyle = MW.water; g.fillRect(a, ys, b - a, VH - ys + 40); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(a, ys + 26, b - a, 10);
   g.strokeStyle = MW.water2; g.lineWidth = 3; for (let k = 0; k < 2; k++) { g.beginPath(); for (let x = a; x <= b; x += 8) { const y = ys + 6 + k * 16 + Math.sin(x * 0.05 + t * 3 + k) * 3; if (x === a) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
   g.strokeStyle = SC.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(a, ys); g.lineTo(b, ys); g.stroke();
-  (l.pike || []).forEach((px, i) => { const X = sx(px); if (X < -60 || X > VW + 60) return; const near = Math.abs(w.fox.x - px) < 3.5, ph = ((t / 2.6 + i * 0.45) % 1 + 1) % 1;
-    if (near || ph > 0.5 || reduced()) { g.fillStyle = '#2a6f3a'; g.beginPath(); g.moveTo(X - 10 + Math.sin(t * 2 + i) * 8, ys + 2); g.lineTo(X + Math.sin(t * 2 + i) * 8, ys - 12); g.lineTo(X + 8 + Math.sin(t * 2 + i) * 8, ys + 2); g.closePath(); g.fill(); g.strokeStyle = SC.ink; g.lineWidth = 2; g.stroke(); return; } // only the fin
-    if (ph < 0.2) { const k = ph / 0.2; g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let r = 0; r < 3; r++) { g.beginPath(); g.ellipse(X, ys + 2, 10 + r * 9 + k * 8, 3 + r * 2, 0, 0, 7); g.stroke(); } R.warn.push({ x0: X - 40, x1: X + 40, y0: ys - 14, y1: ys + 14, k: 'pike' }); return; }
-    const k = (ph - 0.2) / 0.3, y = ys - Math.sin(Math.PI * k) * 0.8 * T, jaw = 0.5 + 0.5 * Math.sin(t * 24); g.save(); g.translate(X, y); g.rotate((k - 0.5) * 1.6);
-    g.beginPath(); g.ellipse(0, 0, 30, 12, 0, 0, 7); outlineFill(g, '#5aa05a', SC.ink, 3); g.fillStyle = '#c8e8a0'; g.beginPath(); g.ellipse(2, 5, 22, 5, 0, 0, Math.PI); g.fill();
-    g.beginPath(); g.moveTo(-28, 0); g.lineTo(-42, -12); g.lineTo(-42, 12); g.closePath(); outlineFill(g, '#4a8a4a', SC.ink, 3);
-    g.beginPath(); g.moveTo(26, -2); g.lineTo(44, -4 - 10 * jaw); g.lineTo(28, -8); g.closePath(); outlineFill(g, '#5aa05a', SC.ink, 2.5); g.beginPath(); g.moveTo(26, 2); g.lineTo(44, 4 + 8 * jaw); g.lineTo(28, 7); g.closePath(); outlineFill(g, '#5aa05a', SC.ink, 2.5);
-    g.fillStyle = '#ffffff'; for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(30 + j * 4, -3); g.lineTo(32 + j * 4, 1); g.lineTo(34 + j * 4, -3); g.fill(); }
-    g.beginPath(); g.arc(14, -4, 5, 0, 7); outlineFill(g, '#ffffff', SC.ink, 2); g.fillStyle = SC.ink; g.beginPath(); g.arc(15, -4, 2.2, 0, 7); g.fill(); g.restore();
-    g.fillStyle = '#ffffff'; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(X + (j - 2) * 9, ys - 4 - Math.abs(j - 2) * 3 * (1 - k), 3, 0, 7); g.fill(); }
-    R.warn.push({ x0: X - 48, x1: X + 48, y0: ys - 0.8 * T - 24, y1: ys + 14, k: 'pike' }); });
+  const pt = reduced() ? 0 : (w.steps / 60);
+  (l.pike || []).forEach((px, i) => {
+    const X = sx(px); if (X < -70 || X > VW + 70) return;
+    const ps = pikeState(pt, i);
+    if (reduced() || ps.mode === 'fin') {
+      g.save(); g.beginPath(); g.rect(a - 40, -100, (b - a) + 80, ys + 102); g.clip();
+      const fx = X + Math.sin(pt * 2.2 + i) * 10;
+      g.fillStyle = '#2a6f3a'; g.beginPath(); g.moveTo(fx - 10, ys + 2); g.lineTo(fx, ys - 12); g.lineTo(fx + 8, ys + 2); g.closePath(); g.fill(); g.strokeStyle = SC.ink; g.lineWidth = 2; g.stroke();
+      g.restore(); return;
+    }
+    if (ps.mode === 'ripple') {
+      const k = ps.k; g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+      for (let r = 0; r < 3; r++) { g.beginPath(); g.ellipse(X, ys + 2, 10 + r * 9 + k * 8, 3 + r * 2, 0, 0, 7); g.stroke(); }
+      R.warn.push({ x0: X - 40, x1: X + 40, y0: ys - 14, y1: ys + 14, k: 'pike' }); return;
+    }
+    const k = ps.k, y = sy(ps.y), jaw = 0.5 + 0.5 * Math.sin(pt * 22);
+    // Clip cleanly at the river surface (ys) so the fish emerges and dives smoothly with zero pop-in/out
+    g.save(); g.beginPath(); g.rect(a - 50, -120, (b - a) + 100, ys + 120); g.clip();
+    g.save(); g.translate(X, y); g.rotate((k - 0.5) * 1.45);
+    g.beginPath(); g.ellipse(0, 0, 32, 13, 0, 0, 7); outlineFill(g, '#5aa05a', SC.ink, 3);
+    g.fillStyle = '#c8e8a0'; g.beginPath(); g.ellipse(2, 5, 23, 5.5, 0, 0, Math.PI); g.fill();
+    // Friendly spring-bounce stripe on the fish's back
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(-2, -9, 14, 3.5, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(-30, 0); g.lineTo(-44, -13); g.lineTo(-44, 13); g.closePath(); outlineFill(g, '#4a8a4a', SC.ink, 3);
+    g.beginPath(); g.moveTo(27, -2); g.lineTo(44, -4 - 9 * jaw); g.lineTo(29, -8); g.closePath(); outlineFill(g, '#5aa05a', SC.ink, 2.5);
+    g.beginPath(); g.moveTo(27, 2); g.lineTo(44, 4 + 7 * jaw); g.lineTo(29, 7); g.closePath(); outlineFill(g, '#5aa05a', SC.ink, 2.5);
+    g.beginPath(); g.arc(14, -4, 5.5, 0, 7); outlineFill(g, '#ffffff', SC.ink, 2); g.fillStyle = SC.ink; g.beginPath(); g.arc(15, -4, 2.4, 0, 7); g.fill();
+    g.restore(); g.restore();
+    // Water splash droplets on exit (k < 0.28) and re-entry (k > 0.72)
+    if (k < 0.28 || k > 0.72) {
+      const sk = k < 0.28 ? k / 0.28 : (1 - k) / 0.28;
+      g.fillStyle = '#ffffff';
+      for (let j = 0; j < 6; j++) {
+        const dx = (j - 2.5) * 11 * (0.5 + sk * 0.7), dy = Math.sin(Math.PI * sk) * (16 + (j % 3) * 8);
+        g.beginPath(); g.arc(X + dx, ys - 3 - dy, 3.5 * (1 - sk * 0.35), 0, 7); g.fill();
+      }
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(X, ys + 2, 16 + sk * 22, 4 + sk * 3, 0, 0, 7); g.stroke();
+    }
+    R.warn.push({ x0: X - 48, x1: X + 48, y0: y - 24, y1: ys + 14, k: 'pike' });
+  });
 }
 function meadBrambles(g, x0, x1) { // the bramble ravine: dark thorny vines with spikes (a fall = back to the flag)
   const a = sx(x0), b = sx(x1), ys = sy(-0.25); if (b < -40 || a > VW + 40) return;
@@ -2408,7 +2512,7 @@ export function draw(g, w, dt, { ghostAt = null } = {}) {
   const gr = L.ground.slice().sort((p, q) => p[0] - q[0]);
   if (SNW) snowTerrain(g, w, gr); else { // v0.9 W8a: the sheared snow mountain
   for (let i = 1; i < gr.length; i++) if (gr[i][0] > gr[i - 1][1]) { if (w.ptrench && w.ptrench.some((s) => gr[i - 1][1] >= s.f0 - 0.01 && gr[i][0] <= s.f1 + 0.01)) lavaPit(g, gr[i - 1][1], gr[i][0]); /* v0.9 S1: the trap field is lava with spike rocks */ else if (w.rafts) waterPit(g, gr[i - 1][1], gr[i][0]); else leafBed(g, gr[i - 1][1], gr[i][0]); } // v0.8 W6: lagoon water on the Island
-  for (const s of gr) earth(g, s[0], s[1], s[2] ?? 0, -40);
+  sculptTerrain(g, gr);
   if (w.clouds) for (const s of gr) cloudGround(g, s[0], s[1], s[2] ?? 0); // v0.8 W4b: puffy cloud ground
   if (w.leaves && WLOOK !== 'city') for (const s of gr) leafGround(g, s[0], s[1], s[2] ?? 0); // v0.8 W5: the leaf carpet (v0.9 W9a: not in Night City)
   for (const s of L.solids || []) worldSolid(g, s); } // v0.9 S3: per-world solid art (forest worlds still use log / lowBranch)

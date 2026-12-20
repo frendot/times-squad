@@ -1,25 +1,25 @@
-# Times Squad v1.4 Audio Credits
+# Times Squad v1.6 Audio Credits
 
-Every sound effect and music loop in Times Squad is a **real recording of real instruments or acoustic foley** (zero synthesizers, zero Web Audio oscillators, zero AI/TTS voices).
+Every sound effect and music loop in Times Squad is a **100% real recording of real acoustic instruments or foley** — **zero synthesizers, zero Web Audio oscillators, zero MIDI, zero AI/TTS voices, zero vocals/singing, and zero military marching brass**.
 
-## Per-World & Boss Music Loops (12 Loops, 24.0 s Seamless, -18 LUFS)
+## Per-World & Boss Instrumental Music Loops (12 Loops, ~23.0 s Seamless, -20 LUFS)
 
-All 12 loops are trimmed to 24.0 s with a 1.0 s equal-power crossfade, 35 Hz high-pass filter, -18 LUFS loudness normalization, and dual-format stereo encoding (80 kbps AAC `.m4a` + 56 kbps Opus `.ogg`).
+All 12 loops are 100% wordless, light acoustic/chamber instrumental real recordings trimmed with a 1.0 s equal-power crossfade, 35 Hz high-pass filter, -20 LUFS loudness normalization, and dual-format stereo encoding (80 kbps AAC `.m4a` + 56 kbps Opus `.ogg`).
 
-| Loop ID | World / Role | Source Title | Performer | Licence | Source URL |
+| Loop ID | World / Role | Work | Performer / Instrumentation | Licence | Source URL |
 |---|---|---|---|---|---|
-| `mus_x2` | Spring Meadow (x2) | "Blacksmith" - Celtic Aire - United States Air Force Band | US Air Force Band, Celtic Aire | PD-USGov | https://commons.wikimedia.org/wiki/File:Blacksmith_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3 |
-| `mus_x10` | Tropical Island (x10) | "Uno Mas" - Airmen of Note - United States Air Force Band | US Air Force Band, Airmen of Note (with Ken Green) | PD-USGov | https://commons.wikimedia.org/wiki/File:Uno_Mas_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| `mus_x5` | Moon (x5) | "Kuri" - Shades of Blue - United States Air Force Band of Mid-America | US Air Force Band of Mid-America, Shades of Blue | PD-USGov | https://commons.wikimedia.org/wiki/File:Kuri_-_Shades_of_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3 |
-| `mus_x3` | Cloud Land (x3) | "Tarantella" - Air Force Strings - United States Air Force Band | US Air Force Band, Air Force Strings | PD-USGov | https://commons.wikimedia.org/wiki/File:Tarantella_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3 |
-| `mus_x4` | Red Canyon (x4) | US Navy Band Country Current full set (Spirit of the Suwannee Music Park, April 1996) | US Navy Band Country Current | CC0-1.0 | https://archive.org/details/us-navy-band-country-current-full-set-sosmp-april-1996-edit |
-| `mus_x9` | Night City (x9) | "Small Note Boogaloo" - Airmen of Note - United States Air Force Band | US Air Force Band, Airmen of Note | PD-USGov | https://commons.wikimedia.org/wiki/File:Small_Note_Boogaloo_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| `mus_x6` | Saturn (x6) | "Convergence" - Airmen of Note - United States Air Force Band | US Air Force Band, Airmen of Note | PD-USGov | https://commons.wikimedia.org/wiki/File:Convergence_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| `mus_x8` | Snow Land (x8) | "Johnny Jump Up" - Celtic Aire - United States Air Force Band | US Air Force Band, Celtic Aire | PD-USGov | https://commons.wikimedia.org/wiki/File:Johnny_Jump_Up_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3 |
-| `mus_x7` | Robot Factory (x7) | "Skyscrapers" - Airmen of Note - United States Air Force Band | US Air Force Band, Airmen of Note | PD-USGov | https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3 |
-| `mus_rb` | Rainbow Finale (rb) | "The Circus Bee" (Henry Fillmore) - United States Marine Corps Band | US Marine Corps Band (Timothy W. Foley, Director) | PD-USGov | https://commons.wikimedia.org/wiki/File:The_Circus_Bee.ogg |
-| `mus_boss` | Showdown Boss Theme | "The Gladiator" (John Philip Sousa) - U.S. Marine Band | US Marine Band (Lt. Col. Michael J. Colburn, conducting) | PD-USGov | https://commons.wikimedia.org/wiki/File:The_Gladiator_-_U.S._Marine_Band.ogg |
-| `mus_boss_od` | Boss Phase-2 Overdrive | "When Johnny Comes Marching Home" - Percussion - United States Air Force Band | Percussionists of the US Air Force, Marine, Army and Coast Guard Bands | PD-USGov | https://commons.wikimedia.org/wiki/File:When_Johnny_Comes_Marching_Home_-_Percussion_-_United_States_Air_Force_Band.opus |
+| `mus_x2` | Spring Meadow (x2) | Haydn — String Quartet in D major, Op. 64 No. 5 'The Lark', I. Allegro Moderato | Musopen String Quartet (acoustic strings) | PDM-owner | https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-01-AllegroModerato.ogg |
+| `mus_x10` | Tropical Island (x10) | Grieg — Peer Gynt Suite No. 1, Op. 46, III. Anitra's Dance | Musopen Symphony Orchestra (pizzicato strings & triangle) | CC0 | https://commons.wikimedia.org/wiki/File%3AGrieg%2C_Peer_Gynt_Suite_No._1%2C_Op._46_-_III._Anitra's_Dance.ogg |
+| `mus_x5` | Moon (x5) | Mozart — Serenade No. 13 in G major, K. 525, II. Romanze | Musopen (acoustic strings) | Public domain | https://commons.wikimedia.org/wiki/File%3AMozart_-_Serenade_No._13_for_strings_in_G_major%2C_K._525_-_Romanze.ogg |
+| `mus_x3` | Cloud Land (x3) | Mendelssohn — A Midsummer Night's Dream, Op. 61, Scherzo | European Archive (light woodwinds & strings) | Public domain | https://commons.wikimedia.org/wiki/File%3AA_Midsummer_Night's_Dream_Op._61_Scherzo_(Mendelssohn)_European_Archive.ogg |
+| `mus_x4` | Red Canyon (x4) | J. S. Bach — Partita No. 3 in E major, BWV 1006, I. Preludio | Gordon Rowland (solo acoustic classical guitar) | Public domain | https://commons.wikimedia.org/wiki/File%3AJohann_Sebastian_Bach_-_partita_no._3_in_e_major%2C_bwv_1006_-_1._preludio.ogg |
+| `mus_x9` | Night City (x9) | Chopin — Grande valse brillante in E-flat major, Op. 18 | Musopen (solo acoustic piano) | CC0 | https://commons.wikimedia.org/wiki/File%3AChopin_-_Grande_valse_brillante_in_E_flat_major%2C_Op._18.ogg |
+| `mus_x6` | Saturn (x6) | Handel — Suite No. 5 in E major, HWV 430 'The Harmonious Blacksmith' | Musopen (solo acoustic harpsichord) | CC0 | https://commons.wikimedia.org/wiki/File%3AHandel_-_Suites_for_Harpsichord_-_No.5_in_E_major_-_The_Harmonious_Blacksmith.ogg |
+| `mus_x8` | Snow Land (x8) | Albinoni — Concerto for Oboe and Strings No. 2, Op. 9, III. Allegro | Musopen (acoustic oboe & strings) | CC0 | https://commons.wikimedia.org/wiki/File%3AAlbinoni%2C_Concerto_for_Oboe_and_Strings_No._2_in_D_minor%2C_Op._9%2C_III._Allegro.ogg |
+| `mus_x7` | Robot Factory (x7) | J. S. Bach — Italian Concerto in F major, BWV 971, III. Presto | Musopen (solo acoustic keyboard) | CC0 | https://commons.wikimedia.org/wiki/File%3AJ._S._Bach_-_Italian_Concerto%2C_BWV._971_-_3._Presto.ogg |
+| `mus_rb` | Rainbow Finale (rb) | Haydn — String Quartet in D major, Op. 64 No. 5 'The Lark', IV. Finale Vivace | Musopen String Quartet (acoustic strings) | PDM-owner | https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-04-FinaleVivace.ogg |
+| `mus_boss` | Boss Showdown | Borodin — String Quartet No. 2 in D major, II. Scherzo: Allegro | Musopen String Quartet (acoustic strings) | Public domain | https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._2_in_D_major_-_II._Scherzo._Allegro_(Musopen_String_Quartet).flac |
+| `mus_boss_od` | Boss Phase-2 Overdrive | Borodin — String Quartet No. 1 in A major, III. Scherzo: Prestissimo | Musopen String Quartet (acoustic strings) | Public domain | https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._1_in_A_major_-_III._Scherzo._Prestissimo_(Musopen_String_Quartet).flac |
 
 ## Sound Effects
 
@@ -28,3 +28,4 @@ All sound effects are CC0-1.0 real recordings documented in `src/audio/manifest.
 ## Voice Pipeline (`src/audio/voices.json`)
 
 All 54 voice clip IDs per language (EN + Swiss DE) are wired through `src/audio/voices.json`. When a consented real-human recording is not present, Times Squad falls back cleanly to a non-blocking on-screen text-pop callout.
+

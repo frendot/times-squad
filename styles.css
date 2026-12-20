@@ -377,38 +377,49 @@ body { background: #36c5ff; }
 .hbops { display: inline-flex; gap: 4px; } .hbops i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; } .hbops i.on { background: #5cbf4a; }
 .hbops:empty { display: none; }
 i.ac { display: inline-block; width: 18px; height: 22px; background: radial-gradient(ellipse at 50% 70%, #c9852f 55%, transparent 57%), radial-gradient(ellipse at 50% 25%, #7a4d24 50%, transparent 52%); }
-/* v1.5.0: iPad Thumb-Arc Touch Controls (Jump 96px, Tail Spin 72px, ZAP 72px, >=14px spacing, iOS touch hygiene) */
-html, body, .stage { overscroll-behavior: none; }
-.pad { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 4; }
+/* v1.6.0: Smarter iPad/Touch Controls — Continuous Wide Left Rocker (220x110px) + Giant Jump (124px, hold=Tail Spin) + Big ZAP (98px, >=16px gap) + Safari zoom lock */
+html, body { overscroll-behavior: none; touch-action: none; }
+.stage { overscroll-behavior: none; touch-action: none; }
+.pad { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 4; touch-action: none; }
 .touch .pad { display: block; }
-.pad .tb { position: absolute; pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; background: #ffffffc8; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.pad .tb svg { width: 42px; height: 42px; color: var(--ink); fill: var(--ink); pointer-events: none; }
+.rocker-zone { position: absolute; left: 0; bottom: 0; padding: 18px 22px max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rocker { position: relative; width: 220px; height: 110px; border-radius: 55px; background: #ffffffc8; border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); display: flex; align-items: center; justify-content: space-between; padding: 0 22px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rocker .rk-l, .rocker .rk-r { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; pointer-events: none; opacity: .72; transition: transform .08s, opacity .08s; }
+.rocker .rk-l svg, .rocker .rk-r svg { width: 42px; height: 42px; color: var(--ink); fill: var(--ink); pointer-events: none; }
+.rocker .rk-thumb { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; background: #e8f4ff; border: 4px solid var(--ink); box-shadow: 0 3px 0 var(--ink); transform: translateX(var(--rx, 0px)); transition: transform .07s ease-out, background .08s; pointer-events: none; z-index: 1; }
+.rocker.go-l .rk-thumb, .rocker.go-r .rk-thumb { background: #ffd23f; }
+.rocker.go-l .rk-l, .rocker.go-r .rk-r { opacity: 1; transform: scale(1.12); }
+.pad .tb { position: absolute; pointer-events: auto; border-radius: 50%; background: #ffffffcc; border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pad .tb svg { width: 54px; height: 54px; color: var(--ink); fill: var(--ink); pointer-events: none; }
 .pad .tb.on { background: #ffd23f; transform: scale(.94); box-shadow: 0 2px 0 var(--ink); }
-.pad .tl { left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
-.pad .tr { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 84px + 16px); bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
-.pad .tj { right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 96px; height: 96px; }
-.pad .ts { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 96px + 18px); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 34px); width: 72px; height: 72px; background: #e6f7ffdc; }
-.pad .ts svg { width: 34px; height: 34px; fill: none; }
-.pad .ts.on { background: #8ae9ff; }
+.pad .tj { right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 124px; height: 124px; }
+.pad .tj::before { content: ''; position: absolute; inset: -12px -24px -24px -12px; border-radius: 50%; pointer-events: auto; }
 
-/* v0.9 S4 + v1.5.0: round teal ZAP button in the right-hand thumb arc directly above Jump (>=16px vertical gap) */
-.zapb { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; border-radius: 50%; pointer-events: auto; z-index: 4; font-weight: 1000; font-size: 18px; letter-spacing: .4px; color: #14343a; background: #2a9aae; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* v1.6.0: Big ZAP button (98x98px) ergonomically above-left of giant Jump (>=16px spacing), glowing when w.blast > 0 */
+.zapb { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 98px; height: 98px; border-radius: 50%; pointer-events: auto; z-index: 4; font-weight: 1000; font-size: 22px; letter-spacing: .5px; color: #14343a; background: #2a9aae; border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .zapb.hidden { display: none; }
-.zapb.dim { background: #3b5660; color: #c5d4d8; box-shadow: 0 5px 0 #1b1230; opacity: .72; }
-.zapb.glow { background: #37e6ff; color: #1d2433; box-shadow: 0 0 0 6px #37e6ff66, 0 0 22px 6px #9bffea, 0 5px 0 var(--ink); animation: zapglow .9s ease-in-out infinite alternate; }
+.zapb.dim { background: #3b5660; color: #c5d4d8; box-shadow: 0 5px 0 #1b1230; opacity: .55; }
+.zapb.glow { background: #37e6ff; color: #1d2433; box-shadow: 0 0 0 6px #37e6ff66, 0 0 22px 6px #9bffea, 0 6px 0 var(--ink); animation: zapglow .9s ease-in-out infinite alternate; opacity: 1; }
 .zapb.on { transform: scale(.94); box-shadow: 0 2px 0 var(--ink); }
 .zapb.fired::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; border: 5px solid #37e6ff; animation: zapring .4s ease-out forwards; pointer-events: none; }
-@keyframes zapglow { from { box-shadow: 0 0 0 4px #37e6ff55, 0 0 14px 3px #9bffea, 0 5px 0 var(--ink); } to { box-shadow: 0 0 0 8px #37e6ff99, 0 0 28px 8px #9bffea, 0 5px 0 var(--ink); } }
+@keyframes zapglow { from { box-shadow: 0 0 0 4px #37e6ff55, 0 0 14px 3px #9bffea, 0 6px 0 var(--ink); } to { box-shadow: 0 0 0 8px #37e6ff99, 0 0 28px 8px #9bffea, 0 6px 0 var(--ink); } }
 @keyframes zapring { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .zapb.glow { animation: none; } .zapb.fired::after { animation: none; opacity: 0; } }
-.touch .zapb { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 96px + 16px); width: 72px; height: 72px; }
+.touch .zapb { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 124px + 18px); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 88px); width: 98px; height: 98px; }
 @media (max-height: 520px) {
-  .pad .tl { width: 72px; height: 72px; left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-  .pad .tr { width: 72px; height: 72px; left: calc(max(14px, env(safe-area-inset-left, 0px)) + 72px + 14px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-  .pad .tj { width: 84px; height: 84px; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-  .pad .ts { width: 64px; height: 64px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 84px + 16px); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 26px); }
-  .touch .zapb { width: 64px; height: 64px; font-size: 16px; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 84px + 14px); }
+  .rocker { width: 184px; height: 88px; border-radius: 44px; padding: 0 16px; }
+  .rocker .rk-thumb { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+  .pad .tj { width: 102px; height: 102px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  .touch .zapb { width: 82px; height: 82px; font-size: 19px; right: calc(max(12px, env(safe-area-inset-right, 0px)) + 84px); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 96px); }
 }
+/* v1.6.0: Item #9 operation badges on Times Map (L1 = ·, L2 = :, Boss = · / :) and HUD */
+.opb { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 900; padding: 1px 8px; border-radius: 10px; border: 2px solid var(--ink); margin-top: 2px; }
+.opb-mul { background: #e6f4ff; color: #183a66; }
+.opb-div { background: #fff0d6; color: #6e3800; }
+.opb-mix { background: #f3e6ff; color: #4a1c78; }
+.hud .hmode { font-weight: 900; font-size: clamp(13px, 2.5vh, 18px); background: #fff0d6; color: #6e3800; border: 3px solid var(--ink); border-radius: 12px; padding: 2px 9px; white-space: nowrap; }
+.hud .hmode.mix { background: #f3e6ff; color: #4a1c78; }
+.hud .hmode.hidden { display: none; }
 .cardlayer { z-index: 7; }
 .toast { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-size: clamp(22px, 5vh, 44px); font-weight: 1000; color: var(--sun); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; opacity: 0; pointer-events: none; white-space: nowrap; }
 .toast.show { animation: toastin 1.2s ease-out forwards; }

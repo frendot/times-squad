@@ -525,7 +525,11 @@
     "arch_ride": "Fahrt & Lodge",
     "arch_gauntlet": "Finale-Sprint",
     "tip_blaster_boss": "Tippe ZAP beim Schalter!",
-    "tail_spin": "Schweif-Dreh"
+    "tail_spin": "Schweif-Dreh",
+    "auto_run": "Auto-Lauf",
+    "mul_badge": "Mal",
+    "div_badge": "Geteilt",
+    "mix_badge": "Mix"
   },
   "parent": {
     "grown_ups": "Für Erwachsene",

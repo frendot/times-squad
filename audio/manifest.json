@@ -1,2653 +1,2629 @@
 {
- "note": "Every sound effect and music loop is a real recording (CC0-1.0 or PD-USGov). No synthesis, no oscillators. listenedBy is null until a person has listened to the file.",
- "totalBytes": 5787692,
- "sounds": [
-  {
-   "id": "leafstep",
-   "file": "leafstep.m4a",
-   "events": [
-    "land"
-   ],
-   "what": "one footstep in dry leaves (v0.3)",
-   "seconds": 0.55,
-   "bytes": 5619,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/421791/",
-     "title": "Walking through leaves",
-     "author": "markbolden",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 3.40-3.95 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 120 Hz",
-    "level to -26 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "rustle",
-   "file": "rustle.m4a",
-   "events": [
-    "curtain",
-    "acorn_drop"
-   ],
-   "what": "dry leaves crumpled by hand (v0.3: vine door, leaf bed)",
-   "seconds": 0.85,
-   "bytes": 8405,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/235755/",
-     "title": "Crumple Dry Leaf 1",
-     "author": "elliotlp",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.05-0.90 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 200 Hz",
-    "level to -26 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "sneeze",
-   "file": "sneeze.m4a",
-   "events": [
-    "attack_sneeze"
-   ],
-   "what": "a person sneezing, pitched down for the Broccoli (v0.3)",
-   "seconds": 0.81,
-   "bytes": 7828,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/54505/",
-     "title": "sneeze.wav",
-     "author": "sagetyrtle",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 1.30-2.10 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -3 st",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "wind",
-   "file": "wind.m4a",
-   "events": [
-    "attack_spin"
-   ],
-   "what": "wind outdoors (v0.3: Broccoli spin)",
-   "seconds": 2.5,
-   "bytes": 21754,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/425044/",
-     "title": "Sound of the wind",
-     "author": "ritacataludo",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.50-3.00 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "low-pass 2500 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "spring",
-   "file": "spring.m4a",
-   "events": [
-    "jump_big",
-    "mushroom"
-   ],
-   "what": "a real spring-loaded release (v0.3: Spring Boots, mushroom)",
-   "seconds": 0.55,
-   "bytes": 5759,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/418229/",
-     "title": "Spring loaded release",
-     "author": "KieranKeegan",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.40-0.95 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "tap",
-   "file": "tap.m4a",
-   "events": [
-    "ui_tap"
-   ],
-   "what": "a knock on wood",
-   "seconds": 0.3,
-   "bytes": 3086,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/144943/",
-     "title": "Knock_1.wav",
-     "author": "Adam_N",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.30 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "low-pass 3500 Hz",
-    "level to -26 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "pop",
-   "file": "pop.m4a",
-   "events": [
-    "correct_pop"
-   ],
-   "what": "a cork pop",
-   "seconds": 0.39,
-   "bytes": 4377,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/434143/",
-     "title": "Cork pop.wav",
-     "author": "mfearnley",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.62-1.02 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +2 st",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "feet",
-   "file": "feet.m4a",
-   "events": [
-    "runners_join"
-   ],
-   "what": "running feet on a wooden floor",
-   "seconds": 1.08,
-   "bytes": 10118,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/32939/",
-     "title": "running.wav",
-     "author": "sagetyrtle",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.96-2.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +3 st",
-    "speed x1.35",
-    "high-pass 150 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "glock",
-   "file": "glock.m4a",
-   "events": [
-    "power_step",
-    "miss_picture",
-    "star_1",
-    "star_2",
-    "star_3",
-    "tile_up"
-   ],
-   "what": "one glockenspiel note (pitched per step in the app)",
-   "seconds": 1.03,
-   "bytes": 9791,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/396287/",
-     "title": "gluckG.wav",
-     "author": "mamamucodes",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-1.03 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "chimes",
-   "file": "chimes.m4a",
-   "events": [
-    "power_ready"
-   ],
-   "what": "wind chimes",
-   "seconds": 2.2,
-   "bytes": 19191,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/398495/",
-     "title": "wind chimes - rough.wav",
-     "author": "Anthousai",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 2.00-4.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 300 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "cheer",
-   "file": "cheer.m4a",
-   "events": [
-    "power_gate",
-    "level_done",
-    "big_splat",
-    "row_firework"
-   ],
-   "what": "a small crowd cheering",
-   "seconds": 3.1,
-   "bytes": 26671,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/182571/",
-     "title": "Short Crowd Cheer.flac",
-     "author": "qubodup",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.30-3.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "woo",
-   "file": "woo.m4a",
-   "events": [
-    "power_gate"
-   ],
-   "what": "a small audience saying \"woo!\"",
-   "seconds": 2,
-   "bytes": 17674,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/333420/",
-     "title": "Woo 3.wav",
-     "author": "jayfrosting",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.10-2.10 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "boing",
-   "file": "boing.m4a",
-   "events": [
-    "miss_boing"
-   ],
-   "what": "one soft, out-of-tune ukulele string (friendly \"boing\", not a buzzer)",
-   "seconds": 0.7,
-   "bytes": 6772,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/409856/",
-     "title": "Cuerda desafina",
-     "author": "Pipe98x",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.70 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -3 st",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "shuffle",
-   "file": "shuffle.m4a",
-   "events": [
-    "step_aside"
-   ],
-   "what": "sneakers shuffling on a wooden floor",
-   "seconds": 0.56,
-   "bytes": 5642,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/273384/",
-     "title": "wood_10b_startassneakers_shuffle.wav",
-     "author": "sturmankin",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 3.90-4.55 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +2 st",
-    "speed x1.2",
-    "high-pass 120 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "clap",
-   "file": "clap.m4a",
-   "events": [
-    "rescue"
-   ],
-   "what": "a small crowd clapping",
-   "seconds": 2.18,
-   "bytes": 19501,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/138113/",
-     "title": "Small Crowd Applause 1",
-     "author": "snakebarney",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.20-2.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +1 st",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "squeak",
-   "file": "squeak.m4a",
-   "events": [
-    "giggle_step"
-   ],
-   "what": "a squeaky dog toy (pitched per step in the app)",
-   "seconds": 0.34,
-   "bytes": 4062,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/379234/",
-     "title": "skiffy1.wav",
-     "author": "westington",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.66-1.00 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "splat",
-   "file": "splat.m4a",
-   "events": [
-    "throw_pie",
-    "pie_back"
-   ],
-   "what": "a short wet splat",
-   "seconds": 0.37,
-   "bytes": 4069,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/402402/",
-     "title": "splatter.wav",
-     "author": "MattLeschuck",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -2 st",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "splosh",
-   "file": "splosh.m4a",
-   "events": [
-    "throw_splat",
-    "big_splat"
-   ],
-   "what": "a wet slap on water",
-   "seconds": 0.45,
-   "bytes": 4814,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/166985/",
-     "title": "Two_Slaps_001.wav",
-     "author": "jamesabels",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.58-1.05 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -3 st",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "giggle",
-   "file": "giggle.m4a",
-   "events": [
-    "throw_tickle"
-   ],
-   "what": "an adult giggle (pitched down a little)",
-   "seconds": 0.64,
-   "bytes": 6492,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/343991/",
-     "title": "giggle8.wav",
-     "author": "Reitanna",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.15-0.78 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -2 st",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "laugh",
-   "file": "laugh.m4a",
-   "events": [
-    "boss_laugh"
-   ],
-   "what": "an adult man laughing (pitched down for the Broccoli)",
-   "seconds": 1.05,
-   "bytes": 9917,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/428990/",
-     "title": "Risada Grave.R.wav",
-     "author": "fley.erm",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 6.28-7.25 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -4 st",
-    "speed x0.92",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "munch",
-   "file": "munch.m4a",
-   "events": [
-    "boss_munch"
-   ],
-   "what": "chewing a muffin",
-   "seconds": 2.17,
-   "bytes": 19358,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/390800/",
-     "title": "Chewing03.wav",
-     "author": "nickyg11p",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 5.15-7.30 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -2 st",
-    "high-pass 100 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "stomp",
-   "file": "stomp.m4a",
-   "events": [
-    "boss_stomp"
-   ],
-   "what": "a hand hitting a mattress (soft thump)",
-   "seconds": 0.62,
-   "bytes": 6334,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/405705/",
-     "title": "found matress hit.wav",
-     "author": "apinasaundi",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.60 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -3 st",
-    "low-pass 2500 Hz",
-    "level to -18 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "swish",
-   "file": "swish.m4a",
-   "events": [
-    "boss_dodge",
-    "turnaround"
-   ],
-   "what": "a quick swish of a thrown object",
-   "seconds": 0.27,
-   "bytes": 3347,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/402657/",
-     "title": "Swish Toss",
-     "author": "deleted_user_6479820",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.04-0.31 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -1 st",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "fabric",
-   "file": "fabric.m4a",
-   "events": [
-    "gate_whoosh"
-   ],
-   "what": "cotton fabric swooshing through air",
-   "seconds": 0.44,
-   "bytes": 4747,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/389170/",
-     "title": "Fabric Flap.wav",
-     "author": "akennedybrewer",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.06-0.50 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "uke",
-   "file": "uke.m4a",
-   "events": [
-    "boss_dance"
-   ],
-   "what": "ukulele strumming",
-   "seconds": 4.3,
-   "bytes": 36499,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/425542/",
-     "title": "Ukulele.mp3",
-     "author": "Liz_Zabloudil",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.80-5.10 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "fanfare",
-   "file": "fanfare.m4a",
-   "events": [
-    "start_jingle",
-    "learn_new",
-    "level_done"
-   ],
-   "what": "a real trumpet fanfare",
-   "seconds": 1.88,
-   "bytes": 16638,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/413204/",
-     "title": "Clean Trumpet Fanfare with Wobble.mp3",
-     "author": "joepayne",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 2.02-3.90 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "ting",
-   "file": "ting.m4a",
-   "events": [
-    "help_light"
-   ],
-   "what": "one small bell",
-   "seconds": 0.39,
-   "bytes": 4390,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/125145/",
-     "title": "Single Bell 2.wav",
-     "author": "connersaw8",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.39 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "hmph",
-   "file": "hmph.m4a",
-   "events": [
-    "boss_grumble"
-   ],
-   "what": "an adult man grumbling \"hmph\" (pitched down)",
-   "seconds": 0.36,
-   "bytes": 4072,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/427972/",
-     "title": "male grunt.wav",
-     "author": "lipalearning",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.55-0.92 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -3 st",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "music",
-   "file": "music.m4a",
-   "events": [
-    "music_run",
-    "music_calm"
-   ],
-   "what": "ukulele strumming, used as a quiet background loop",
-   "seconds": 9.1,
-   "bytes": 93894,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/425542/",
-     "title": "Ukulele.mp3",
-     "author": "Liz_Zabloudil",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.10-9.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 60 Hz",
-    "level to -30 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "toybop",
-   "file": "toybop.m4a",
-   "events": [
-    "boss_bop"
-   ],
-   "what": "a squeezed rubber squeeze toy (the shared boss bop)",
-   "seconds": 0.25,
-   "bytes": 3196,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/240015/",
-     "title": "Squeeze Toy.mp3",
-     "author": "survivalzombie",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.27-0.52 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "duck",
-   "file": "duck.m4a",
-   "events": [
-    "dragon_roar (layer)"
-   ],
-   "what": "a rubber duck toy squeak (stands in for a kazoo)",
-   "seconds": 0.45,
-   "bytes": 4962,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/201285/",
-     "title": "Rubber duck toy squeaking.wav",
-     "author": "panmaterac",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 1.65-2.10 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 200 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "moo",
-   "file": "moo.m4a",
-   "events": [
-    "atk_moo",
-    "x5 laugh layer"
-   ],
-   "what": "a real cow moo, pitched up a little, with echo (Moon Cow)",
-   "seconds": 1.57,
-   "bytes": 14145,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/233127/",
-     "title": "Cow - Moo 4 - 96kHz.wav",
-     "author": "JarredGibb",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.55-1.95 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +2 st",
-    "aecho=0.8:0.6:180:0.35 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "goat",
-   "file": "goat.m4a",
-   "events": [
-    "atk_bleat"
-   ],
-   "what": "a real goat bleat, pitched down (Grandpa Goat)",
-   "seconds": 0.61,
-   "bytes": 6208,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/385913/",
-     "title": "S034_Goat_Bleeting_Mono.wav",
-     "author": "Pól",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 3.00-3.60 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -4 st",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "cowbell",
-   "file": "cowbell.m4a",
-   "events": [
-    "atk_bell"
-   ],
-   "what": "a real cowbell hit (Grandpa Goat)",
-   "seconds": 0.6,
-   "bytes": 6171,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/90988/",
-     "title": "MEDIUM COWBELL OF GOD 020.wav",
-     "author": "Suicidity",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.60 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "hiccup",
-   "file": "hiccup.m4a",
-   "events": [
-    "atk_hiccup"
-   ],
-   "what": "a real adult hiccup, pitched up (Hiccup Cactus)",
-   "seconds": 0.44,
-   "bytes": 4645,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/38615/",
-     "title": "hiccups.wav",
-     "author": "UncleSigmund",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 2.35-2.80 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +2 st",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "rain",
-   "file": "rain.m4a",
-   "events": [
-    "atk_rain"
-   ],
-   "what": "rain on a car roof (Rain Cloud)",
-   "seconds": 2.5,
-   "bytes": 21645,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/420469/",
-     "title": "Rain.wav",
-     "author": "glitterglass",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.50-3.00 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "low-pass 6000 Hz",
-    "level to -26 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "snowstep",
-   "file": "snowstep.m4a",
-   "events": [
-    "atk_snowball",
-    "atk_ice"
-   ],
-   "what": "a footstep in snow (Snowman King)",
-   "seconds": 0.4,
-   "bytes": 4504,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/420552/",
-     "title": "Footsteps_Snow_06.wav",
-     "author": "MarcMatthewsMusic",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.05-0.45 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "high-pass 120 Hz",
-    "level to -23 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "bubbles",
-   "file": "bubbles.m4a",
-   "events": [
-    "atk_bubbles"
-   ],
-   "what": "bubbles blown through a straw (Moon Cow milk bubbles)",
-   "seconds": 1.5,
-   "bytes": 13458,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/420869/",
-     "title": "bubbles in glass cup 2.wav",
-     "author": "swordofkings128",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 1.70-3.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "blow",
-   "file": "blow.m4a",
-   "events": [
-    "atk_moons",
-    "atk_nose"
-   ],
-   "what": "an adult blowing out a breath (tiny moons, nose spin)",
-   "seconds": 0.5,
-   "bytes": 5183,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/406645/",
-     "title": "Blowing Out Candle_bigger breath.wav",
-     "author": "tlcolbe",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 2.85-3.35 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "hey",
-   "file": "hey.m4a",
-   "events": [
-    "atk_hey"
-   ],
-   "what": "an adult shouting \"Hey!\", pitched down, with 3 echoes added (Mountain Shout)",
-   "seconds": 2.21,
-   "bytes": 19223,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/156510/",
-     "title": "Hey.wav",
-     "author": "AndreOnate",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 0.00-1.30 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -2 st",
-    "aecho=0.8:0.7:300|600|900:0.5|0.35|0.2 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "roar",
-   "file": "roar.m4a",
-   "events": [
-    "dragon_roar"
-   ],
-   "what": "an adult friendly \"roar\", pitched down and slowed (Rainbow Dragon)",
-   "seconds": 1.89,
-   "bytes": 16730,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/410343/",
-     "title": "Roar.wav",
-     "author": "waxsocks",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-22"
-    }
-   ],
-   "edits": [
-    "trim 1.50-3.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -2 st",
-    "speed x0.9",
-    "low-pass 4000 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "towel",
-   "file": "towel.m4a",
-   "events": [
-    "glide"
-   ],
-   "what": "a tea towel waved through the air (Tail Spin whoosh)",
-   "seconds": 1,
-   "bytes": 9495,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/330967/",
-     "title": "Bird Flap B 05.wav",
-     "author": "Adam_N",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.20-1.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "slidewood",
-   "file": "slidewood.m4a",
-   "events": [
-    "slide",
-    "bg_penguin (pitched up)"
-   ],
-   "what": "a slide on a wooden floor (stands in for a sock slide)",
-   "seconds": 0.64,
-   "bytes": 6508,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/188204/",
-     "title": "Wooden chair, slide scrape on wood floor.wav",
-     "author": "SpliceSound",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 15.30-15.95 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +2 st",
-    "high-pass 150 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "carrot",
-   "file": "carrot.m4a",
-   "events": [
-    "bg_carrot"
-   ],
-   "what": "a carrot snapped (stands in for a carrot pulled from soil)",
-   "seconds": 0.5,
-   "bytes": 5393,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/174941/",
-     "title": "Snapping Carrot.wav",
-     "author": "ABouch",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 2.55-3.05 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "bzz",
-   "file": "bzz.m4a",
-   "events": [
-    "bg_bee"
-   ],
-   "what": "an adult making a \"bzzz\" bee sound with the mouth",
-   "seconds": 0.8,
-   "bytes": 7768,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/170760/",
-     "title": "Bee buzz 1.wav",
-     "author": "esperar",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 2.00-2.80 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "claws",
-   "file": "claws.m4a",
-   "events": [
-    "bg_crab"
-   ],
-   "what": "fingernails tapping on a table (crab claws)",
-   "seconds": 0.5,
-   "bytes": 5174,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/406661/",
-     "title": "Tapping nails off table_louder.wav",
-     "author": "tlcolbe",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 1.05-1.55 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mouse",
-   "file": "mouse.m4a",
-   "events": [
-    "bg_mouse"
-   ],
-   "what": "a squeaky toy, pitched up (toy mouse squeak)",
-   "seconds": 0.39,
-   "bytes": 4402,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/379234/",
-     "title": "skiffy1.wav",
-     "author": "westington",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.60-1.00 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch +4 st",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "drip",
-   "file": "drip.m4a",
-   "events": [
-    "bg_raindrop"
-   ],
-   "what": "a water drop falling (Grumpy Raindrop)",
-   "seconds": 0.4,
-   "bytes": 4439,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/420220/",
-     "title": "37 - 11 Water drops - Short.WAV",
-     "author": "14FPanska_Nemec_Petr",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -23 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "snore",
-   "file": "snore.m4a",
-   "events": [
-    "bg_lizard"
-   ],
-   "what": "a recorded adult snore (Sleepy Lizard)",
-   "seconds": 1.6,
-   "bytes": 14490,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/432996/",
-     "title": "Male Snore 2.wav",
-     "author": "mattyharm",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.30-1.90 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -25 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "wheel",
-   "file": "wheel.m4a",
-   "events": [
-    "bg_cheese"
-   ],
-   "what": "wheels rolling on the ground (stands in for a wooden wheel rolling)",
-   "seconds": 1.2,
-   "bytes": 10962,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/105053/",
-     "title": "Skateboard_Fahren_Kurz.wav",
-     "author": "mbezzola",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.20-1.40 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "low-pass 5000 Hz",
-    "level to -25 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "woodtap",
-   "file": "woodtap.m4a",
-   "events": [
-    "bg_pinecone"
-   ],
-   "what": "a tap on wood (pinecone tapped on wood)",
-   "seconds": 0.35,
-   "bytes": 3924,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/406278/",
-     "title": "hit - wooden 09.wav",
-     "author": "Anthousai",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.35 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "coinspin",
-   "file": "coinspin.m4a",
-   "events": [
-    "bg_ringrock"
-   ],
-   "what": "a coin spinning on a table",
-   "seconds": 1.5,
-   "bytes": 13444,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/407144/",
-     "title": "Medium Coin Spinning.wav",
-     "author": "contadordehistoriascast",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.70-2.20 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "squelch",
-   "file": "squelch.m4a",
-   "events": [
-    "bg_jelly"
-   ],
-   "what": "soft fruit squashed (stands in for jelly wobbling on a plate)",
-   "seconds": 0.73,
-   "bytes": 7297,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/148972/",
-     "title": "Squelch_4.wav",
-     "author": "Adam_N",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.73 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "ball",
-   "file": "ball.m4a",
-   "events": [
-    "bg_moon"
-   ],
-   "what": "a ball bouncing on wood",
-   "seconds": 0.36,
-   "bytes": 4243,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/13959/",
-     "title": "7.wav",
-     "author": "adcbicycle",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.36 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "sponge",
-   "file": "sponge.m4a",
-   "events": [
-    "bg_paint"
-   ],
-   "what": "a wet squash (stands in for a wet sponge squeeze)",
-   "seconds": 0.8,
-   "bytes": 6788,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/361030/",
-     "title": "splat2.ogg",
-     "author": "gprosser",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.80 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -22 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "jingle",
-   "file": "jingle.m4a",
-   "events": [
-    "bg_star (with the sneeze)"
-   ],
-   "what": "a jingle bell shaken",
-   "seconds": 0.7,
-   "bytes": 7019,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/235474/",
-     "title": "Single_Jingle_Bell_quick.wav",
-     "author": "jcdecha",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.20-0.90 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -25 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "rocket",
-   "file": "rocket.m4a",
-   "events": [
-    "launch"
-   ],
-   "what": "a real rocket launch (NASA Discovery, public domain recording)",
-   "seconds": 1.13,
-   "bytes": 10266,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/170824/",
-     "title": "Short Rocket Launch Station Standby for RTS Game",
-     "author": "qubodup",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-1.13 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -20 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "vacuum",
-   "file": "vacuum.m4a",
-   "events": [
-    "launch (layer)"
-   ],
-   "what": "a vacuum cleaner, pitched down (rocket rumble layer)",
-   "seconds": 3.01,
-   "bytes": 25764,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/424677/",
-     "title": "Vacuum Cleaner.m4a",
-     "author": "JoanaP_130315021",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 1.50-4.50 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "pitch -5 st",
-    "low-pass 3000 Hz",
-    "level to -27 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "ching",
-   "file": "ching.m4a",
-   "events": [
-    "score_line"
-   ],
-   "what": "a coin dropped into a pile of coins (score \"ching\")",
-   "seconds": 0.33,
-   "bytes": 3830,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/393911/",
-     "title": "Money Collect 2",
-     "author": "Pogmog",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.00-0.33 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -21 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "door",
-   "file": "door.m4a",
-   "events": [
-    "share_door"
-   ],
-   "what": "a creaky wooden door opening (Share Door)",
-   "seconds": 1.1,
-   "bytes": 10324,
-   "sources": [
-    {
-     "url": "https://freesound.org/s/389695/",
-     "title": "Door Open Far.wav",
-     "author": "suspensiondigital",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
-     "realRecording": true,
-     "fetchedOn": "2026-11-24"
-    }
-   ],
-   "edits": [
-    "trim 0.40-1.50 s",
-    "fade in/out",
-    "high-pass 40 Hz",
-    "level to -24 dBFS active RMS",
-    "peak limit -1.5 dBFS",
-    "mono AAC"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x2_m4a",
-   "file": "mus_x2.m4a",
-   "events": [
-    "mus_x2"
-   ],
-   "what": "Spring Meadow (x2) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
-   "seconds": 24,
-   "bytes": 246102,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Blacksmith_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Blacksmith\" - Celtic Aire - United States Air Force Band",
-     "author": "US Air Force Band, Celtic Aire",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 138.4-162.4 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x2_ogg",
-   "file": "mus_x2.ogg",
-   "events": [
-    "mus_x2"
-   ],
-   "what": "Spring Meadow (x2) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
-   "seconds": 24,
-   "bytes": 173521,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Blacksmith_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Blacksmith\" - Celtic Aire - United States Air Force Band",
-     "author": "US Air Force Band, Celtic Aire",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 138.4-162.4 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x10_m4a",
-   "file": "mus_x10.m4a",
-   "events": [
-    "mus_x10"
-   ],
-   "what": "Tropical Island (x10) music loop (Jazz big band (saxophones, brass, piano, bass, drums/Latin percussion))",
-   "seconds": 24,
-   "bytes": 245924,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Uno_Mas_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Uno Mas\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note (with Ken Green)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 34.7-58.7 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x10_ogg",
-   "file": "mus_x10.ogg",
-   "events": [
-    "mus_x10"
-   ],
-   "what": "Tropical Island (x10) music loop (Jazz big band (saxophones, brass, piano, bass, drums/Latin percussion))",
-   "seconds": 24,
-   "bytes": 177279,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Uno_Mas_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Uno Mas\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note (with Ken Green)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 34.7-58.7 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x5_m4a",
-   "file": "mus_x5.m4a",
-   "events": [
-    "mus_x5"
-   ],
-   "what": "Moon (x5) music loop (Jazz ensemble (saxes, brass, piano, bass, drums))",
-   "seconds": 24,
-   "bytes": 245627,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Kuri_-_Shades_of_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3",
-     "title": "\"Kuri\" - Shades of Blue - United States Air Force Band of Mid-America",
-     "author": "US Air Force Band of Mid-America, Shades of Blue",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 87.8-111.8 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x5_ogg",
-   "file": "mus_x5.ogg",
-   "events": [
-    "mus_x5"
-   ],
-   "what": "Moon (x5) music loop (Jazz ensemble (saxes, brass, piano, bass, drums))",
-   "seconds": 24,
-   "bytes": 204198,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Kuri_-_Shades_of_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3",
-     "title": "\"Kuri\" - Shades of Blue - United States Air Force Band of Mid-America",
-     "author": "US Air Force Band of Mid-America, Shades of Blue",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 87.8-111.8 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x3_m4a",
-   "file": "mus_x3.m4a",
-   "events": [
-    "mus_x3"
-   ],
-   "what": "Cloud Land (x3) music loop (Bowed string ensemble (violins, violas, cellos, basses))",
-   "seconds": 24,
-   "bytes": 245792,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Tarantella_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Tarantella\" - Air Force Strings - United States Air Force Band",
-     "author": "US Air Force Band, Air Force Strings",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 10.0-34.0 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x3_ogg",
-   "file": "mus_x3.ogg",
-   "events": [
-    "mus_x3"
-   ],
-   "what": "Cloud Land (x3) music loop (Bowed string ensemble (violins, violas, cellos, basses))",
-   "seconds": 24,
-   "bytes": 164964,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Tarantella_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Tarantella\" - Air Force Strings - United States Air Force Band",
-     "author": "US Air Force Band, Air Force Strings",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 10.0-34.0 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x4_m4a",
-   "file": "mus_x4.m4a",
-   "events": [
-    "mus_x4"
-   ],
-   "what": "Red Canyon (x4) music loop (Bluegrass ensemble (banjo, fiddle, mandolin, acoustic guitar, upright bass))",
-   "seconds": 24,
-   "bytes": 245606,
-   "sources": [
-    {
-     "url": "https://archive.org/details/us-navy-band-country-current-full-set-sosmp-april-1996-edit",
-     "title": "US Navy Band Country Current full set (Spirit of the Suwannee Music Park, April 1996)",
-     "author": "US Navy Band Country Current",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "Internet Archive (CC0 1.0)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 58.9-82.9 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x4_ogg",
-   "file": "mus_x4.ogg",
-   "events": [
-    "mus_x4"
-   ],
-   "what": "Red Canyon (x4) music loop (Bluegrass ensemble (banjo, fiddle, mandolin, acoustic guitar, upright bass))",
-   "seconds": 24,
-   "bytes": 167389,
-   "sources": [
-    {
-     "url": "https://archive.org/details/us-navy-band-country-current-full-set-sosmp-april-1996-edit",
-     "title": "US Navy Band Country Current full set (Spirit of the Suwannee Music Park, April 1996)",
-     "author": "US Navy Band Country Current",
-     "licence": "CC0-1.0",
-     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-     "via": "Internet Archive (CC0 1.0)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 58.9-82.9 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x9_m4a",
-   "file": "mus_x9.m4a",
-   "events": [
-    "mus_x9"
-   ],
-   "what": "Night City (x9) music loop (Jazz big band (saxes, flute, bass clarinet, bass, trombone, drums, timbales, guitar, piano))",
-   "seconds": 24,
-   "bytes": 245849,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Small_Note_Boogaloo_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Small Note Boogaloo\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 116.7-140.7 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x9_ogg",
-   "file": "mus_x9.ogg",
-   "events": [
-    "mus_x9"
-   ],
-   "what": "Night City (x9) music loop (Jazz big band (saxes, flute, bass clarinet, bass, trombone, drums, timbales, guitar, piano))",
-   "seconds": 24,
-   "bytes": 175937,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Small_Note_Boogaloo_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Small Note Boogaloo\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 116.7-140.7 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x6_m4a",
-   "file": "mus_x6.m4a",
-   "events": [
-    "mus_x6"
-   ],
-   "what": "Saturn (x6) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
-   "seconds": 24,
-   "bytes": 246050,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Convergence_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Convergence\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 106.5-130.5 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x6_ogg",
-   "file": "mus_x6.ogg",
-   "events": [
-    "mus_x6"
-   ],
-   "what": "Saturn (x6) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
-   "seconds": 24,
-   "bytes": 181709,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Convergence_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Convergence\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 106.5-130.5 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x8_m4a",
-   "file": "mus_x8.m4a",
-   "events": [
-    "mus_x8"
-   ],
-   "what": "Snow Land (x8) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
-   "seconds": 24,
-   "bytes": 246020,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Johnny_Jump_Up_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Johnny Jump Up\" - Celtic Aire - United States Air Force Band",
-     "author": "US Air Force Band, Celtic Aire",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 90.0-114.0 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x8_ogg",
-   "file": "mus_x8.ogg",
-   "events": [
-    "mus_x8"
-   ],
-   "what": "Snow Land (x8) music loop (Celtic Aire Irish traditional ensemble (fiddle/flute-led acoustic folk))",
-   "seconds": 24,
-   "bytes": 170928,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Johnny_Jump_Up_-_Celtic_Aire_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Johnny Jump Up\" - Celtic Aire - United States Air Force Band",
-     "author": "US Air Force Band, Celtic Aire",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 90.0-114.0 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x7_m4a",
-   "file": "mus_x7.m4a",
-   "events": [
-    "mus_x7"
-   ],
-   "what": "Robot Factory (x7) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
-   "seconds": 24,
-   "bytes": 245676,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Skyscrapers\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 318.2-342.2 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_x7_ogg",
-   "file": "mus_x7.ogg",
-   "events": [
-    "mus_x7"
-   ],
-   "what": "Robot Factory (x7) music loop (Jazz big band (saxes, brass, piano, bass, drums, guitar))",
-   "seconds": 24,
-   "bytes": 196052,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:Skyscrapers_-_Airmen_of_Note_-_United_States_Air_Force_Band.mp3",
-     "title": "\"Skyscrapers\" - Airmen of Note - United States Air Force Band",
-     "author": "US Air Force Band, Airmen of Note",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 318.2-342.2 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_rb_m4a",
-   "file": "mus_rb.m4a",
-   "events": [
-    "mus_rb"
-   ],
-   "what": "Rainbow Finale (rb) music loop (Concert band (brass, woodwinds, percussion))",
-   "seconds": 24,
-   "bytes": 245660,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:The_Circus_Bee.ogg",
-     "title": "\"The Circus Bee\" (Henry Fillmore) - United States Marine Corps Band",
-     "author": "US Marine Corps Band (Timothy W. Foley, Director)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 7.1-31.1 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_rb_ogg",
-   "file": "mus_rb.ogg",
-   "events": [
-    "mus_rb"
-   ],
-   "what": "Rainbow Finale (rb) music loop (Concert band (brass, woodwinds, percussion))",
-   "seconds": 24,
-   "bytes": 158871,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:The_Circus_Bee.ogg",
-     "title": "\"The Circus Bee\" (Henry Fillmore) - United States Marine Corps Band",
-     "author": "US Marine Corps Band (Timothy W. Foley, Director)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 7.1-31.1 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_boss_m4a",
-   "file": "mus_boss.m4a",
-   "events": [
-    "mus_boss"
-   ],
-   "what": "Showdown Boss Theme music loop (Concert band (brass, woodwinds, snare and bass drum, cymbals))",
-   "seconds": 24,
-   "bytes": 245677,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:The_Gladiator_-_U.S._Marine_Band.ogg",
-     "title": "\"The Gladiator\" (John Philip Sousa) - U.S. Marine Band",
-     "author": "US Marine Band (Lt. Col. Michael J. Colburn, conducting)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 50.8-74.8 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_boss_ogg",
-   "file": "mus_boss.ogg",
-   "events": [
-    "mus_boss"
-   ],
-   "what": "Showdown Boss Theme music loop (Concert band (brass, woodwinds, snare and bass drum, cymbals))",
-   "seconds": 24,
-   "bytes": 173974,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:The_Gladiator_-_U.S._Marine_Band.ogg",
-     "title": "\"The Gladiator\" (John Philip Sousa) - U.S. Marine Band",
-     "author": "US Marine Band (Lt. Col. Michael J. Colburn, conducting)",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 50.8-74.8 s",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_boss_od_m4a",
-   "file": "mus_boss_od.m4a",
-   "events": [
-    "mus_boss_od"
-   ],
-   "what": "Boss Phase-2 Overdrive music loop (Real percussion ensemble (marimba, vibraphone, xylophone, orchestral bells, field drum, shekere))",
-   "seconds": 24,
-   "bytes": 247106,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:When_Johnny_Comes_Marching_Home_-_Percussion_-_United_States_Air_Force_Band.opus",
-     "title": "\"When Johnny Comes Marching Home\" - Percussion - United States Air Force Band",
-     "author": "Percussionists of the US Air Force, Marine, Army and Coast Guard Bands",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 25.9-49.9 s (atempo 1.03)",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo AAC-LC 80 kbps 44.1 kHz"
-   ],
-   "listenedBy": null
-  },
-  {
-   "id": "mus_boss_od_ogg",
-   "file": "mus_boss_od.ogg",
-   "events": [
-    "mus_boss_od"
-   ],
-   "what": "Boss Phase-2 Overdrive music loop (Real percussion ensemble (marimba, vibraphone, xylophone, orchestral bells, field drum, shekere))",
-   "seconds": 24,
-   "bytes": 219360,
-   "sources": [
-    {
-     "url": "https://commons.wikimedia.org/wiki/File:When_Johnny_Comes_Marching_Home_-_Percussion_-_United_States_Air_Force_Band.opus",
-     "title": "\"When Johnny Comes Marching Home\" - Percussion - United States Air Force Band",
-     "author": "Percussionists of the US Air Force, Marine, Army and Coast Guard Bands",
-     "licence": "PD-USGov",
-     "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-     "via": "Wikimedia Commons (PD US Government work)",
-     "realRecording": true,
-     "fetchedOn": "2026-12-19"
-    }
-   ],
-   "edits": [
-    "segment 25.9-49.9 s (atempo 1.03)",
-    "trim to 24.0 s seamless loop with 1.0 s equal-power crossfade",
-    "high-pass 35 Hz",
-    "loudnorm -18 LUFS (TP -1.5 dBFS)",
-    "stereo Opus 56 kbps 48 kHz"
-   ],
-   "listenedBy": null
-  }
- ],
- "voices": [],
- "voicesNote": "v0.7f: v0.7 ships the 'Fixed it!' lines as text only (T F). No voice file and no placeholder. Add real recordings here (see VOICE.md): {id, lang, event, text, file, recordedBy, recordedOn, consent: true, listenedBy}."
+  "note": "Every sound effect and music loop is a real recording (CC0-1.0 or PD-USGov). No synthesis, no oscillators. listenedBy is null until a person has listened to the file.",
+  "totalBytes": 5642544,
+  "sounds": [
+    {
+      "id": "leafstep",
+      "file": "leafstep.m4a",
+      "events": [
+        "land"
+      ],
+      "what": "one footstep in dry leaves (v0.3)",
+      "seconds": 0.55,
+      "bytes": 5619,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/421791/",
+          "title": "Walking through leaves",
+          "author": "markbolden",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 3.40-3.95 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 120 Hz",
+        "level to -26 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "rustle",
+      "file": "rustle.m4a",
+      "events": [
+        "curtain",
+        "acorn_drop"
+      ],
+      "what": "dry leaves crumpled by hand (v0.3: vine door, leaf bed)",
+      "seconds": 0.85,
+      "bytes": 8405,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/235755/",
+          "title": "Crumple Dry Leaf 1",
+          "author": "elliotlp",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.05-0.90 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 200 Hz",
+        "level to -26 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "sneeze",
+      "file": "sneeze.m4a",
+      "events": [
+        "attack_sneeze"
+      ],
+      "what": "a person sneezing, pitched down for the Broccoli (v0.3)",
+      "seconds": 0.81,
+      "bytes": 7828,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/54505/",
+          "title": "sneeze.wav",
+          "author": "sagetyrtle",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 1.30-2.10 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -3 st",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "wind",
+      "file": "wind.m4a",
+      "events": [
+        "attack_spin"
+      ],
+      "what": "wind outdoors (v0.3: Broccoli spin)",
+      "seconds": 2.5,
+      "bytes": 21754,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/425044/",
+          "title": "Sound of the wind",
+          "author": "ritacataludo",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.50-3.00 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "low-pass 2500 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "spring",
+      "file": "spring.m4a",
+      "events": [
+        "jump_big",
+        "mushroom"
+      ],
+      "what": "a real spring-loaded release (v0.3: Spring Boots, mushroom)",
+      "seconds": 0.55,
+      "bytes": 5759,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/418229/",
+          "title": "Spring loaded release",
+          "author": "KieranKeegan",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.40-0.95 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "tap",
+      "file": "tap.m4a",
+      "events": [
+        "ui_tap"
+      ],
+      "what": "a knock on wood",
+      "seconds": 0.3,
+      "bytes": 3086,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/144943/",
+          "title": "Knock_1.wav",
+          "author": "Adam_N",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.30 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "low-pass 3500 Hz",
+        "level to -26 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "pop",
+      "file": "pop.m4a",
+      "events": [
+        "correct_pop"
+      ],
+      "what": "a cork pop",
+      "seconds": 0.39,
+      "bytes": 4377,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/434143/",
+          "title": "Cork pop.wav",
+          "author": "mfearnley",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.62-1.02 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +2 st",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "feet",
+      "file": "feet.m4a",
+      "events": [
+        "runners_join"
+      ],
+      "what": "running feet on a wooden floor",
+      "seconds": 1.08,
+      "bytes": 10118,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/32939/",
+          "title": "running.wav",
+          "author": "sagetyrtle",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.96-2.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +3 st",
+        "speed x1.35",
+        "high-pass 150 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "glock",
+      "file": "glock.m4a",
+      "events": [
+        "power_step",
+        "miss_picture",
+        "star_1",
+        "star_2",
+        "star_3",
+        "tile_up"
+      ],
+      "what": "one glockenspiel note (pitched per step in the app)",
+      "seconds": 1.03,
+      "bytes": 9791,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/396287/",
+          "title": "gluckG.wav",
+          "author": "mamamucodes",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-1.03 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "chimes",
+      "file": "chimes.m4a",
+      "events": [
+        "power_ready"
+      ],
+      "what": "wind chimes",
+      "seconds": 2.2,
+      "bytes": 19191,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/398495/",
+          "title": "wind chimes - rough.wav",
+          "author": "Anthousai",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 2.00-4.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 300 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "cheer",
+      "file": "cheer.m4a",
+      "events": [
+        "power_gate",
+        "level_done",
+        "big_splat",
+        "row_firework"
+      ],
+      "what": "a small crowd cheering",
+      "seconds": 3.1,
+      "bytes": 26671,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/182571/",
+          "title": "Short Crowd Cheer.flac",
+          "author": "qubodup",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.30-3.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "woo",
+      "file": "woo.m4a",
+      "events": [
+        "power_gate"
+      ],
+      "what": "a small audience saying \"woo!\"",
+      "seconds": 2,
+      "bytes": 17674,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/333420/",
+          "title": "Woo 3.wav",
+          "author": "jayfrosting",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.10-2.10 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "boing",
+      "file": "boing.m4a",
+      "events": [
+        "miss_boing"
+      ],
+      "what": "one soft, out-of-tune ukulele string (friendly \"boing\", not a buzzer)",
+      "seconds": 0.7,
+      "bytes": 6772,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/409856/",
+          "title": "Cuerda desafina",
+          "author": "Pipe98x",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.70 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -3 st",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "shuffle",
+      "file": "shuffle.m4a",
+      "events": [
+        "step_aside"
+      ],
+      "what": "sneakers shuffling on a wooden floor",
+      "seconds": 0.56,
+      "bytes": 5642,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/273384/",
+          "title": "wood_10b_startassneakers_shuffle.wav",
+          "author": "sturmankin",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 3.90-4.55 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +2 st",
+        "speed x1.2",
+        "high-pass 120 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "clap",
+      "file": "clap.m4a",
+      "events": [
+        "rescue"
+      ],
+      "what": "a small crowd clapping",
+      "seconds": 2.18,
+      "bytes": 19501,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/138113/",
+          "title": "Small Crowd Applause 1",
+          "author": "snakebarney",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.20-2.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +1 st",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "squeak",
+      "file": "squeak.m4a",
+      "events": [
+        "giggle_step"
+      ],
+      "what": "a squeaky dog toy (pitched per step in the app)",
+      "seconds": 0.34,
+      "bytes": 4062,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/379234/",
+          "title": "skiffy1.wav",
+          "author": "westington",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.66-1.00 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "splat",
+      "file": "splat.m4a",
+      "events": [
+        "throw_pie",
+        "pie_back"
+      ],
+      "what": "a short wet splat",
+      "seconds": 0.37,
+      "bytes": 4069,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/402402/",
+          "title": "splatter.wav",
+          "author": "MattLeschuck",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -2 st",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "splosh",
+      "file": "splosh.m4a",
+      "events": [
+        "throw_splat",
+        "big_splat"
+      ],
+      "what": "a wet slap on water",
+      "seconds": 0.45,
+      "bytes": 4814,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/166985/",
+          "title": "Two_Slaps_001.wav",
+          "author": "jamesabels",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.58-1.05 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -3 st",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "giggle",
+      "file": "giggle.m4a",
+      "events": [
+        "throw_tickle"
+      ],
+      "what": "an adult giggle (pitched down a little)",
+      "seconds": 0.64,
+      "bytes": 6492,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/343991/",
+          "title": "giggle8.wav",
+          "author": "Reitanna",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.15-0.78 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -2 st",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "laugh",
+      "file": "laugh.m4a",
+      "events": [
+        "boss_laugh"
+      ],
+      "what": "an adult man laughing (pitched down for the Broccoli)",
+      "seconds": 1.05,
+      "bytes": 9917,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/428990/",
+          "title": "Risada Grave.R.wav",
+          "author": "fley.erm",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 6.28-7.25 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -4 st",
+        "speed x0.92",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "munch",
+      "file": "munch.m4a",
+      "events": [
+        "boss_munch"
+      ],
+      "what": "chewing a muffin",
+      "seconds": 2.17,
+      "bytes": 19358,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/390800/",
+          "title": "Chewing03.wav",
+          "author": "nickyg11p",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 5.15-7.30 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -2 st",
+        "high-pass 100 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "stomp",
+      "file": "stomp.m4a",
+      "events": [
+        "boss_stomp"
+      ],
+      "what": "a hand hitting a mattress (soft thump)",
+      "seconds": 0.62,
+      "bytes": 6334,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/405705/",
+          "title": "found matress hit.wav",
+          "author": "apinasaundi",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.60 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -3 st",
+        "low-pass 2500 Hz",
+        "level to -18 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "swish",
+      "file": "swish.m4a",
+      "events": [
+        "boss_dodge",
+        "turnaround"
+      ],
+      "what": "a quick swish of a thrown object",
+      "seconds": 0.27,
+      "bytes": 3347,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/402657/",
+          "title": "Swish Toss",
+          "author": "deleted_user_6479820",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.04-0.31 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -1 st",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "fabric",
+      "file": "fabric.m4a",
+      "events": [
+        "gate_whoosh"
+      ],
+      "what": "cotton fabric swooshing through air",
+      "seconds": 0.44,
+      "bytes": 4747,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/389170/",
+          "title": "Fabric Flap.wav",
+          "author": "akennedybrewer",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.06-0.50 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "uke",
+      "file": "uke.m4a",
+      "events": [
+        "boss_dance"
+      ],
+      "what": "ukulele strumming",
+      "seconds": 4.3,
+      "bytes": 36499,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/425542/",
+          "title": "Ukulele.mp3",
+          "author": "Liz_Zabloudil",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.80-5.10 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "fanfare",
+      "file": "fanfare.m4a",
+      "events": [
+        "start_jingle",
+        "learn_new",
+        "level_done"
+      ],
+      "what": "a real trumpet fanfare",
+      "seconds": 1.88,
+      "bytes": 16638,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/413204/",
+          "title": "Clean Trumpet Fanfare with Wobble.mp3",
+          "author": "joepayne",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 2.02-3.90 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "ting",
+      "file": "ting.m4a",
+      "events": [
+        "help_light"
+      ],
+      "what": "one small bell",
+      "seconds": 0.39,
+      "bytes": 4390,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/125145/",
+          "title": "Single Bell 2.wav",
+          "author": "connersaw8",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.39 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "hmph",
+      "file": "hmph.m4a",
+      "events": [
+        "boss_grumble"
+      ],
+      "what": "an adult man grumbling \"hmph\" (pitched down)",
+      "seconds": 0.36,
+      "bytes": 4072,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.55-0.92 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -3 st",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "music",
+      "file": "music.m4a",
+      "events": [
+        "music_run",
+        "music_calm"
+      ],
+      "what": "ukulele strumming, used as a quiet background loop",
+      "seconds": 9.1,
+      "bytes": 93894,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/425542/",
+          "title": "Ukulele.mp3",
+          "author": "Liz_Zabloudil",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.10-9.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 60 Hz",
+        "level to -30 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "toybop",
+      "file": "toybop.m4a",
+      "events": [
+        "boss_bop"
+      ],
+      "what": "a squeezed rubber squeeze toy (the shared boss bop)",
+      "seconds": 0.25,
+      "bytes": 3196,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/240015/",
+          "title": "Squeeze Toy.mp3",
+          "author": "survivalzombie",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.27-0.52 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "duck",
+      "file": "duck.m4a",
+      "events": [
+        "dragon_roar (layer)"
+      ],
+      "what": "a rubber duck toy squeak (stands in for a kazoo)",
+      "seconds": 0.45,
+      "bytes": 4962,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/201285/",
+          "title": "Rubber duck toy squeaking.wav",
+          "author": "panmaterac",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 1.65-2.10 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 200 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "moo",
+      "file": "moo.m4a",
+      "events": [
+        "atk_moo",
+        "x5 laugh layer"
+      ],
+      "what": "a real cow moo, pitched up a little, with echo (Moon Cow)",
+      "seconds": 1.57,
+      "bytes": 14145,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/233127/",
+          "title": "Cow - Moo 4 - 96kHz.wav",
+          "author": "JarredGibb",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.55-1.95 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +2 st",
+        "aecho=0.8:0.6:180:0.35 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "goat",
+      "file": "goat.m4a",
+      "events": [
+        "atk_bleat"
+      ],
+      "what": "a real goat bleat, pitched down (Grandpa Goat)",
+      "seconds": 0.61,
+      "bytes": 6208,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/385913/",
+          "title": "S034_Goat_Bleeting_Mono.wav",
+          "author": "P\u00f3l",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 3.00-3.60 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -4 st",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "cowbell",
+      "file": "cowbell.m4a",
+      "events": [
+        "atk_bell"
+      ],
+      "what": "a real cowbell hit (Grandpa Goat)",
+      "seconds": 0.6,
+      "bytes": 6171,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/90988/",
+          "title": "MEDIUM COWBELL OF GOD 020.wav",
+          "author": "Suicidity",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.60 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "hiccup",
+      "file": "hiccup.m4a",
+      "events": [
+        "atk_hiccup"
+      ],
+      "what": "a real adult hiccup, pitched up (Hiccup Cactus)",
+      "seconds": 0.44,
+      "bytes": 4645,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/38615/",
+          "title": "hiccups.wav",
+          "author": "UncleSigmund",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 2.35-2.80 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +2 st",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "rain",
+      "file": "rain.m4a",
+      "events": [
+        "atk_rain"
+      ],
+      "what": "rain on a car roof (Rain Cloud)",
+      "seconds": 2.5,
+      "bytes": 21645,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/420469/",
+          "title": "Rain.wav",
+          "author": "glitterglass",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.50-3.00 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "low-pass 6000 Hz",
+        "level to -26 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "snowstep",
+      "file": "snowstep.m4a",
+      "events": [
+        "atk_snowball",
+        "atk_ice"
+      ],
+      "what": "a footstep in snow (Snowman King)",
+      "seconds": 0.4,
+      "bytes": 4504,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/420552/",
+          "title": "Footsteps_Snow_06.wav",
+          "author": "MarcMatthewsMusic",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.05-0.45 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "high-pass 120 Hz",
+        "level to -23 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "bubbles",
+      "file": "bubbles.m4a",
+      "events": [
+        "atk_bubbles"
+      ],
+      "what": "bubbles blown through a straw (Moon Cow milk bubbles)",
+      "seconds": 1.5,
+      "bytes": 13458,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/420869/",
+          "title": "bubbles in glass cup 2.wav",
+          "author": "swordofkings128",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 1.70-3.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "blow",
+      "file": "blow.m4a",
+      "events": [
+        "atk_moons",
+        "atk_nose"
+      ],
+      "what": "an adult blowing out a breath (tiny moons, nose spin)",
+      "seconds": 0.5,
+      "bytes": 5183,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/406645/",
+          "title": "Blowing Out Candle_bigger breath.wav",
+          "author": "tlcolbe",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 2.85-3.35 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "hey",
+      "file": "hey.m4a",
+      "events": [
+        "atk_hey"
+      ],
+      "what": "an adult shouting \"Hey!\", pitched down, with 3 echoes added (Mountain Shout)",
+      "seconds": 2.21,
+      "bytes": 19223,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/156510/",
+          "title": "Hey.wav",
+          "author": "AndreOnate",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 0.00-1.30 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -2 st",
+        "aecho=0.8:0.7:300|600|900:0.5|0.35|0.2 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "roar",
+      "file": "roar.m4a",
+      "events": [
+        "dragon_roar"
+      ],
+      "what": "an adult friendly \"roar\", pitched down and slowed (Rainbow Dragon)",
+      "seconds": 1.89,
+      "bytes": 16730,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/410343/",
+          "title": "Roar.wav",
+          "author": "waxsocks",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-22"
+        }
+      ],
+      "edits": [
+        "trim 1.50-3.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -2 st",
+        "speed x0.9",
+        "low-pass 4000 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "towel",
+      "file": "towel.m4a",
+      "events": [
+        "glide"
+      ],
+      "what": "a tea towel waved through the air (Tail Spin whoosh)",
+      "seconds": 1,
+      "bytes": 9495,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/330967/",
+          "title": "Bird Flap B 05.wav",
+          "author": "Adam_N",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.20-1.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "slidewood",
+      "file": "slidewood.m4a",
+      "events": [
+        "slide",
+        "bg_penguin (pitched up)"
+      ],
+      "what": "a slide on a wooden floor (stands in for a sock slide)",
+      "seconds": 0.64,
+      "bytes": 6508,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/188204/",
+          "title": "Wooden chair, slide scrape on wood floor.wav",
+          "author": "SpliceSound",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 15.30-15.95 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +2 st",
+        "high-pass 150 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "carrot",
+      "file": "carrot.m4a",
+      "events": [
+        "bg_carrot"
+      ],
+      "what": "a carrot snapped (stands in for a carrot pulled from soil)",
+      "seconds": 0.5,
+      "bytes": 5393,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/174941/",
+          "title": "Snapping Carrot.wav",
+          "author": "ABouch",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 2.55-3.05 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "bzz",
+      "file": "bzz.m4a",
+      "events": [
+        "bg_bee"
+      ],
+      "what": "an adult making a \"bzzz\" bee sound with the mouth",
+      "seconds": 0.8,
+      "bytes": 7768,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/170760/",
+          "title": "Bee buzz 1.wav",
+          "author": "esperar",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 2.00-2.80 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "claws",
+      "file": "claws.m4a",
+      "events": [
+        "bg_crab"
+      ],
+      "what": "fingernails tapping on a table (crab claws)",
+      "seconds": 0.5,
+      "bytes": 5174,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/406661/",
+          "title": "Tapping nails off table_louder.wav",
+          "author": "tlcolbe",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 1.05-1.55 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mouse",
+      "file": "mouse.m4a",
+      "events": [
+        "bg_mouse"
+      ],
+      "what": "a squeaky toy, pitched up (toy mouse squeak)",
+      "seconds": 0.39,
+      "bytes": 4402,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/379234/",
+          "title": "skiffy1.wav",
+          "author": "westington",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.60-1.00 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch +4 st",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "drip",
+      "file": "drip.m4a",
+      "events": [
+        "bg_raindrop"
+      ],
+      "what": "a water drop falling (Grumpy Raindrop)",
+      "seconds": 0.4,
+      "bytes": 4439,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/420220/",
+          "title": "37 - 11 Water drops - Short.WAV",
+          "author": "14FPanska_Nemec_Petr",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -23 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "snore",
+      "file": "snore.m4a",
+      "events": [
+        "bg_lizard"
+      ],
+      "what": "a recorded adult snore (Sleepy Lizard)",
+      "seconds": 1.6,
+      "bytes": 14490,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/432996/",
+          "title": "Male Snore 2.wav",
+          "author": "mattyharm",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.30-1.90 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -25 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "wheel",
+      "file": "wheel.m4a",
+      "events": [
+        "bg_cheese"
+      ],
+      "what": "wheels rolling on the ground (stands in for a wooden wheel rolling)",
+      "seconds": 1.2,
+      "bytes": 10962,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/105053/",
+          "title": "Skateboard_Fahren_Kurz.wav",
+          "author": "mbezzola",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.20-1.40 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "low-pass 5000 Hz",
+        "level to -25 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "woodtap",
+      "file": "woodtap.m4a",
+      "events": [
+        "bg_pinecone"
+      ],
+      "what": "a tap on wood (pinecone tapped on wood)",
+      "seconds": 0.35,
+      "bytes": 3924,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/406278/",
+          "title": "hit - wooden 09.wav",
+          "author": "Anthousai",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.35 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "coinspin",
+      "file": "coinspin.m4a",
+      "events": [
+        "bg_ringrock"
+      ],
+      "what": "a coin spinning on a table",
+      "seconds": 1.5,
+      "bytes": 13444,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/407144/",
+          "title": "Medium Coin Spinning.wav",
+          "author": "contadordehistoriascast",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.70-2.20 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "squelch",
+      "file": "squelch.m4a",
+      "events": [
+        "bg_jelly"
+      ],
+      "what": "soft fruit squashed (stands in for jelly wobbling on a plate)",
+      "seconds": 0.73,
+      "bytes": 7297,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/148972/",
+          "title": "Squelch_4.wav",
+          "author": "Adam_N",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.73 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "ball",
+      "file": "ball.m4a",
+      "events": [
+        "bg_moon"
+      ],
+      "what": "a ball bouncing on wood",
+      "seconds": 0.36,
+      "bytes": 4243,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/13959/",
+          "title": "7.wav",
+          "author": "adcbicycle",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.36 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "sponge",
+      "file": "sponge.m4a",
+      "events": [
+        "bg_paint"
+      ],
+      "what": "a wet squash (stands in for a wet sponge squeeze)",
+      "seconds": 0.8,
+      "bytes": 6788,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/361030/",
+          "title": "splat2.ogg",
+          "author": "gprosser",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.80 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -22 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "jingle",
+      "file": "jingle.m4a",
+      "events": [
+        "bg_star (with the sneeze)"
+      ],
+      "what": "a jingle bell shaken",
+      "seconds": 0.7,
+      "bytes": 7019,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/235474/",
+          "title": "Single_Jingle_Bell_quick.wav",
+          "author": "jcdecha",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.20-0.90 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -25 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "rocket",
+      "file": "rocket.m4a",
+      "events": [
+        "launch"
+      ],
+      "what": "a real rocket launch (NASA Discovery, public domain recording)",
+      "seconds": 1.13,
+      "bytes": 10266,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/170824/",
+          "title": "Short Rocket Launch Station Standby for RTS Game",
+          "author": "qubodup",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-1.13 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -20 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "vacuum",
+      "file": "vacuum.m4a",
+      "events": [
+        "launch (layer)"
+      ],
+      "what": "a vacuum cleaner, pitched down (rocket rumble layer)",
+      "seconds": 3.01,
+      "bytes": 25764,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/424677/",
+          "title": "Vacuum Cleaner.m4a",
+          "author": "JoanaP_130315021",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 1.50-4.50 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "pitch -5 st",
+        "low-pass 3000 Hz",
+        "level to -27 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "ching",
+      "file": "ching.m4a",
+      "events": [
+        "score_line"
+      ],
+      "what": "a coin dropped into a pile of coins (score \"ching\")",
+      "seconds": 0.33,
+      "bytes": 3830,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/393911/",
+          "title": "Money Collect 2",
+          "author": "Pogmog",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.00-0.33 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -21 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "door",
+      "file": "door.m4a",
+      "events": [
+        "share_door"
+      ],
+      "what": "a creaky wooden door opening (Share Door)",
+      "seconds": 1.1,
+      "bytes": 10324,
+      "sources": [
+        {
+          "url": "https://freesound.org/s/389695/",
+          "title": "Door Open Far.wav",
+          "author": "suspensiondigital",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "FSD50K (Zenodo 10.5281/zenodo.4060432; per-clip licence field = CC0), copy from huggingface.co/datasets/Fhrozen/FSD50k",
+          "realRecording": true,
+          "fetchedOn": "2026-11-24"
+        }
+      ],
+      "edits": [
+        "trim 0.40-1.50 s",
+        "fade in/out",
+        "high-pass 40 Hz",
+        "level to -24 dBFS active RMS",
+        "peak limit -1.5 dBFS",
+        "mono AAC"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x2_m4a",
+      "file": "mus_x2.m4a",
+      "events": [
+        "mus_x2"
+      ],
+      "what": "Spring Meadow (x2) instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 239248,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-01-AllegroModerato.ogg",
+          "title": "Haydn \u2014 String Quartet in D major, Op. 64 No. 5 'The Lark', I. Allegro Moderato",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x2_ogg",
+      "file": "mus_x2.ogg",
+      "events": [
+        "mus_x2"
+      ],
+      "what": "Spring Meadow (x2) instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 189005,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-01-AllegroModerato.ogg",
+          "title": "Haydn \u2014 String Quartet in D major, Op. 64 No. 5 'The Lark', I. Allegro Moderato",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x10_m4a",
+      "file": "mus_x10.m4a",
+      "events": [
+        "mus_x10"
+      ],
+      "what": "Tropical Island (x10) instrumental music loop (Musopen Symphony Orchestra (pizzicato strings & triangle))",
+      "seconds": 23,
+      "bytes": 238905,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AGrieg%2C_Peer_Gynt_Suite_No._1%2C_Op._46_-_III._Anitra's_Dance.ogg",
+          "title": "Grieg \u2014 Peer Gynt Suite No. 1, Op. 46, III. Anitra's Dance",
+          "author": "Musopen Symphony Orchestra (pizzicato strings & triangle)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x10_ogg",
+      "file": "mus_x10.ogg",
+      "events": [
+        "mus_x10"
+      ],
+      "what": "Tropical Island (x10) instrumental music loop (Musopen Symphony Orchestra (pizzicato strings & triangle))",
+      "seconds": 23,
+      "bytes": 188653,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AGrieg%2C_Peer_Gynt_Suite_No._1%2C_Op._46_-_III._Anitra's_Dance.ogg",
+          "title": "Grieg \u2014 Peer Gynt Suite No. 1, Op. 46, III. Anitra's Dance",
+          "author": "Musopen Symphony Orchestra (pizzicato strings & triangle)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x5_m4a",
+      "file": "mus_x5.m4a",
+      "events": [
+        "mus_x5"
+      ],
+      "what": "Moon (x5) instrumental music loop (Musopen (acoustic strings))",
+      "seconds": 23,
+      "bytes": 242740,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AMozart_-_Serenade_No._13_for_strings_in_G_major%2C_K._525_-_Romanze.ogg",
+          "title": "Mozart \u2014 Serenade No. 13 in G major, K. 525, II. Romanze",
+          "author": "Musopen (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x5_ogg",
+      "file": "mus_x5.ogg",
+      "events": [
+        "mus_x5"
+      ],
+      "what": "Moon (x5) instrumental music loop (Musopen (acoustic strings))",
+      "seconds": 23,
+      "bytes": 142171,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AMozart_-_Serenade_No._13_for_strings_in_G_major%2C_K._525_-_Romanze.ogg",
+          "title": "Mozart \u2014 Serenade No. 13 in G major, K. 525, II. Romanze",
+          "author": "Musopen (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x3_m4a",
+      "file": "mus_x3.m4a",
+      "events": [
+        "mus_x3"
+      ],
+      "what": "Cloud Land (x3) instrumental music loop (European Archive (light woodwinds & strings))",
+      "seconds": 23,
+      "bytes": 242982,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AA_Midsummer_Night's_Dream_Op._61_Scherzo_(Mendelssohn)_European_Archive.ogg",
+          "title": "Mendelssohn \u2014 A Midsummer Night's Dream, Op. 61, Scherzo",
+          "author": "European Archive (light woodwinds & strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x3_ogg",
+      "file": "mus_x3.ogg",
+      "events": [
+        "mus_x3"
+      ],
+      "what": "Cloud Land (x3) instrumental music loop (European Archive (light woodwinds & strings))",
+      "seconds": 23,
+      "bytes": 130973,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AA_Midsummer_Night's_Dream_Op._61_Scherzo_(Mendelssohn)_European_Archive.ogg",
+          "title": "Mendelssohn \u2014 A Midsummer Night's Dream, Op. 61, Scherzo",
+          "author": "European Archive (light woodwinds & strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x4_m4a",
+      "file": "mus_x4.m4a",
+      "events": [
+        "mus_x4"
+      ],
+      "what": "Red Canyon (x4) instrumental music loop (Gordon Rowland (solo acoustic classical guitar))",
+      "seconds": 23,
+      "bytes": 239365,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AJohann_Sebastian_Bach_-_partita_no._3_in_e_major%2C_bwv_1006_-_1._preludio.ogg",
+          "title": "J. S. Bach \u2014 Partita No. 3 in E major, BWV 1006, I. Preludio",
+          "author": "Gordon Rowland (solo acoustic classical guitar)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x4_ogg",
+      "file": "mus_x4.ogg",
+      "events": [
+        "mus_x4"
+      ],
+      "what": "Red Canyon (x4) instrumental music loop (Gordon Rowland (solo acoustic classical guitar))",
+      "seconds": 23,
+      "bytes": 192269,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AJohann_Sebastian_Bach_-_partita_no._3_in_e_major%2C_bwv_1006_-_1._preludio.ogg",
+          "title": "J. S. Bach \u2014 Partita No. 3 in E major, BWV 1006, I. Preludio",
+          "author": "Gordon Rowland (solo acoustic classical guitar)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x9_m4a",
+      "file": "mus_x9.m4a",
+      "events": [
+        "mus_x9"
+      ],
+      "what": "Night City (x9) instrumental music loop (Musopen (solo acoustic piano))",
+      "seconds": 23,
+      "bytes": 234722,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AChopin_-_Grande_valse_brillante_in_E_flat_major%2C_Op._18.ogg",
+          "title": "Chopin \u2014 Grande valse brillante in E-flat major, Op. 18",
+          "author": "Musopen (solo acoustic piano)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x9_ogg",
+      "file": "mus_x9.ogg",
+      "events": [
+        "mus_x9"
+      ],
+      "what": "Night City (x9) instrumental music loop (Musopen (solo acoustic piano))",
+      "seconds": 23,
+      "bytes": 190697,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AChopin_-_Grande_valse_brillante_in_E_flat_major%2C_Op._18.ogg",
+          "title": "Chopin \u2014 Grande valse brillante in E-flat major, Op. 18",
+          "author": "Musopen (solo acoustic piano)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x6_m4a",
+      "file": "mus_x6.m4a",
+      "events": [
+        "mus_x6"
+      ],
+      "what": "Saturn (x6) instrumental music loop (Musopen (solo acoustic harpsichord))",
+      "seconds": 23,
+      "bytes": 242454,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHandel_-_Suites_for_Harpsichord_-_No.5_in_E_major_-_The_Harmonious_Blacksmith.ogg",
+          "title": "Handel \u2014 Suite No. 5 in E major, HWV 430 'The Harmonious Blacksmith'",
+          "author": "Musopen (solo acoustic harpsichord)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x6_ogg",
+      "file": "mus_x6.ogg",
+      "events": [
+        "mus_x6"
+      ],
+      "what": "Saturn (x6) instrumental music loop (Musopen (solo acoustic harpsichord))",
+      "seconds": 23,
+      "bytes": 169708,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHandel_-_Suites_for_Harpsichord_-_No.5_in_E_major_-_The_Harmonious_Blacksmith.ogg",
+          "title": "Handel \u2014 Suite No. 5 in E major, HWV 430 'The Harmonious Blacksmith'",
+          "author": "Musopen (solo acoustic harpsichord)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x8_m4a",
+      "file": "mus_x8.m4a",
+      "events": [
+        "mus_x8"
+      ],
+      "what": "Snow Land (x8) instrumental music loop (Musopen (acoustic oboe & strings))",
+      "seconds": 23,
+      "bytes": 240117,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AAlbinoni%2C_Concerto_for_Oboe_and_Strings_No._2_in_D_minor%2C_Op._9%2C_III._Allegro.ogg",
+          "title": "Albinoni \u2014 Concerto for Oboe and Strings No. 2, Op. 9, III. Allegro",
+          "author": "Musopen (acoustic oboe & strings)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x8_ogg",
+      "file": "mus_x8.ogg",
+      "events": [
+        "mus_x8"
+      ],
+      "what": "Snow Land (x8) instrumental music loop (Musopen (acoustic oboe & strings))",
+      "seconds": 23,
+      "bytes": 171104,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AAlbinoni%2C_Concerto_for_Oboe_and_Strings_No._2_in_D_minor%2C_Op._9%2C_III._Allegro.ogg",
+          "title": "Albinoni \u2014 Concerto for Oboe and Strings No. 2, Op. 9, III. Allegro",
+          "author": "Musopen (acoustic oboe & strings)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x7_m4a",
+      "file": "mus_x7.m4a",
+      "events": [
+        "mus_x7"
+      ],
+      "what": "Robot Factory (x7) instrumental music loop (Musopen (solo acoustic keyboard))",
+      "seconds": 23,
+      "bytes": 240924,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AJ._S._Bach_-_Italian_Concerto%2C_BWV._971_-_3._Presto.ogg",
+          "title": "J. S. Bach \u2014 Italian Concerto in F major, BWV 971, III. Presto",
+          "author": "Musopen (solo acoustic keyboard)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_x7_ogg",
+      "file": "mus_x7.ogg",
+      "events": [
+        "mus_x7"
+      ],
+      "what": "Robot Factory (x7) instrumental music loop (Musopen (solo acoustic keyboard))",
+      "seconds": 23,
+      "bytes": 164300,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AJ._S._Bach_-_Italian_Concerto%2C_BWV._971_-_3._Presto.ogg",
+          "title": "J. S. Bach \u2014 Italian Concerto in F major, BWV 971, III. Presto",
+          "author": "Musopen (solo acoustic keyboard)",
+          "licence": "CC0-1.0",
+          "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_rb_m4a",
+      "file": "mus_rb.m4a",
+      "events": [
+        "mus_rb"
+      ],
+      "what": "Rainbow Finale (rb) instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 239377,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-04-FinaleVivace.ogg",
+          "title": "Haydn \u2014 String Quartet in D major, Op. 64 No. 5 'The Lark', IV. Finale Vivace",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_rb_ogg",
+      "file": "mus_rb.ogg",
+      "events": [
+        "mus_rb"
+      ],
+      "what": "Rainbow Finale (rb) instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 180769,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3AHaydn_StringQuartetInDMajorOp.64_JosephHaydn-StringQuartetInDOp.645H363Lark-04-FinaleVivace.ogg",
+          "title": "Haydn \u2014 String Quartet in D major, Op. 64 No. 5 'The Lark', IV. Finale Vivace",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_boss_m4a",
+      "file": "mus_boss.m4a",
+      "events": [
+        "mus_boss"
+      ],
+      "what": "Boss Showdown instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 241068,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._2_in_D_major_-_II._Scherzo._Allegro_(Musopen_String_Quartet).flac",
+          "title": "Borodin \u2014 String Quartet No. 2 in D major, II. Scherzo: Allegro",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_boss_ogg",
+      "file": "mus_boss.ogg",
+      "events": [
+        "mus_boss"
+      ],
+      "what": "Boss Showdown instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 190962,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._2_in_D_major_-_II._Scherzo._Allegro_(Musopen_String_Quartet).flac",
+          "title": "Borodin \u2014 String Quartet No. 2 in D major, II. Scherzo: Allegro",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_boss_od_m4a",
+      "file": "mus_boss_od.m4a",
+      "events": [
+        "mus_boss_od"
+      ],
+      "what": "Boss Phase-2 Overdrive instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 240329,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._1_in_A_major_-_III._Scherzo._Prestissimo_(Musopen_String_Quartet).flac",
+          "title": "Borodin \u2014 String Quartet No. 1 in A major, III. Scherzo: Prestissimo",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo AAC-LC 80 kbps 44.1 kHz"
+      ],
+      "listenedBy": null
+    },
+    {
+      "id": "mus_boss_od_ogg",
+      "file": "mus_boss_od.ogg",
+      "events": [
+        "mus_boss_od"
+      ],
+      "what": "Boss Phase-2 Overdrive instrumental music loop (Musopen String Quartet (acoustic strings))",
+      "seconds": 23,
+      "bytes": 177281,
+      "sources": [
+        {
+          "url": "https://commons.wikimedia.org/wiki/File%3ABorodin_-_String_Quartet_No._1_in_A_major_-_III._Scherzo._Prestissimo_(Musopen_String_Quartet).flac",
+          "title": "Borodin \u2014 String Quartet No. 1 in A major, III. Scherzo: Prestissimo",
+          "author": "Musopen String Quartet (acoustic strings)",
+          "licence": "PD-Musopen",
+          "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "via": "Wikimedia Commons (Musopen / European Archive PD/CC0 real acoustic recording)",
+          "realRecording": true,
+          "fetchedOn": "2026-12-20"
+        }
+      ],
+      "edits": [
+        "trim to 23.0 s seamless loop with 1.0 s equal-power crossfade",
+        "high-pass 35 Hz",
+        "loudnorm -20 LUFS (TP -1.5 dBFS)",
+        "stereo Opus 56 kbps 48 kHz"
+      ],
+      "listenedBy": null
+    }
+  ],
+  "voices": [],
+  "voicesNote": "v0.7f: v0.7 ships the 'Fixed it!' lines as text only (T F). No voice file and no placeholder. Add real recordings here (see VOICE.md): {id, lang, event, text, file, recordedBy, recordedOn, consent: true, listenedBy}."
 }

@@ -45,7 +45,7 @@ export const portalsOn = (lvl, opts = {}) => !!((opts.portals ?? opts.moves) && 
 export const portalLive = (w) => !!(w.portals && w.moves);
 // v0.9 S2 Tech Suit WRIST BLASTER: live exactly when the portals are live (world moves on, Saturn, WORLD_MOVES). It zaps OBJECTS only (Saturn: the warp-rock lid, the lava lip,
 // the ring-wall switch on the sets in C.PORTAL.BLAST.SETS). There is no creature or boss target at all (no code path). Rewards: a shortcut or a cosmetic, never acorns.
-export const blasterLive = (w) => !!((w.boss && w.boss.overdrive && w.boss.wallSwitch && !w.boss.wallSwitch.hit) || (!w.boss && ((w.ptrench && w.pstate && portalLive(w)) || (w.snowZ && w.snowZ.length && ((w.snowL && snowLive(w)) || (w.cityL && cityLive(w))))))); // v1.4.0-d: + Boss Overdrive object-only wall switch
+export const blasterLive = (w) => !!((w.boss && w.boss.overdrive && w.boss.wallSwitch && !w.boss.wallSwitch.hit) || (!w.boss && ((w.ptrench && w.pstate && portalLive(w)) || (w.snowZ && w.snowZ.length && ((w.snowL && snowLive(w)) || (w.cityL && cityLive(w)))) || (w.moves && !w.movesOff && C.WORLD_MOVES && w.mons && w.mons.length > 0)))); // v1.6.0: + baddie poof in all worlds with world moves
 // v0.9 W8a Snow Land downhill ski run (lvl.snow, world-moves layout only; C.SNOW). snowLive: Fox skis (world moves on, not off after 3 pits; Plain moves = on foot, gaps bridged)
 export const snowLive = (w) => !!(w.snowL && w.moves && !w.movesOff);
 // v0.9 W9a Night City gondola line (lvl.city, world-moves layout only; C.CITY). cityLive: the cabins roll and carry Fox (world moves on, not off after 3 pits).
@@ -72,6 +72,17 @@ export const gapLine = (l) => ['crane', 'rings', 'zip', 'caps', 'cart', 'crumble
 // v0.9 W2a Spring Meadow (lvl.city.mead): 'zip' = a zip-line over the river (Fox runs into the handle: grabbed, a ride at V (a zapped pulley: VB) to past the far bank),
 // 'caps' = mushroom caps over the bramble ravine (l.caps = centres; a cap bounces at once, BOOST with a jump; no glide or double jump between caps), 'rings' = vine rings.
 export const meadOn = (w) => !!(w.cityL && w.cityL.mead);
+// v1.6.0: deterministic parabolic leap for World 1 Spring Meadow jumping pike (shared by sim.js & render.js)
+export const PIKE_RIVER_Y = -0.35;
+export function pikeState(t, i) {
+  const ph = ((t / 2.6 + i * 0.45) % 1 + 1) % 1;
+  if (ph < 0.18) return { mode: 'ripple', k: ph / 0.18, y: PIKE_RIVER_Y, ph };
+  if (ph < 0.62) {
+    const k = (ph - 0.18) / 0.44;
+    return { mode: 'leap', k, y: PIKE_RIVER_Y + Math.sin(Math.PI * k) * 2.1, ph };
+  }
+  return { mode: 'fin', k: (ph - 0.62) / 0.38, y: PIKE_RIVER_Y, ph };
+}
 export const canyonOn = (w) => !!(w.cityL && w.cityL.canyon); // v0.9 W4a Red Canyon
 export const moonOn = (w) => !!(w.cityL && w.cityL.moon); // v0.9 W5a Moon
 export const islandOn = (w) => !!(w.cityL && w.cityL.island);
@@ -137,11 +148,22 @@ export const blastTarget = (w) => { // the first unzapped object whose zone Fox 
   }
   if (!blasterLive(w) || w.mode !== 'play') return null;
   const f = w.fox; if (!f || f.warp || f.sink > 0) return null;
-  if (w.snowZ) { for (const z of w.snowZ) if (!z.done && f.x >= z.z[0] && f.x <= z.z[1]) return { i: z.i, kind: z.kind, at: z.at, snow: true }; return null; } // v0.9 W8a
-  for (const [i, s] of w.ptrench.entries()) {
-    const sp = blastSpots(s, i); if (!sp) continue; const st = w.pstate[i];
-    for (const k of ['lid', 'lip', 'sw']) { const q = sp[k]; if (st[k] || f.x < q.z[0] || f.x > q.z[1]) continue; return { i, kind: k, at: q.at }; }
+  if (w.snowZ) { for (const z of w.snowZ) if (!z.done && f.x >= z.z[0] && f.x <= z.z[1]) return { i: z.i, kind: z.kind, at: z.at, snow: true }; } // v0.9 W8a
+  if (w.ptrench && w.pstate) {
+    for (const [i, s] of w.ptrench.entries()) {
+      const sp = blastSpots(s, i); if (!sp) continue; const st = w.pstate[i];
+      for (const k of ['lid', 'lip', 'sw']) { const q = sp[k]; if (st[k] || f.x < q.z[0] || f.x > q.z[1]) continue; return { i, kind: k, at: q.at }; }
+    }
   }
+  // v1.6.0: cartoon-poof regular level patrol baddies within generous forward range (~8 T)
+  const face = f.face || 1;
+  let best = null, bestD = 99;
+  for (const m of w.mons || []) {
+    if (m.state !== 'live') continue;
+    const dx = (m.x - f.x) * face, dy = Math.abs((m.y || 0) - f.y);
+    if (dx >= -0.8 && dx <= 8.0 && dy <= 4.5 && dx < bestD) { bestD = dx; best = m; }
+  }
+  if (best) return { i: best.id, kind: 'mon', at: [best.x, (best.y || 0) + 0.6], mon: best };
   return null;
 };
 export const blastDim = (w) => !blasterLive(w) || !(w.blast > 0) || blastBayBlocked(w, w.fox.x); // 0 charges, or in / 8 T before a bay
@@ -247,7 +269,7 @@ const emit = (w, type, data = {}) => w.events.push({ type, ...data });
 function moverY(m, t) { return m.y + m.range * tri(t * m.speed / (4 * m.range) + (m.phase || 0), 1); }
 export function solidsAt(w) {
   const L = w.lvl, out = [];
-  for (const g of L.ground) out.push({ x0: g[0], x1: g[1], top: g[2] ?? 0, bot: -40 });
+  for (const g of L.ground) out.push({ x0: g[0], x1: g[1], top: g[2] ?? 0, bot: -40, ground: true });
   for (const s of L.solids || []) out.push({ x0: s[0], x1: s[1], top: s[2], bot: s[3] ?? 0 });
   for (const b of w.bays) if (b.open < 1) out.push({ x0: b.curtain, x1: b.curtain + 0.6, top: 9, bot: -40, curtain: true });
   if (L.walls) for (const x of L.walls) out.push({ x0: x - 0.5, x1: x + 0.5, top: 30, bot: -40 });
@@ -556,7 +578,26 @@ function cityPre(w, f, bits) {
       l.signs.forEach((x, k) => { const tg = w.signUp && w.signUp.has(x) ? C.FACTORY.UP : pressTarget(w, li, k), under = f.x + hw > x && f.x - hw < x + K.SIGN_W, prev = st.pb[k];
         st.pb[k] = under ? Math.max(tg, prev, f.ground ? 0 : Math.min(C.FACTORY.UP + 1.2, f.y + foxH(f) + 0.25)) : tg; /* (W7b: the press sensor also lifts it away from a jumping Fox's head: never a head bump) */ if (prev > C.FACTORY.UP - 0.01 && st.pb[k] < prev - 0.01 && Math.abs(x - f.x) < 14) emit(w, 'press_slam', { x }); }); } });
   if (w.cityL.fac && !f.hang && !f.ground && !(f.launch && f.launch.hook) && f.sink <= 0) hookCatch(w, f); // v0.9 W7b: a ring in reach is grabbed (from a jump or a fall)
-  if (w.cityL.mead || w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow) zipCatch(w, f, bits); // v0.9 W2a: running into a zip handle grabs it (v0.9 W4a: or into the parked mine cart)
+  if (w.cityL.mead || w.cityL.canyon || w.cityL.moon || w.cityL.island || w.cityL.cloud || w.cityL.rainbow) zipCatch(w, f, bits);
+  if (w.cityL.mead && f.sink <= 0 && !f.hang) {
+    const pt = w.steps * DT;
+    w.cityL.lines.forEach((l, li) => {
+      if (lineK(l) !== 'zip' || !l.pike || f.x < l.g0 - 1 || f.x > l.g1 + 1) return;
+      l.pike.forEach((px, pi) => {
+        const ps = pikeState(pt, pi);
+        if (ps.mode !== 'leap' || ps.y <= PIKE_RIVER_Y + 0.15) return;
+        const key = li + ':' + pi;
+        if (w.pikeCd && w.pikeCd[key] > pt) return;
+        if (Math.abs(f.x - px) <= 1.35 && f.vy <= 1.5 && f.y >= ps.y - 0.65 && f.y <= ps.y + 1.05) {
+          f.vy = C.BOUNCE_V * 0.92; f.ground = false; f.on = null; f.bop = 0.25; f.dj = false; f.glide = false;
+          w.pikeCd = w.pikeCd || {}; w.pikeCd[key] = pt + 0.55;
+          w.acorns++;
+          emit(w, 'pike_bounce', { x: px, y: ps.y, li, pi });
+          emit(w, 'acorn', { x: px, y: ps.y + 0.6, fromPike: true });
+        }
+      });
+    });
+  } // v0.9 W2a: running into a zip handle grabs it (v0.9 W4a: or into the parked mine cart)
   const ln = w.cityL.lines.find((l) => f.x >= l.a - 0.5 && f.x < l.b);
   if (f.cgrace && ln && ['zip', 'caps', 'cart', 'geyser', 'rover', 'vent', 'skiff', 'blowhole'].includes(lineK(ln))) f.cgrace = false; // v0.9 W2a: no hop needed (the handle grabs him, the caps bounce him)
   if (f.cgrace) { // the first gap after a respawn (the dock edge or a cabin gap) is hopped for him once; his own good hop (landing on a cabin / station B) also ends it
@@ -657,7 +698,8 @@ function blastStep(w, f, zapEdge) {
   const tgt = blastTarget(w);
   if (!tgt) { emit(w, 'zap_miss', { x: f.x + 2.2 * (f.face || 1), y: f.y + 1.1 }); return; } // short miss beam ahead, charge kept
   if (tgt.wallSwitch && w.boss && w.boss.wallSwitch) { const sw = w.boss.wallSwitch; sw.hit = true; sw.t = 0; w.blast--; w.zaps = (w.zaps || 0) + 1; for (const ax of [4.2, 5.8, 7.4, 9.0, 10.6, 12.2]) w.pickups.push({ kind: 'acorn', x: ax, y: 1.6, got: false }); emit(w, 'zap', { kind: 'boss_sw', i: 0, x: tgt.at[0], y: tgt.at[1], wallSwitch: true }); return; }
-  if (tgt.snow) { const z = w.snowZ[tgt.i]; z.done = true; w.blast--; w.zaps = (w.zaps || 0) + 1; if (z.kind === 'brake') w.cityS[z.line].v = C.CITY.VB; /* v0.9 W9a: the stuck brake lets go: the cabins speed up */ if (z.kind === 'plug' && f.sk) f.skv = Math.min(C.SNOW.VT * C.RUN_SPEED + C.SNOW.BOOST, f.skv + C.SNOW.BOOST); emit(w, 'zap', { kind: z.kind, i: tgt.i, x: tgt.at[0], y: tgt.at[1], snow: true }); return; } // v0.9 W8a: plug -> the ice chute (+ a boost), lift -> the chairlift runs (cosmetic)
+  if (tgt.mon) { const m = tgt.mon; m.state = 'bopped'; m.t = 0; m.dir = f.face || 1; m.zapped = true; w.blast--; w.zaps = (w.zaps || 0) + 1; w.acorns++; emit(w, 'zap', { kind: 'mon', i: tgt.i, x: tgt.at[0], y: tgt.at[1], mon: true, acorn: 1 }); emit(w, 'acorn', { x: tgt.at[0], y: tgt.at[1], fromZap: true }); return; }
+    if (tgt.snow) { const z = w.snowZ[tgt.i]; z.done = true; w.blast--; w.zaps = (w.zaps || 0) + 1; if (z.kind === 'brake') w.cityS[z.line].v = C.CITY.VB; /* v0.9 W9a: the stuck brake lets go: the cabins speed up */ if (z.kind === 'plug' && f.sk) f.skv = Math.min(C.SNOW.VT * C.RUN_SPEED + C.SNOW.BOOST, f.skv + C.SNOW.BOOST); emit(w, 'zap', { kind: z.kind, i: tgt.i, x: tgt.at[0], y: tgt.at[1], snow: true }); return; } // v0.9 W8a: plug -> the ice chute (+ a boost), lift -> the chairlift runs (cosmetic)
   const st = w.pstate[tgt.i]; st[tgt.kind] = true; w.blast--; w.zaps = (w.zaps || 0) + 1; emit(w, 'zap', { kind: tgt.kind, i: tgt.i, x: tgt.at[0], y: tgt.at[1] });
 }
 function blastCharge(w, first, q) { if (first && !q.again && blasterLive(w) && w.blast < C.PORTAL.BLAST.MAX) { w.blast++; emit(w, 'charge', { n: w.blast }); } } // v0.9 S2: +1 per first-try right answer, max 3
@@ -817,6 +859,8 @@ export function step(w, bits, ctx) {
   let nx = f.x + (f.vx + carry) * DT;
   for (const s of solids) {
     if (f.y < s.top - 0.001 && f.y + H > s.bot && nx + hw > s.x0 && nx - hw < s.x1) {
+      // v1.6.0: smooth gentle-slope / stepped-hill glide (<= 0.85 T rise on ground segments)
+      if (s.ground && !s.wall && !s.curtain && s.top - f.y <= 0.85 && s.top - f.y > 0) { f.y = s.top; if (f.vy < 0) f.vy = 0; continue; }
       if (f.vx > 0 || nx < s.x0 + (s.x1 - s.x0) / 2) nx = Math.min(nx, s.x0 - hw); else nx = Math.max(nx, s.x1 + hw);
       if (f.push <= 0) f.vx = 0;
       if (s.sign) f.signHit = w.steps; // v0.9 W9a: pressed against a neon sign

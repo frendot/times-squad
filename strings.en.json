@@ -525,7 +525,11 @@
     "arch_ride": "Ride & Lodge",
     "arch_gauntlet": "Gauntlet Dash",
     "tip_blaster_boss": "Tap ZAP at the switch!",
-    "tail_spin": "Tail Spin"
+    "tail_spin": "Tail Spin",
+    "auto_run": "Auto-Run",
+    "mul_badge": "Times",
+    "div_badge": "Division",
+    "mix_badge": "Mix"
   },
   "parent": {
     "grown_ups": "For grown-ups",

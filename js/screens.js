@@ -156,8 +156,10 @@ export function goHome(autoLevel) {
   const node = (id) => {
     const open = canPlay(sc, id), real = sc.unlocked.includes(id), r = pd.levels[id] || {}, boss = isBoss(id);
     const label = boss ? t('boss_node') : t('level_n', { n: levelNo(id) });
+    const hasT = !!tableOf(id), lno = levelNo(id);
+    const opBadge = !hasT ? '' : boss ? `<span class="opb opb-mix">· / :</span>` : lno === 2 ? `<span class="opb opb-div">: ${t('div_badge')}</span>` : `<span class="opb opb-mul">· ${t('mul_badge')}</span>`;
     return `<button class="node n-${id} ${boss ? 'nboss' : ''} ${open ? 'open' : 'locked'} ${r.medal ? 'done' : ''} ${id === nextId ? 'next' : ''} ${open && !real ? 'testopen' : ''}" data-l="${id}" ${open ? '' : 'aria-disabled="true"'}>
-      ${boss ? bossImg(worldOf(id), r.medal ? 'friendly' : 'idle', 'nimg') : ''}<span class="nm">${label}</span><span class="sub">${t(CONFIG.WORLD_MOVES && id === 'x7-boss' ? 'lv_x7_boss_w' : 'lv_' + id)}</span>${r.medal && !boss ? `<i class="md m${r.medal}"></i>` : ''}${boss && r.medal ? '<i class="md m3"></i>' : ''}${r.brainStar ? '<i class="bs"></i>' : ''}${open ? '' : '<i class="lock"></i>'}</button>`;
+      ${boss ? bossImg(worldOf(id), r.medal ? 'friendly' : 'idle', 'nimg') : ''}<span class="nm">${label}</span>${opBadge}<span class="sub">${t(CONFIG.WORLD_MOVES && id === 'x7-boss' ? 'lv_x7_boss_w' : 'lv_' + id)}</span>${r.medal && !boss ? `<i class="md m${r.medal}"></i>` : ''}${boss && r.medal ? '<i class="md m3"></i>' : ''}${r.brainStar ? '<i class="bs"></i>' : ''}${open ? '' : '<i class="lock"></i>'}</button>`;
   };
   const cur = worldOf(sc.unlocked[sc.unlocked.length - 1] || 'x2-L1');
   const card = (wd, i) => {

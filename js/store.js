@@ -9,7 +9,7 @@ export { migrate };
 const DB = 'times-squad', VER = 3; // v1.2.0-c: IDB version 3 adds 'cards' store for pd.cards; all v0.9-v1.1 stores untouched
 let db = null, mem = {};
 const STORES = ['settings', 'progress', 'facts', 'cards', 'attempts', 'run', 'history', 'playtime', 'levels', 'ghosts'];
-export const defaultSettings = (today) => ({ schemaVersion: 3, sound: true, music: false, installTipDismissed: false, installTipLastShownOn: null,
+export const defaultSettings = (today) => ({ schemaVersion: 3, sound: true, music: true, autoRun: false, musicV16Migrated: true, installTipDismissed: false, installTipLastShownOn: null,
   createdOn: today, lastSeenDay: today, lastPlayer: null });
 
 const req = (r) => new Promise((ok, bad) => { r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
@@ -67,8 +67,18 @@ const done = (t) => new Promise((ok, bad) => { t.oncomplete = () => ok(); t.oner
 
 export async function loadSettings(today) {
   const d = defaultSettings(today);
-  if (!db) return { ...d, ...(mem.settings || {}) };
-  try { const s = await req(tx(['settings']).objectStore('settings').get('settings')); return { ...d, ...(s || {}), schemaVersion: 3 }; } catch { return d; }
+  const migrateV16 = (raw) => {
+    const merged = { ...d, ...(raw || {}), schemaVersion: 3 };
+    if (raw && !raw.musicV16Migrated) { merged.music = true; merged.musicV16Migrated = true; }
+    return merged;
+  };
+  if (!db) return migrateV16(mem.settings);
+  try {
+    const s = await req(tx(['settings']).objectStore('settings').get('settings'));
+    const out = migrateV16(s);
+    if (s && !s.musicV16Migrated) saveSettings(out);
+    return out;
+  } catch { return d; }
 }
 export async function saveSettings(s) {
   if (!db) { mem.settings = { ...s }; return; }
